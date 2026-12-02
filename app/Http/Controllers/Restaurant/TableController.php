@@ -613,12 +613,8 @@ class TableController extends Controller
                 $design['card_purpose'] = $type;
                 $design['scan_text'] = $design[$type.'_scan_text'];
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];
-                $hasExplicitQrLogo = array_key_exists('qr_logo_path', $storedOrientation)
-                    || array_key_exists('qr_logo_path', $typeDesign)
-                    || array_key_exists('qr_logo_path', $root);
-                $logoPath = $hasExplicitQrLogo
-                    ? $design['qr_logo_path']
-                    : (($typeDesign !== [] || $root !== []) ? $restaurant->logo_path : null);
+                // A missing or removed custom logo always falls back to the venue logo.
+                $logoPath = $design['qr_logo_path'] ?? $restaurant->logo_path;
                 $design['logo_url'] = $logoPath
                     ? (\Illuminate\Support\Str::startsWith($logoPath, ['http://', 'https://', 'uploads/'])
                         ? (str_starts_with($logoPath, 'uploads/') ? asset($logoPath) : $logoPath)

@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('resources/views/restaurant/tables/design-settings.blade.php','utf8');
+const fn=source.slice(source.indexOf(' function setLogo(src)'),source.indexOf(' function renderLocation'));
+let loads=0;const values={'elements[logo][x]':12,'elements[logo][y]':-3,'elements[logo][sx]':1.7,'elements[logo][sy]':.8,'elements[logo][r]':20};
+const context={logo:null,card:{},logoWrap:{appendChild(){}},field:k=>values[k]===undefined?null:{value:values[k]},document:{createElement(){return {dataset:{},style:{},attributes:{},setAttribute(k,v){this.attributes[k]=v},getAttribute(k){return this.attributes[k]},set src(v){loads++;this.attributes.src=v},remove(){}}}}};
+vm.createContext(context);vm.runInContext(fn,context);
+context.setLogo('logo.png');assert.equal(context.logo.style.scale,'1.7 0.8');assert.equal(context.logo.style.translate,'12mm -3mm');assert.equal(context.logo.style.rotate,'20deg');
+context.setLogo('logo.png');assert.equal(loads,1,'unchanged image is not reloaded');
+context.setLogo(null);context.setLogo('logo.png');assert.equal(context.logo.style.scale,'1.7 0.8','recreated logo retains resize');
+console.log('Passed logo preview size, position, rotation, recreation and reload checks.');

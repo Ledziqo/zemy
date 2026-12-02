@@ -177,7 +177,19 @@
   fileDrafts[type.value][activeOrientation]=qrFileRegistry.get(state.qr_logo_draft_id)||null;
   restoreFileInput(fileDrafts[type.value][activeOrientation]);update(false);form.refreshQrEditor?.();lastUndoSnapshot=JSON.stringify(capture());
  }
- function setLogo(src){if(!card)return;if(src){if(!logo){logo=document.createElement('img');logo.className='signature-logo';logo.dataset.layer='logo';logo.alt='QR logo';logo.setAttribute('data-print-resource','');logoWrap.appendChild(logo)}logo.src=src;logo.hidden=false}else if(logo){logo.remove();logo=null}}
+ const logoDraftUrls=new WeakMap();
+ function logoDraftUrl(file){if(!logoDraftUrls.has(file))logoDraftUrls.set(file,URL.createObjectURL(file));return logoDraftUrls.get(file)}
+ function setLogo(src){
+  if(!card)return;
+  if(!src){if(logo){logo.remove();logo=null}return}
+  if(!logo){logo=document.createElement('img');logo.className='signature-logo';logo.dataset.layer='logo';logo.alt='QR logo';logo.setAttribute('data-print-resource','');logoWrap.appendChild(logo)}
+  if(logo.getAttribute('src')!==src)logo.src=src;
+  const dimension=(key,fallback)=>field(`elements[logo][${key}]`)?.value??fallback;
+  logo.style.translate=`${dimension('x',0)}mm ${dimension('y',0)}mm`;
+  logo.style.scale=`${dimension('sx',1)} ${dimension('sy',1)}`;
+  logo.style.rotate=`${dimension('r',0)}deg`;
+  logo.hidden=false;
+ }
  function renderLocation(label){
  const el=card.querySelector('.signature-location'),parts=label.trim().split(/\s+(?=\S+$)/u);
  if(!el)return;
@@ -207,7 +219,7 @@
   preview?.classList.toggle('is-landscape',orientation==='landscape');
   const artwork=card?.querySelector('.signature-art');
   if(artwork){artwork.setAttribute('viewBox',orientation==='landscape'?'0 0 560 297':'0 0 297 560');card.querySelector('.signature-artwork-landscape')?.style.setProperty('display',orientation==='landscape'?'':'none');card.querySelector('.signature-artwork-portrait')?.style.setProperty('display',orientation==='portrait'?'':'none');}
-  if(card){card.classList.toggle('is-review',type.value==='review');const stars=card.querySelector('.signature-review-stars');if(stars)stars.style.display=type.value==='review'?'':'none';const hint=card.querySelector('.signature-hint');if(hint){const hintParent=card.querySelector(type.value==='review'?'.signature-heading':'.signature-scan');if(hintParent&&hint.parentElement!==hintParent)hintParent.append(hint);hint.style.display=(type.value==='information'||(menuOnly&&type.value!=='review'))?'none':'';hint.textContent=field('hint_text').value;}card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?URL.createObjectURL(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:activeDesign().logo_url));window.fitSignatureTitles(form);}
+  if(card){card.classList.toggle('is-review',type.value==='review');const stars=card.querySelector('.signature-review-stars');if(stars)stars.style.display=type.value==='review'?'':'none';const hint=card.querySelector('.signature-hint');if(hint){const hintParent=card.querySelector(type.value==='review'?'.signature-heading':'.signature-scan');if(hintParent&&hint.parentElement!==hintParent)hintParent.append(hint);hint.style.display=(type.value==='information'||(menuOnly&&type.value!=='review'))?'none':'';hint.textContent=field('hint_text').value;}card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
   if(markDirty){designs[type.value].orientations[activeOrientation]=capture();dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
  const syncDialog=document.getElementById('qr-sync-from-dialog'),syncSource=document.getElementById('qr-sync-source'),syncOrientation=document.getElementById('qr-sync-source-orientation');
