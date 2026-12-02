@@ -1,6 +1,7 @@
 @extends('layouts.dashboard', ['heading' => __('Menu QR')])
 
 @section('content')
+@if($restaurant->reviewsEnabled())<a href="{{ route('restaurant.tables.index',['card'=>'review']) }}" class="mb-5 inline-block rounded-lg border border-zem-border px-4 py-2 font-bold">Review card studio</a>@endif
 @include('restaurant.tables.shared-print-options')
 @include('restaurant.tables.design-settings')
 <section class="max-w-3xl rounded-xl border border-zem-border bg-zem-card p-6">

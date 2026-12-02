@@ -1,0 +1,33 @@
+<?php
+$app = require __DIR__.'/e2e-bootstrap.php';
+config(['database.connections.sqlite.database'=>':memory:','session.driver'=>'array']);
+Illuminate\Support\Facades\DB::purge('sqlite');
+if (Illuminate\Support\Facades\DB::connection()->getDatabaseName()!==':memory:') throw new RuntimeException('Not isolated');
+foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_000000_create_guest_reviews_table'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
+use App\Models\Restaurant;
+use App\Models\GuestReview;
+use Illuminate\Http\Request;
+$checks=0;
+function reviewCheck($ok,$message) { global $checks; if (!$ok) throw new RuntimeException($message);$checks++; }
+$session=app('session')->driver();$session->start();
+view()->share('errors',new Illuminate\Support\ViewErrorBag());
+$r=Restaurant::create(['name'=>'Review Test','slug'=>'review-test','is_active'=>true,'settings'=>['reviews_enabled'=>true,'service_mode'=>'menu_only']]);
+$other=Restaurant::create(['name'=>'Other','slug'=>'other','is_active'=>true]);
+$user=new App\Models\User(['role'=>'restaurant_owner','name'=>'Owner']);$user->setRelation('restaurant',$r);
+Illuminate\Support\Facades\Auth::setUser($user);$session->put('staff_profile_role','owner_manager');
+function reviewRequest($data=[], $method='GET') { global $session,$user; $q=Request::create('/restaurant/tables?card=review',$method,$data);$q->setLaravelSession($session);$q->setUserResolver(fn()=>$user);app()->instance('request',$q);return $q; }
+$controller=new App\Http\Controllers\ReviewController;
+reviewRequest();$html=$controller->show($r->slug)->getContent();reviewCheck(str_contains($html,'How was your experience?'),'guest form renders');
+foreach([0,6,'bad'] as $rating) { try {$controller->store(reviewRequest(['rating'=>$rating],'POST'),$r->slug);throw new RuntimeException('Invalid rating accepted');} catch(Illuminate\Validation\ValidationException $e){$checks++;} }
+$controller->store(reviewRequest(['rating'=>4,'comment'=>'<script>alert(1)</script>'],'POST'),$r->slug);
+reviewCheck(GuestReview::count()===1,'valid review stored once');
+GuestReview::create(['restaurant_id'=>$other->id,'rating'=>1,'comment'=>'OTHER VENUE SECRET']);
+$html=$controller->index(reviewRequest())->render();reviewCheck(!str_contains($html,'OTHER VENUE SECRET'),'tenant isolation');reviewCheck(str_contains($html,'&lt;script&gt;'),'review escaped');
+$tableController=new App\Http\Controllers\Restaurant\TableController;
+$q=reviewRequest();$html=$tableController->index($q)->render();reviewCheck(str_contains($html,'SCAN TO REVIEW'),'studio review headline');reviewCheck(str_contains($html,'How was your experience?'),'review prompt');reviewCheck(!str_contains($html,'Room 204</p>'),'no room label');
+foreach(['portrait','landscape'] as $orientation) {$q=reviewRequest();$q->query->set('print','review-card');$q->query->set('orientation',$orientation);$q->query->set('size','small');$html=$tableController->index($q)->render();reviewCheck(str_contains($html,'SCAN TO REVIEW'),'print '.$orientation);}
+$q=reviewRequest();$data=$tableController->index($q)->getData();$sticker=$data['sticker'];$sticker['design_type']='review';$sticker['scan_text']='PLEASE REVIEW';$q=reviewRequest($sticker,'PATCH');$tableController->saveDesign($q);$r->refresh();reviewCheck(($r->settings['qr_sticker']['designs']['review']['orientations']['portrait']['review_scan_text']??null)==='PLEASE REVIEW','review design persists separately');
+$r->update(['settings'=>['reviews_enabled'=>false]]);
+foreach(['show','store'] as $method){try{if($method==='show')$controller->show($r->slug);else $controller->store(reviewRequest(['rating'=>5],'POST'),$r->slug);throw new RuntimeException('Disabled reviews accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===404,'disabled '.$method);}}
+try{$tableController->index(reviewRequest());throw new RuntimeException('disabled studio accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===403,'disabled studio');}
+echo "Passed {$checks} review checks.\n";

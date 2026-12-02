@@ -69,6 +69,10 @@
             [__('Settings'), route('restaurant.settings.edit')],
         ];
     }
+    if (!$isAdmin && $staffRole === 'owner_manager' && $dashboardRestaurant?->reviewsEnabled()) {
+        $links[] = [__('Guest reviews'), route('restaurant.reviews.index')];
+        $links[] = [__('Review QR'), route('restaurant.tables.index', ['card' => 'review'])];
+    }
     if (!$isAdmin && $staffRole === 'owner_manager' && $dashboardRestaurant?->informationBoardEnabled()) {
         $qrIndex = collect($links)->search(fn ($link) => $link[1] === route('restaurant.tables.index'));
         array_splice($links, $qrIndex === false ? count($links) : $qrIndex + 1, 0, [

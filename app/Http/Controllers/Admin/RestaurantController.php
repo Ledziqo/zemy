@@ -230,6 +230,7 @@ class RestaurantController extends Controller
             'kitchen_screen_enabled' => ['nullable', 'boolean'],
             'service_mode' => ['sometimes', 'required', Rule::in(Restaurant::SERVICE_MODES)],
             'menu_photos_enabled' => ['sometimes', 'required', 'boolean'],
+            'reviews_enabled' => ['sometimes', 'boolean'],
             'phone' => ['nullable', 'string', 'max:50'],
             'email' => $emailRules,
             'owner_password' => ['nullable', 'string', 'min:8', 'max:255'],
@@ -257,9 +258,9 @@ class RestaurantController extends Controller
     private function withMenuSettings(array $data, ?Restaurant $restaurant = null): array
     {
         $settings = $restaurant?->settings ?? [];
-        foreach (['service_mode', 'menu_photos_enabled'] as $key) {
+        foreach (['service_mode', 'menu_photos_enabled', 'reviews_enabled'] as $key) {
             if (array_key_exists($key, $data)) {
-                $settings[$key] = $key === 'menu_photos_enabled' ? (bool) $data[$key] : $data[$key];
+                $settings[$key] = in_array($key, ['menu_photos_enabled', 'reviews_enabled'], true) ? (bool) $data[$key] : $data[$key];
                 unset($data[$key]);
             }
         }

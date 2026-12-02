@@ -1,6 +1,7 @@
 @extends('layouts.dashboard', ['heading' => 'Tables & Rooms / QR'])
 
 @section('content')
+@if($restaurant->reviewsEnabled())<a href="{{ route('restaurant.tables.index',['card'=>'review']) }}" class="mb-5 inline-block rounded-lg border border-zem-border px-4 py-2 font-bold">Review card studio</a>@endif
 @php($place = $restaurant->locationLabel())
 @php($placeTitle = $restaurant->locationLabelTitle())
 @php($tablePackOrientation = $qrCardDesigns['table']['preferred_orientation'])

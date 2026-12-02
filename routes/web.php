@@ -122,6 +122,7 @@ Route::middleware(['auth', 'role:restaurant_owner,staff', 'locale'])->prefix('re
         Route::resource('/tables', Restaurant\TableController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('/service-requests', [Restaurant\ServiceRequestController::class, 'index'])->name('service-requests.index');
         Route::patch('/service-requests/{serviceRequest}', [Restaurant\ServiceRequestController::class, 'update'])->name('service-requests.update');
+        Route::get('/reviews', [\App\Http\Controllers\ReviewController::class,'index'])->name('reviews.index');
         Route::get('/settings', [Restaurant\SettingsController::class, 'edit'])->name('settings.edit');
         Route::patch('/settings', [Restaurant\SettingsController::class, 'update'])->name('settings.update');
 
@@ -178,3 +179,6 @@ Route::post('/release-test/callback/{runId}', [Admin\CompleteReleaseTestControll
 Route::get('/release-test/next', [Admin\CompleteReleaseTestController::class, 'nextFallback'])
     ->middleware('throttle:30,1')
     ->name('release-test.next');
+
+Route::get('/r/{restaurant_slug}/review', [\App\Http\Controllers\ReviewController::class,'show'])->middleware(['locale','throttle:120,1'])->name('reviews.show');
+Route::post('/r/{restaurant_slug}/review', [\App\Http\Controllers\ReviewController::class,'store'])->middleware(['locale','throttle:5,10'])->name('reviews.store');

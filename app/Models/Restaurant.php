@@ -15,6 +15,11 @@ class Restaurant extends Model
         return (bool) ($this->settings['information_board_enabled'] ?? false);
     }
 
+    public function reviewsEnabled(): bool
+    {
+        return (bool) ($this->settings['reviews_enabled'] ?? false);
+    }
+
     public function isMenuOnly(): bool
     {
         return ($this->settings['service_mode'] ?? 'full') === 'menu_only';
