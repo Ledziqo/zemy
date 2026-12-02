@@ -33,6 +33,14 @@
 .qr-studio select[name="card_size"]{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #8886;border-radius:7px;background:transparent;color:inherit}
 .qr-preview{background:#d9d9d6;border-radius:12px;padding:20px 12px;color:#171717;align-self:start;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;overflow-x:auto}.qr-preview.is-landscape{align-items:flex-start}.qr-preview select{background:white}.qr-preview > p{font-size:12px;text-align:center;margin:0}.qr-preview-location{max-width:290px;padding:8px 12px;border:1px solid #17171733;border-radius:7px;background:#fff8;font-weight:600}.qr-save{background:#d22630;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer}.qr-notice{font-size:12px;opacity:.75;margin:12px 0}
 @media(max-width:1000px){.qr-studio-body{grid-template-columns:1fr}.qr-preview{width:100%}}@media(max-width:480px){.qr-studio-body{padding:12px}.qr-controls{grid-template-columns:1fr}.qr-preview{padding:12px 0;overflow:auto}}
+#qr-sync-from-dialog{background:#fff;color:#171717;font:16px/1.5 Arial,Helvetica,sans-serif;color-scheme:light}
+#qr-sync-from-dialog h3{font-size:20px;font-weight:700;color:#171717}
+#qr-sync-from-dialog label{font-size:14px;font-weight:600;color:#171717}
+#qr-sync-from-dialog select,#qr-sync-from-dialog option{background:#fff;color:#171717;font-size:16px;font-weight:400;opacity:1}
+#qr-sync-from-dialog select{border:1px solid #8b929c;border-radius:8px;min-height:44px}
+#qr-sync-from-dialog p{color:#454b55;font-size:14px;text-align:left}
+#qr-sync-from-dialog .qr-reset{background:#fff;color:#171717;border-color:#8b929c}
+#qr-sync-from-dialog::backdrop{background:rgb(0 0 0 / .55)}
 </style>
 <details class="qr-studio" @if($restaurant->isMenuOnly()) open @endif>
 <summary class="qr-studio-head"><h2>QR design studio</h2><p>The ZemTab signature collection. Your brand, beautifully presented. Open to customize.</p></summary>
