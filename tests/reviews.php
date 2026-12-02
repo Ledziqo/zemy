@@ -28,6 +28,13 @@ $q=reviewRequest();$html=$tableController->index($q)->render();reviewCheck(str_c
 foreach(['portrait','landscape'] as $orientation) {$q=reviewRequest();$q->query->set('print','review-card');$q->query->set('orientation',$orientation);$q->query->set('size','small');$html=$tableController->index($q)->render();reviewCheck(str_contains($html,'SCAN TO REVIEW'),'print '.$orientation);}
 $q=reviewRequest();$data=$tableController->index($q)->getData();$sticker=$data['sticker'];$sticker['design_type']='review';$sticker['scan_text']='PLEASE REVIEW';$sticker['hint_text']='Tell us about your stay';$q=reviewRequest($sticker,'PATCH');$tableController->saveDesign($q);$r->refresh();reviewCheck(($r->settings['qr_sticker']['designs']['review']['orientations']['portrait']['review_scan_text']??null)==='PLEASE REVIEW','review design persists separately');
 reviewCheck(($r->settings['qr_sticker']['designs']['review']['orientations']['portrait']['hint_text']??null)==='Tell us about your stay','supporting text persists');
+$r->update(['settings'=>array_merge($r->settings??[],['information_board_enabled'=>true])]);
+foreach ([['review'],['menu','review'],['menu','information','review']] as $purposes) {
+ $q=reviewRequest();$q->query->set('print','shared-cards');$q->query->set('print_cards',$purposes);$q->query->set('review_orientation','landscape');$q->query->set('review_size','small');
+ $html=$tableController->index($q)->render();
+ reviewCheck(substr_count($html,'<div class="print-card">')===count($purposes),'shared print includes selected cards');
+ reviewCheck(str_contains($html,'SCAN TO REVIEW'),'shared print uses requested landscape review design');
+}
 $r->update(['settings'=>['reviews_enabled'=>false]]);
 foreach(['show','store'] as $method){try{if($method==='show')$controller->show($r->slug);else $controller->store(reviewRequest(['rating'=>5],'POST'),$r->slug);throw new RuntimeException('Disabled reviews accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===404,'disabled '.$method);}}
 try{$tableController->index(reviewRequest());throw new RuntimeException('disabled studio accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===403,'disabled studio');}

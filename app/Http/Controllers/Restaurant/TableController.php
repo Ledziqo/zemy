@@ -22,6 +22,25 @@ class TableController extends Controller
     public function index(Request $request)
     {
         $restaurant = $this->restaurant($request);
+        if ($request->query('print') === 'shared-cards') {
+            $options = $request->validate([
+                'print_cards'=>['required','array','min:1','max:3'],
+                'print_cards.*'=>['required','distinct','in:menu,information,review'],
+                'menu_orientation'=>['sometimes','in:portrait,landscape'], 'menu_size'=>['sometimes','in:small,medium,large'],
+                'information_orientation'=>['sometimes','in:portrait,landscape'], 'information_size'=>['sometimes','in:small,medium,large'],
+                'review_orientation'=>['sometimes','in:portrait,landscape'], 'review_size'=>['sometimes','in:small,medium,large'],
+            ]);
+            $designs=$this->qrCardDesigns($restaurant); $printCards=[];
+            foreach ($options['print_cards'] as $purpose) {
+                abort_unless(match($purpose) {'menu'=>$restaurant->isMenuOnly(), 'information'=>$restaurant->informationBoardEnabled(), 'review'=>$restaurant->reviewsEnabled()},403);
+                $type=$purpose==='menu'?'table':$purpose;
+                $orientation=$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation'];
+                $sticker=$designs[$type]['orientations'][$orientation];
+                $sticker['card_size']=$options[$purpose.'_size']??$sticker['card_size'];
+                $printCards[]=['sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
+            }
+            return view('restaurant.tables.menu-print',compact('restaurant','printCards'));
+        }
         if ($request->query('card') === 'review') {
             abort_unless($restaurant->reviewsEnabled(), 403);
             $designs = $this->qrCardDesigns($restaurant);

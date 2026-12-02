@@ -8,15 +8,15 @@
 <dialog class="shared-print-dialog" id="shared-print-dialog" aria-labelledby="shared-print-title">
 <form method="get" action="{{ route('restaurant.tables.index') }}" target="_blank" id="shared-print-form">
 <h2 id="shared-print-title">Print QR cards</h2>
-<input type="hidden" name="print" value="menu-card">
-@if(!$restaurant->isMenuOnly())<input type="hidden" name="card" value="information">@endif
+<input type="hidden" name="print" value="shared-cards">
+
 <p>Select the cards to include. Each has its own layout and size.</p>
 <input type="hidden" name="print_card" id="shared-print-card" value="menu">
-@foreach(['menu' => 'Menu card', 'information' => 'Information card'] as $purpose => $label)
-@if(($purpose === 'menu' && $restaurant->isMenuOnly()) || ($purpose === 'information' && $restaurant->informationBoardEnabled()))
-@php($type = $purpose === 'information' ? 'information' : 'table')
+@foreach(['menu' => 'Menu card', 'information' => 'Information card', 'review' => 'Review card'] as $purpose => $label)
+@if(($purpose === 'menu' && $restaurant->isMenuOnly()) || ($purpose === 'information' && $restaurant->informationBoardEnabled()) || ($purpose === 'review' && $restaurant->reviewsEnabled()))
+@php($type = $purpose === 'menu' ? 'table' : $purpose)
 @php($savedOrientation = $qrCardDesigns[$type]['preferred_orientation'])
-<fieldset data-print-purpose="{{ $purpose }}"><legend><label style="display:flex;align-items:center;gap:8px;margin:0;"><input type="checkbox" data-include-card value="{{ $purpose }}" checked> {{ $label }}</label></legend>
+<fieldset data-print-purpose="{{ $purpose }}"><legend><label style="display:flex;align-items:center;gap:8px;margin:0;"><input type="checkbox" name="print_cards[]" data-include-card value="{{ $purpose }}" checked> {{ $label }}</label></legend>
 <div style="width:228px;height:228px;overflow:hidden;background:#fff;border-radius:8px;margin:12px auto;"><iframe data-card-preview title="{{ $label }} print preview" style="width:600px;height:600px;border:0;transform:scale(.38);transform-origin:top left;pointer-events:none;" tabindex="-1"></iframe></div>
 <label>Orientation<select name="{{ $purpose }}_orientation" data-print-orientation><option value="portrait" @selected($savedOrientation === 'portrait')>Portrait</option><option value="landscape" @selected($savedOrientation === 'landscape')>Landscape</option></select></label>
 <label>Card size<select name="{{ $purpose }}_size" data-print-size>
@@ -36,7 +36,7 @@ function update(){
  form.querySelectorAll('[data-print-purpose]').forEach(group=>{
   const included=group.querySelector('[data-include-card]').checked;group.querySelectorAll('select').forEach(select=>select.disabled=!included);
   const purpose=group.dataset.printPurpose,size=group.querySelector('[data-print-size]').value,orientation=group.querySelector('[data-print-orientation]').value,landscape=orientation==='landscape';const dims={small:[50,93.3],medium:[62.5,116.7],large:[75,140]}[size];group.querySelector('[data-print-dimensions]').textContent=(landscape?[dims[1],dims[0]]:dims).join(' × ')+' mm';
-  const url=new URL(endpoint);url.searchParams.set('print','menu-card');url.searchParams.set('print_card',purpose);url.searchParams.set('preview','1');if(purpose==='information')url.searchParams.set('card','information');url.searchParams.set(purpose+'_orientation',orientation);url.searchParams.set(purpose+'_size',size);const frame=group.querySelector('[data-card-preview]');if(dialog.open&&frame.getAttribute('src')!==url.href)frame.src=url.href;
+  const url=new URL(endpoint);url.searchParams.set('print','shared-cards');url.searchParams.append('print_cards[]',purpose);url.searchParams.set('preview','1');if(purpose==='information')url.searchParams.set('card','information');url.searchParams.set(purpose+'_orientation',orientation);url.searchParams.set(purpose+'_size',size);const frame=group.querySelector('[data-card-preview]');if(dialog.open&&frame.getAttribute('src')!==url.href)frame.src=url.href;
  });
 }
 document.getElementById('open-shared-print').addEventListener('click',()=>{dialog.showModal();update();});document.getElementById('close-shared-print').addEventListener('click',()=>dialog.close());form.addEventListener('change',update);form.addEventListener('submit',()=>dialog.close());update();})();
