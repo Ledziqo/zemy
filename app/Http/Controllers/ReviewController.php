@@ -15,13 +15,33 @@ class ReviewController extends Controller {
  }
  public function store(Request $request,string $restaurant_slug) {
   $restaurant=$this->venue($restaurant_slug);
-  $data=$request->validate(['rating'=>['required','integer','between:1,5'],'comment'=>['nullable','string','max:2000'],'website'=>['nullable','string','max:0']]);
-  GuestReview::create(['restaurant_id'=>$restaurant->id,'rating'=>$data['rating'],'comment'=>$data['comment']??null]);
+  $rules=['rating'=>['required','integer','between:1,5'],'comment'=>['nullable','string','max:2000'],'website'=>['nullable','string','max:0']];
+  if ($restaurant->hotelFeedbackEnabled()) {
+   $rules['scores']=['nullable','array:'.implode(',',\App\Support\HotelFeedback::keys())];
+   foreach (\App\Support\HotelFeedback::keys() as $key) $rules['scores.'.$key]=['nullable','integer','between:1,5'];
+   $rules['guest_name']=['nullable','string','max:120'];
+   $rules['guest_email']=['nullable','email:rfc','max:254'];
+   $rules['room_number']=['nullable','string','max:30'];
+   $rules['period_of_stay']=['nullable','string','max:100'];
+  }
+  $data=$request->validate($rules);
+  $details=array_filter(array_intersect_key($data,array_flip(['guest_name','guest_email','room_number','period_of_stay'])),fn($value)=>$value!==null && $value!=='');
+  $scores=array_filter($data['scores']??[],fn($value)=>$value!==null && $value!=='');
+  GuestReview::create(['restaurant_id'=>$restaurant->id,'rating'=>$data['rating'],'comment'=>$data['comment']??null,
+   'scores'=>$restaurant->hotelFeedbackEnabled()?array_map('intval',$scores):null,
+   'guest_details'=>$restaurant->hotelFeedbackEnabled()&&$details!==[]?$details:null]);
   return redirect()->route('reviews.show',[$restaurant->slug],303)->with('review_sent',true);
  }
  public function index(Request $request) {
   $restaurant=$request->user()->restaurant; abort_unless($restaurant->reviewsEnabled(),404);
   $query=GuestReview::where('restaurant_id',$restaurant->id);
-  return view('restaurant.reviews.index',['restaurant'=>$restaurant,'average'=>(clone $query)->avg('rating'),'total'=>(clone $query)->count(),'reviews'=>$query->latest()->latest('id')->paginate(20)]);
+  $departments=[];
+  (clone $query)->whereNotNull('scores')->select(['id','scores'])->chunkById(200,function($rows) use (&$departments) {
+   foreach($rows as $row) foreach(\App\Support\HotelFeedback::GROUPS as $group=>$questions) foreach($questions as $key=>$label) {
+    $score=$row->scores[$key]??null;
+    if($score>=1 && $score<=5) { $departments[$group]['sum']=($departments[$group]['sum']??0)+$score; $departments[$group]['count']=($departments[$group]['count']??0)+1; }
+   }
+  });
+  return view('restaurant.reviews.index',['departments'=>$departments,'restaurant'=>$restaurant,'average'=>(clone $query)->avg('rating'),'total'=>(clone $query)->count(),'reviews'=>$query->latest()->latest('id')->paginate(20)]);
  }
 }

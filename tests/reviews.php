@@ -3,7 +3,7 @@ $app = require __DIR__.'/e2e-bootstrap.php';
 config(['database.connections.sqlite.database'=>':memory:','session.driver'=>'array']);
 Illuminate\Support\Facades\DB::purge('sqlite');
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName()!==':memory:') throw new RuntimeException('Not isolated');
-foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_000000_create_guest_reviews_table'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
+foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_000000_create_guest_reviews_table','2026_12_02_010000_add_hotel_feedback_to_guest_reviews'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
 use App\Models\Restaurant;
 use App\Models\GuestReview;
 use Illuminate\Http\Request;
@@ -35,6 +35,16 @@ foreach ([['review'],['menu','review'],['menu','information','review']] as $purp
  reviewCheck(substr_count($html,'<div class="print-card">')===count($purposes),'shared print includes selected cards');
  reviewCheck(str_contains($html,'SCAN TO REVIEW'),'shared print uses requested landscape review design');
 }
+$r->update(['settings'=>array_merge($r->settings??[],['review_form'=>'hotel'])]);
+$session->forget('review_sent');reviewRequest();$html=$controller->show($r->slug)->getContent();
+reviewCheck(str_contains($html,'Rate our services') && str_contains($html,'Laundry service'),'hotel questions rendered');
+reviewCheck(str_contains($html,'About your stay') && !preg_match('/name="guest_name"[^>]*required/',$html),'identity optional');
+$controller->store(reviewRequest(['rating'=>5,'scores'=>['food'=>4,'laundry'=>null]],'POST'),$r->slug);
+$feedback=GuestReview::latest('id')->first();reviewCheck($feedback->guest_details===null,'anonymous feedback accepted');reviewCheck($feedback->scores===['food'=>4],'N/A excluded from scores');
+$controller->store(reviewRequest(['rating'=>4,'guest_name'=>'<script>guest</script>','guest_email'=>'guest@example.com','room_number'=>'204','period_of_stay'=>'December 1-3','scores'=>['internet'=>3]],'POST'),$r->slug);
+$feedback=GuestReview::latest('id')->first();reviewCheck($feedback->guest_details['room_number']==='204','optional stay details stored');
+$html=$controller->index(reviewRequest())->render();reviewCheck(str_contains($html,'&lt;script&gt;guest&lt;/script&gt;'),'guest details escaped');reviewCheck(str_contains($html,'Other services') && str_contains($html,'service ratings'),'department summaries render');
+foreach([['rating'=>5,'scores'=>['food'=>6]],['rating'=>5,'scores'=>['unknown'=>3]],['rating'=>5,'guest_email'=>'invalid']] as $invalid) {try {$controller->store(reviewRequest($invalid,'POST'),$r->slug);throw new RuntimeException('Invalid hotel feedback accepted');}catch(Illuminate\Validation\ValidationException $e){$checks++;}}
 $r->update(['settings'=>['reviews_enabled'=>false]]);
 foreach(['show','store'] as $method){try{if($method==='show')$controller->show($r->slug);else $controller->store(reviewRequest(['rating'=>5],'POST'),$r->slug);throw new RuntimeException('Disabled reviews accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===404,'disabled '.$method);}}
 try{$tableController->index(reviewRequest());throw new RuntimeException('disabled studio accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===403,'disabled studio');}

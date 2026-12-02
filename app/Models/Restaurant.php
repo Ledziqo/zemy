@@ -15,6 +15,11 @@ class Restaurant extends Model
         return (bool) ($this->settings['information_board_enabled'] ?? false);
     }
 
+    public function hotelFeedbackEnabled(): bool
+    {
+        return ($this->settings['review_form'] ?? 'simple') === 'hotel';
+    }
+
     public function reviewsEnabled(): bool
     {
         return (bool) ($this->settings['reviews_enabled'] ?? false);

@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => $restaurant->name.' | Share your experience', 'robots'=>'noindex, nofollow', 'accentColor'=>$restaurant->primary_color])
 @section('content')
 @php($venueLogo = \App\Support\ImageOptimizer::qrLogoUrl($restaurant->logo_path))
-<main class="review-page"><section class="review-panel">
+<main class="review-page"><section class="review-panel{{ $restaurant->hotelFeedbackEnabled() ? ' is-hotel-feedback' : '' }}">
 <header class="review-venue">
 @if($venueLogo)<img class="review-venue-logo" src="{{ $venueLogo }}" alt="{{ $restaurant->name }} logo" width="160" height="96">@else<div class="review-venue-initial" aria-hidden="true">{{ mb_substr($restaurant->name,0,1) }}</div>@endif
 <p class="review-venue-name">{{ $restaurant->name }}</p>
@@ -14,9 +14,12 @@
 <p class="review-intro">We’d love to hear from you. Your feedback is shared privately with the venue. No name or email required.</p>
 @if($errors->any())<p role="alert" class="mt-4 text-red-700">{{ $errors->first() }}</p>@endif
 <form method="post" action="{{ route('reviews.store',$restaurant->slug) }}" class="review-form">@csrf
-<fieldset class="review-rating"><legend>Your rating</legend><div class="review-stars">
+<fieldset class="review-rating"><legend>{{ $restaurant->hotelFeedbackEnabled() ? 'Overall experience' : 'Your rating' }}</legend><div class="review-stars">
 @foreach([5,4,3,2,1] as $rating)<input class="sr-only" type="radio" required id="rating-{{ $rating }}" name="rating" value="{{ $rating }}" @checked(old('rating') == $rating)><label for="rating-{{ $rating }}" class="review-star" title="{{ $rating }} stars"><span aria-hidden="true">★</span><span class="sr-only">{{ $rating }} {{ $rating === 1 ? 'star' : 'stars' }}</span></label>@endforeach
 </div></fieldset>
+@if($restaurant->hotelFeedbackEnabled())
+@include('menu.hotel-feedback-fields')
+@endif
 <label for="review-comment" class="review-comment-label">Your review <span>(optional)</span></label>
 <textarea id="review-comment" name="comment" rows="4" maxlength="2000" class="review-comment" placeholder="Tell us what went well or what we could improve. Please avoid personal or sensitive information.">{{ old('comment') }}</textarea>
 <div style="display:none" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
@@ -39,5 +42,6 @@
 .review-submit{display:block;width:100%;min-height:48px;margin-top:20px;padding:13px 20px;border:0;border-radius:12px;background:#20252d;color:#fff;font-size:15px;font-weight:700;cursor:pointer}.review-submit:hover{background:#343c48}.review-submit:focus-visible{outline:2px solid #a58b5d;outline-offset:3px}
 .review-credit{display:flex;align-items:center;justify-content:center;gap:6px;margin:24px 0 0;font-size:10px;color:#90949b}.review-credit a{display:inline-flex}.review-credit img{display:block;height:17px;width:auto;max-width:78px;object-fit:contain}
 @media(max-width:420px){.review-page{padding:24px 14px}.review-panel{padding:26px 20px;border-radius:20px}.review-heading{font-size:26px}}
+.review-panel.is-hotel-feedback{max-width:620px}.hotel-guest-details{margin-top:28px;padding:20px;background:#fafafa;border:1px solid #e7e5e1;border-radius:14px}.hotel-guest-details h2,.hotel-feedback-intro h2{font-size:17px;font-weight:700;margin:0}.hotel-guest-details h2 span{font-size:12px;color:#777;font-weight:400}.hotel-guest-details p,.hotel-feedback-intro p{font-size:13px;color:#6a7079;line-height:1.6;margin:8px 0 0}.hotel-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.hotel-detail-grid label{font-size:12px;font-weight:600}.hotel-detail-grid input{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px;border:1px solid #dce0e4;border-radius:8px;background:#fff;color:#20252d;font-size:16px}.hotel-feedback-intro{margin:28px 0 16px}.hotel-feedback-group{border:1px solid #e7e5e1;border-radius:14px;padding:18px;margin:14px 0}.hotel-feedback-group h3{font-weight:700;font-size:16px;margin:0 0 16px}.hotel-question{padding:14px 0;margin:0;border:0;border-top:1px solid #eeece8;min-width:0}.hotel-question legend{font-size:14px;font-weight:600;padding:0 4px 0 0}.hotel-score-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px}.hotel-score-options label{position:relative;cursor:pointer}.hotel-score-options input{position:absolute;opacity:0;width:1px;height:1px}.hotel-score-options span{display:grid;place-items:center;min-height:44px;border:1px solid #dce0e4;border-radius:8px;font-size:15px;background:#fff}.hotel-score-options small{display:block;text-align:center;font-size:9px;color:#777;margin-top:4px}.hotel-score-options input:checked+span{background:#20252d;color:#fff;border-color:#20252d}.hotel-score-options input:focus-visible+span{outline:2px solid #a58b5d;outline-offset:2px}@media(max-width:420px){.hotel-detail-grid{grid-template-columns:1fr}.hotel-feedback-group,.hotel-guest-details{padding:14px}.hotel-score-options{gap:3px}.hotel-score-options small{font-size:8px}}
 </style>
 @endsection
