@@ -565,12 +565,7 @@ class TableController extends Controller
         $storedDesigns = $root['designs'] ?? [];
         unset($root['designs']);
         $base = array_merge($defaults, $root);
-        $restaurantLogoPath = $restaurant->logo_path;
-        $restaurantLogoUrl = $restaurantLogoPath
-            ? (\Illuminate\Support\Str::startsWith($restaurantLogoPath, ['http://', 'https://', 'uploads/'])
-                ? (str_starts_with($restaurantLogoPath, 'uploads/') ? asset($restaurantLogoPath) : $restaurantLogoPath)
-                : asset('storage/'.$restaurantLogoPath))
-            : null;
+        $restaurantLogoUrl = ImageOptimizer::qrLogoUrl($restaurant->logo_path);
         $designs = [];
         foreach (['table', 'room', 'information', 'review'] as $type) {
             $typeDesign = $storedDesigns[$type] ?? [];
@@ -615,11 +610,7 @@ class TableController extends Controller
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];
                 // A missing or removed custom logo always falls back to the venue logo.
                 $logoPath = $design['qr_logo_path'] ?? $restaurant->logo_path;
-                $design['logo_url'] = $logoPath
-                    ? (\Illuminate\Support\Str::startsWith($logoPath, ['http://', 'https://', 'uploads/'])
-                        ? (str_starts_with($logoPath, 'uploads/') ? asset($logoPath) : $logoPath)
-                        : asset('storage/'.$logoPath))
-                    : null;
+                $design['logo_url'] = ImageOptimizer::qrLogoUrl($logoPath);
                 $design['restaurant_logo_url'] = $restaurantLogoUrl;
                 $designs[$type]['orientations'][$orientation] = $design;
             }

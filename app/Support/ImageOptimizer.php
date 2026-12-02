@@ -7,6 +7,51 @@ use Illuminate\Support\Str;
 
 class ImageOptimizer
 {
+    /** Trim empty padding for QR logos without changing the source upload. */
+    public static function qrLogoUrl(?string $path): ?string
+    {
+        if (!$path) return null;
+        if (Str::startsWith($path, ['http://', 'https://'])) return $path;
+        $relative = Str::startsWith($path, ['uploads/', 'logo/']) ? $path : 'storage/'.$path;
+        $fallback = asset($relative);
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagepng')) return $fallback;
+        $source = public_path($relative);
+        $resolved = realpath($source);
+        $publicRoot = realpath(public_path()).DIRECTORY_SEPARATOR;
+        if (!$resolved || !str_starts_with($resolved, $publicRoot) || !is_file($source)) return $fallback;
+        $directory = public_path('uploads/qr-logo-trimmed');
+        $name = sha1($relative.'|'.filemtime($source).'|'.filesize($source).'|v1').'.png';
+        $output = $directory.DIRECTORY_SEPARATOR.$name;
+        if (is_file($output)) return asset('uploads/qr-logo-trimmed/'.$name);
+        $image = @imagecreatefromstring(file_get_contents($source));
+        if (!$image) return $fallback;
+        if (!imageistruecolor($image)) imagepalettetotruecolor($image);
+        $width = imagesx($image); $height = imagesy($image);
+        if ($width*$height>16000000) { imagedestroy($image); return $fallback; }
+        // Alpha padding and a plain white canvas are both common in supplied logos.
+        $corners = [imagecolorat($image,0,0), imagecolorat($image,$width-1,0), imagecolorat($image,0,$height-1), imagecolorat($image,$width-1,$height-1)];
+        $transparent = false;
+        foreach ($corners as $pixel) if ((($pixel >> 24) & 127) > 100) $transparent = true;
+        $whiteCanvas = !$transparent;
+        foreach ($corners as $pixel) if (($pixel & 255)<245 || (($pixel>>8)&255)<245 || (($pixel>>16)&255)<245) $whiteCanvas = false;
+        if (!$transparent && !$whiteCanvas) { imagedestroy($image); return $fallback; }
+        $left=$width; $right=-1; $top=$height; $bottom=-1;
+        for ($y=0;$y<$height;$y++) for ($x=0;$x<$width;$x++) {
+            $pixel=imagecolorat($image,$x,$y);
+            $visible=$transparent ? (($pixel>>24)&127)<112 : (($pixel&255)<245 || (($pixel>>8)&255)<245 || (($pixel>>16)&255)<245);
+            if ($visible) { $left=min($left,$x);$right=max($right,$x);$top=min($top,$y);$bottom=max($bottom,$y); }
+        }
+        if ($right<$left || $bottom<$top) { imagedestroy($image); return $fallback; }
+        $padding=2; $left=max(0,$left-$padding);$top=max(0,$top-$padding);$right=min($width-1,$right+$padding);$bottom=min($height-1,$bottom+$padding);
+        $cropped=imagecreatetruecolor($right-$left+1,$bottom-$top+1);
+        imagealphablending($cropped,false);imagesavealpha($cropped,true);
+        imagecopy($cropped,$image,0,0,$left,$top,$right-$left+1,$bottom-$top+1);
+        if (!is_dir($directory)) @mkdir($directory,0755,true);
+        $saved=@imagepng($cropped,$output);
+        imagedestroy($cropped);imagedestroy($image);
+        return $saved ? asset('uploads/qr-logo-trimmed/'.$name) : $fallback;
+    }
+
     public static function createMenuDerivatives(string $sourcePath, string $filename, int $maxDimension = 480, int $quality = 65): bool
     {
         if (! is_file($sourcePath) || ! function_exists('imagecreatefromstring')) {
