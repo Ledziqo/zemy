@@ -8,3 +8,9 @@ context.setLogo('logo.png');assert.equal(context.logo.style.scale,'1.7 0.8');ass
 context.setLogo('logo.png');assert.equal(loads,1,'unchanged image is not reloaded');
 context.setLogo(null);context.setLogo('logo.png');assert.equal(context.logo.style.scale,'1.7 0.8','recreated logo retains resize');
 console.log('Passed logo preview size, position, rotation, recreation and reload checks.');
+const captureFn=source.slice(source.indexOf(' function capture('),source.indexOf(' function restoreFileInput'));
+const cards={table:{qr_logo_path:'table.png',logo_url:'table.png',restaurant_logo_url:'venue.png'},review:{qr_logo_path:'review.png',logo_url:'review.png',restaurant_logo_url:'venue.png'}};
+const switchContext={type:{value:'review'},scalarKeys:['logo_width','logo_size'],activeOrientation:'portrait',fileDraftIds:{table:{portrait:'table-draft'},review:{portrait:'review-draft'}},activeDesign:(cardType)=>cards[cardType],field:name=>({value:name==='logo_width'?'53':name==='logo_size'?'24':'1',checked:false})};
+vm.createContext(switchContext);vm.runInContext(captureFn,switchContext);
+const leaving=switchContext.capture('table');assert.equal(leaving.logo_url,'table.png','switching preserves outgoing card image');assert.equal(leaving.qr_logo_draft_id,'table-draft');assert.equal(leaving.logo_width,'53');assert.equal(leaving.logo_size,'24');
+console.log('Passed outgoing-card logo and dimension preservation checks.');

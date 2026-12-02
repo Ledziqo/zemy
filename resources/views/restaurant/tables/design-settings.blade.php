@@ -156,7 +156,7 @@
  const colorKeys=[...keys,'qr_color'];
  const scalarKeys=['orientation','card_size',...keys,'qr_color','qr_background_color','logo_size','logo_width','logo_x','logo_y','heading_x','heading_y','kicker_x','kicker_y','title_x','title_y','location_x','location_y','scan_x','scan_y','frame_x','frame_y','hint_x','hint_y','footer_x','footer_y','text_size','qr_size','detail_size','footer_size','art_opacity','scan_text','hint_text'];
  function field(name){return form.elements.namedItem(name)}
- function activeDesign(){return designs[type.value].orientations[activeOrientation]}
+ function activeDesign(cardType=type.value){return designs[cardType].orientations[activeOrientation]}
  document.getElementById('qr-save-colors-all').addEventListener('click',()=>{
   const colors=Object.fromEntries(colorKeys.map(key=>[key,field(key).value]));
   for(const allType of [...type.options].map(option=>option.value))for(const allOrientation of ['portrait','landscape'])Object.assign(designs[allType].orientations[allOrientation],colors);
@@ -164,7 +164,7 @@
   status.textContent=menuOnly?'These colours will be saved across both menu layouts.':'These colours will be saved across all table and room layouts.';
   update();
  });
- function capture(){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.qr_logo_path=activeDesign().qr_logo_path;state.logo_url=activeDesign().logo_url;state.restaurant_logo_url=activeDesign().restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[type.value][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
+ function capture(cardType=type.value){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.qr_logo_path=activeDesign(cardType).qr_logo_path;state.logo_url=activeDesign(cardType).logo_url;state.restaurant_logo_url=activeDesign(cardType).restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[cardType][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
  function restoreFileInput(value){if(!logoInput)return;const transfer=new DataTransfer();if(value)transfer.items.add(value);logoInput.files=transfer.files}
  function applyDesign(state){
   scalarKeys.forEach(key=>{const input=field(key);if(input)input.value=state[key]??''});
@@ -237,7 +237,7 @@
   applyDesign(next);update();form.refreshQrEditor?.();syncDialog.close();
   status.textContent='Design copied. Your texts and QR destination are kept. Save to apply it to printouts.';
  });
- type.addEventListener('change',()=>{const previous=typeValue.value;designs[previous].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[previous][activeOrientation]=logoInput.files[0];typeValue.value=type.value;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing ${activeOrientation} ${designName()} cards.`});
+ type.addEventListener('change',()=>{const previous=typeValue.value;designs[previous].orientations[activeOrientation]=capture(previous);if(logoInput?.files?.[0])fileDrafts[previous][activeOrientation]=logoInput.files[0];typeValue.value=type.value;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing ${activeOrientation} ${designName()} cards.`});
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());

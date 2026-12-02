@@ -58,7 +58,7 @@
 
 /* Palazzo signature layout; artwork and QR colours remain editable. */
 .signature-card{display:block!important;padding:0;font-family:'Segoe UI',sans-serif}
-.signature-logo{left:calc(var(--logo-x) + .5mm);top:calc(var(--logo-y) + 15mm);width:calc(var(--logo-width) + 4mm);height:var(--logo-size);filter:none}
+.signature-logo{left:calc(var(--logo-x) + .5mm);top:calc(var(--logo-y) + 15mm);width:var(--logo-width);height:var(--logo-size);filter:none}
 .signature-heading{position:absolute;left:6mm;top:54mm;width:63mm;height:auto}
 .signature-kicker{font-size:6pt;font-weight:500;letter-spacing:.23em;gap:2mm;margin-bottom:3mm}
 .signature-kicker-cross{display:none}
@@ -80,7 +80,7 @@
 .signature-hint{font-size:calc(var(--detail-size) + 1pt);color:var(--card-bg);margin:3mm 0 0;letter-spacing:.025em}
 .signature-card:not(.is-landscape) .signature-footer{top:auto;bottom:7mm}
 .signature-footer img{height:4.8mm;opacity:1;filter:none}
-.signature-card.is-landscape .signature-logo{left:calc(var(--logo-x) + 11mm);top:calc(var(--logo-y) + 4mm);width:calc(var(--logo-width) + 1mm);height:calc(var(--logo-size) + 1mm)}
+.signature-card.is-landscape .signature-logo{left:calc(var(--logo-x) + 11mm);top:calc(var(--logo-y) + 4mm);width:var(--logo-width);height:var(--logo-size)}
 .signature-card.is-landscape .signature-heading{left:20mm;top:40mm;width:54mm;min-height:0;height:auto;margin:0;padding:0}
 .signature-card.is-landscape .signature-title{font-size:calc(var(--text-size) - 2pt);line-height:1.15}
 .signature-card.is-landscape .signature-kicker{font-size:5pt;letter-spacing:.14em;margin-bottom:2.6mm}
