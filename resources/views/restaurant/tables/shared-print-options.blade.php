@@ -3,7 +3,8 @@
     <button type="button" id="open-shared-print" class="qr-save" style="background:#d22630;color:white;padding:12px 20px;border:0;border-radius:8px;font-weight:700;cursor:pointer;">Print QR cards</button>
 </div>
 <style>
-.shared-print-dialog{width:min(92vw,560px);max-height:90vh;overflow:auto;border:1px solid #8885;border-radius:16px;padding:24px;background:#191b22;color:#f4f1ec}.shared-print-dialog::backdrop{background:#000a}.shared-print-dialog h2{font-size:22px;font-weight:700}.shared-print-dialog label{display:grid;gap:7px;font-size:13px;margin-top:16px}.shared-print-dialog select{background:#101116;color:#fff;border:1px solid #8886;border-radius:8px;padding:11px;width:100%}.shared-print-dialog fieldset{border:1px solid #8885;border-radius:10px;padding:0 16px 16px;margin-top:20px}.shared-print-dialog legend{padding:0 6px;font-weight:700}.shared-print-dialog p{font-size:12px;opacity:.75;margin-top:12px}.shared-print-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}.shared-print-actions button{border:1px solid #8886;border-radius:8px;padding:11px 16px;background:transparent;color:inherit;cursor:pointer}.shared-print-actions button[type=submit]{background:#d22630;border-color:#d22630;color:white;font-weight:700}.shared-print-dialog [hidden]{display:none!important}
+.shared-print-dialog{width:min(94vw,900px);max-height:90vh;overflow:auto;border:1px solid #8885;border-radius:16px;padding:24px;background:#191b22;color:#f4f1ec}.shared-print-dialog::backdrop{background:#000a}.shared-print-dialog h2{font-size:22px;font-weight:700}.shared-print-dialog label{display:grid;gap:7px;font-size:13px;margin-top:16px}.shared-print-dialog select{background:#101116;color:#fff;border:1px solid #8886;border-radius:8px;padding:11px;width:100%}.shared-print-dialog fieldset{border:1px solid #8885;border-radius:10px;padding:0 16px 16px;margin-top:20px}.shared-print-dialog legend{padding:0 6px;font-weight:700}.shared-print-dialog p{font-size:12px;opacity:.75;margin-top:12px}.shared-print-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}.shared-print-actions button{border:1px solid #8886;border-radius:8px;padding:11px 16px;background:transparent;color:inherit;cursor:pointer}.shared-print-actions button[type=submit]{background:#d22630;border-color:#d22630;color:white;font-weight:700}.shared-print-dialog [hidden]{display:none!important}
+.shared-print-row{display:grid;grid-template-columns:140px 1fr;gap:20px;align-items:center}.shared-print-fields{display:grid;grid-template-columns:1.4fr 1fr .7fr;gap:12px}.shared-print-fields label{margin-top:8px}.shared-print-thumb{width:140px;height:140px;overflow:hidden;background:white;border-radius:8px;margin-top:12px}.shared-print-thumb iframe{width:600px;height:600px;border:0;transform:scale(.23333);transform-origin:top left;pointer-events:none}.shared-print-fields input{min-width:0;width:100%}@media(max-width:600px){.shared-print-row{grid-template-columns:100px 1fr;gap:12px}.shared-print-thumb{width:100px;height:125px}.shared-print-thumb iframe{transform:scale(.166667)}.shared-print-fields{grid-template-columns:1fr}.shared-print-fields label{margin-top:4px}.shared-print-dialog{padding:18px}.shared-print-dialog select{padding:8px}}
 </style>
 <dialog class="shared-print-dialog" id="shared-print-dialog" aria-labelledby="shared-print-title">
 <form method="get" action="{{ route('restaurant.tables.index') }}" target="_blank" id="shared-print-form">
@@ -12,20 +13,25 @@
 
 <p>Select the cards to include. Each has its own layout and size.</p>
 <input type="hidden" name="print_card" id="shared-print-card" value="menu">
-@foreach(['menu' => 'Menu card', 'information' => 'Information card', 'review' => 'Review card'] as $purpose => $label)
-@if(($purpose === 'menu' && $restaurant->isMenuOnly()) || ($purpose === 'information' && $restaurant->informationBoardEnabled()) || ($purpose === 'review' && $restaurant->reviewsEnabled()))
-@php($type = $purpose === 'menu' ? 'table' : $purpose)
-@php($savedOrientation = $qrCardDesigns[$type]['preferred_orientation'])
+@php
+    $printChoices = [];
+    foreach ($restaurant->menus()->where('is_active', true)->get() as $printMenu) $printChoices['menu_'.$printMenu->id] = $printMenu->name.' menu';
+    if ($restaurant->informationBoardEnabled()) $printChoices['information']='Information card';
+    if ($restaurant->reviewsEnabled()) $printChoices['review']='Review card';
+@endphp
+@foreach($printChoices as $purpose => $label)
+@php($type = str_starts_with($purpose, 'menu_') ? 'table' : $purpose)
+@php($printDesign = $qrMenuDesigns[$purpose] ?? $qrCardDesigns[$type])
+@php($savedOrientation = $printDesign['preferred_orientation'])
 <fieldset data-print-purpose="{{ $purpose }}"><legend><label style="display:flex;align-items:center;gap:8px;margin:0;"><input type="checkbox" name="print_cards[]" data-include-card value="{{ $purpose }}" checked> {{ $label }}</label></legend>
-<div style="width:228px;height:228px;overflow:hidden;background:#fff;border-radius:8px;margin:12px auto;"><iframe data-card-preview title="{{ $label }} print preview" style="width:600px;height:600px;border:0;transform:scale(.38);transform-origin:top left;pointer-events:none;" tabindex="-1"></iframe></div>
-<label>Orientation<select name="{{ $purpose }}_orientation" data-print-orientation><option value="portrait" @selected($savedOrientation === 'portrait')>Portrait</option><option value="landscape" @selected($savedOrientation === 'landscape')>Landscape</option></select></label>
-<label>Card size<select name="{{ $purpose }}_size" data-print-size>
-@foreach(['small'=>'Small','medium'=>'Medium','large'=>'Large'] as $size=>$sizeLabel)<option value="{{ $size }}" @selected(($qrCardDesigns[$type]['orientations'][$savedOrientation]['card_size'] ?? 'large') === $size)>{{ $sizeLabel }}</option>@endforeach
-</select></label><p data-print-dimensions></p>
+<div class="shared-print-row"><div class="shared-print-thumb"><iframe data-card-preview title="{{ $label }} print preview" tabindex="-1"></iframe></div><div><div class="shared-print-fields">
+<label>Orientation<select name="print_options[{{ $purpose }}][orientation]" data-print-orientation><option value="portrait" @selected($savedOrientation === 'portrait')>Portrait</option><option value="landscape" @selected($savedOrientation === 'landscape')>Landscape</option></select></label>
+<label>Card size<select name="print_options[{{ $purpose }}][size]" data-print-size>
+@foreach(['small'=>'Small','medium'=>'Medium','large'=>'Large'] as $size=>$sizeLabel)<option value="{{ $size }}" @selected(($printDesign['orientations'][$savedOrientation]['card_size'] ?? 'large') === $size)>{{ $sizeLabel }}</option>@endforeach
+</select></label><label>Copies<input type="number" name="print_options[{{ $purpose }}][copies]" min="1" max="50" value="1" style="background:#101116;color:white;border:1px solid #8886;border-radius:8px;padding:11px"></label></div><p data-print-dimensions></p></div></div>
 </fieldset>
-@endif
 @endforeach
-<p>Uses your saved design for each orientation. These choices apply to this printout. Choose “Save as PDF” in the print window to get the file.</p>
+<p>Cards are packed onto A3 sheets at their selected sizes, with space between them. Paper orientation is chosen automatically. Choose “Save as PDF” in the print window to get the file.</p>
 <div class="shared-print-actions"><button type="button" id="close-shared-print">Cancel</button><button type="submit">Print / Save PDF</button></div>
 </form></dialog>
 <script>
@@ -34,9 +40,9 @@ const endpoint=@json(route('restaurant.tables.index'));
 function update(){
  const checked=[...form.querySelectorAll('[data-include-card]:checked')];choice.value=checked.length===2?'both':(checked[0]?.value||'menu');form.querySelector('button[type="submit"]').disabled=checked.length===0;
  form.querySelectorAll('[data-print-purpose]').forEach(group=>{
-  const included=group.querySelector('[data-include-card]').checked;group.querySelectorAll('select').forEach(select=>select.disabled=!included);
+  const included=group.querySelector('[data-include-card]').checked;group.querySelectorAll('select,input[type=number]').forEach(select=>select.disabled=!included);
   const purpose=group.dataset.printPurpose,size=group.querySelector('[data-print-size]').value,orientation=group.querySelector('[data-print-orientation]').value,landscape=orientation==='landscape';const dims={small:[50,93.3],medium:[62.5,116.7],large:[75,140]}[size];group.querySelector('[data-print-dimensions]').textContent=(landscape?[dims[1],dims[0]]:dims).join(' × ')+' mm';
-  const url=new URL(endpoint);url.searchParams.set('print','shared-cards');url.searchParams.append('print_cards[]',purpose);url.searchParams.set('preview','1');if(purpose==='information')url.searchParams.set('card','information');url.searchParams.set(purpose+'_orientation',orientation);url.searchParams.set(purpose+'_size',size);const frame=group.querySelector('[data-card-preview]');if(dialog.open&&frame.getAttribute('src')!==url.href)frame.src=url.href;
+  const url=new URL(endpoint);url.searchParams.set('print','shared-cards');url.searchParams.append('print_cards[]',purpose);url.searchParams.set('preview','1');if(purpose==='information')url.searchParams.set('card','information');url.searchParams.set('print_options['+purpose+'][orientation]',orientation);url.searchParams.set('print_options['+purpose+'][size]',size);const frame=group.querySelector('[data-card-preview]');if(dialog.open&&frame.getAttribute('src')!==url.href)frame.src=url.href;
  });
 }
 document.getElementById('open-shared-print').addEventListener('click',()=>{dialog.showModal();update();});document.getElementById('close-shared-print').addEventListener('click',()=>dialog.close());form.addEventListener('change',update);form.addEventListener('submit',()=>dialog.close());update();})();

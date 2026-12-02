@@ -15,14 +15,16 @@ class MenuItemController extends Controller
     public function index(Request $request)
     {
         $restaurant = $this->restaurant($request);
+        $selectedMenu = \App\Models\Menu::selected($request, $restaurant);
         $categoryId = $request->integer('category_id') ?: null;
-        $categories = $restaurant->categories()->orderBy('sort_order')->orderBy('name')->get();
+        $categories = $selectedMenu->categories()->get();
         return view('restaurant.menu_items.index', [
-            'restaurant' => $restaurant,
+            'restaurant' => $restaurant, 'selectedMenu'=>$selectedMenu,
             'items' => $restaurant->menuItems()
                 ->with('category')
                 ->join('categories', 'categories.id', '=', 'menu_items.category_id')
                 ->select('menu_items.*')
+                ->where('categories.menu_id', $selectedMenu->id)
                 ->when($categoryId, fn ($query) => $query->where('menu_items.category_id', $categoryId))
                 ->orderBy('categories.sort_order')
                 ->orderBy('categories.id')

@@ -77,20 +77,20 @@ try {
         'table' => ['preferred_orientation' => 'landscape', 'orientations' => ['landscape' => ['card_size' => 'large']]],
         'room' => ['preferred_orientation' => 'portrait', 'orientations' => ['portrait' => ['card_size' => 'small']]],
     ]);
-    $check(count($pagePlan) === 4, 'independent saved orientations and sizes determine pack pagination');
-    $check($pagePlan[0]['type'] === 'table' && $pagePlan[0]['orientation'] === 'landscape' && $pagePlan[0]['capacity'] === 3, 'landscape Large tables keep the existing three-card page capacity');
-    $check($pagePlan[3]['type'] === 'room' && $pagePlan[3]['orientation'] === 'portrait' && $pagePlan[3]['size'] === 'small' && $pagePlan[3]['capacity'] === 18, 'portrait Small rooms use their own orientation and denser page capacity');
+    $check(count($pagePlan) === 3, 'independent saved orientations and sizes determine pack pagination');
+    $check($pagePlan[0]['type'] === 'table' && $pagePlan[0]['orientation'] === 'landscape' && $pagePlan[0]['capacity'] === 6, 'landscape Large tables fit six actual-size cards on A3');
+    $check($pagePlan[2]['type'] === 'room' && $pagePlan[2]['orientation'] === 'portrait' && $pagePlan[2]['size'] === 'small' && $pagePlan[2]['capacity'] === 20, 'portrait Small rooms use their own orientation and denser page capacity');
 
     $smallPack = $designsForPack->invoke($controller, $activeTables, [
         'table' => ['preferred_orientation' => 'portrait', 'orientations' => ['portrait' => ['card_size' => 'small']]],
         'room' => ['preferred_orientation' => 'landscape', 'orientations' => ['landscape' => ['card_size' => 'medium']]],
     ]);
-    $check(count($smallPack) === 2 && $smallPack[0]['capacity'] === 18 && $smallPack[1]['capacity'] === 15, 'small and medium cards are tiled efficiently in either orientation');
+    $check(count($smallPack) === 2 && $smallPack[0]['capacity'] === 20 && $smallPack[1]['capacity'] === 12, 'small and medium cards are tiled efficiently in either orientation');
     $overriddenPack = $designsForPack->invoke($controller, $activeTables, [
         'table' => ['preferred_orientation' => 'portrait', 'orientations' => ['portrait' => ['card_size' => 'large']]],
         'room' => ['preferred_orientation' => 'landscape', 'orientations' => ['landscape' => ['card_size' => 'large']]],
     ], $printOptions);
-    $check($overriddenPack[0]['orientation'] === 'landscape' && $overriddenPack[0]['size'] === 'small' && $overriddenPack[0]['capacity'] === 18, 'print-dialog selections override saved editor preferences for this pack');
+    $check($overriddenPack[0]['orientation'] === 'landscape' && $overriddenPack[0]['size'] === 'small' && $overriddenPack[0]['capacity'] === 20, 'print-dialog selections override saved editor preferences for this pack');
 
     $freshRestaurant = new App\Models\Restaurant;
     $freshRestaurant->forceFill(['settings' => []]);

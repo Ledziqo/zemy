@@ -96,8 +96,12 @@ class DashboardController extends Controller
 
     public function database()
     {
+        $restaurants = Restaurant::query()->with('menus')->orderBy('name')->get(['id', 'name', 'slug']);
+        foreach ($restaurants as $restaurant) {
+            if ($restaurant->menus->isEmpty()) $restaurant->setRelation('menus', collect([\App\Models\Menu::defaultFor($restaurant)]));
+        }
         return view('admin.database', [
-            'restaurants' => Restaurant::query()->orderBy('name')->get(['id', 'name', 'slug']),
+            'restaurants' => $restaurants,
             'stressTestEnabled' => ! app()->environment('production') || (bool) config('stress.allow_production', false),
             'stressBatchSize' => (int) config('stress.batch_size', 10),
             'stressMaxRestaurants' => (int) config('stress.max_restaurants', 150),

@@ -14,13 +14,15 @@ class CategoryController extends Controller
     public function index(Request $request)
     {
         $restaurant = $this->restaurant($request);
-        return view('restaurant.categories.index', ['restaurant' => $restaurant, 'categories' => $restaurant->categories()->paginate(50)]);
+        $selectedMenu = \App\Models\Menu::selected($request, $restaurant);
+        return view('restaurant.categories.index', ['restaurant' => $restaurant, 'selectedMenu'=>$selectedMenu, 'categories' => $selectedMenu->categories()->paginate(50)->withQueryString()]);
     }
 
     public function store(Request $request)
     {
         $restaurant = $this->restaurant($request);
-        $restaurant->categories()->create($this->validated($request));
+        $menu = \App\Models\Menu::selected($request, $restaurant);
+        $restaurant->categories()->create($this->validated($request) + ['menu_id'=>$menu->id]);
         PublicMenuCache::bump($restaurant);
         return back()->with('success', 'Category added.');
     }

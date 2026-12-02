@@ -1,15 +1,16 @@
 @extends('layouts.dashboard', ['heading' => __('Menu QR')])
 
 @section('content')
+@include('restaurant.menus.selector')
 @if($restaurant->reviewsEnabled())<a href="{{ route('restaurant.tables.index',['card'=>'review']) }}" class="mb-5 inline-block rounded-lg border border-zem-border px-4 py-2 font-bold">Review card studio</a>@endif
 @include('restaurant.tables.shared-print-options')
 @include('restaurant.tables.design-settings')
 <section class="max-w-3xl rounded-xl border border-zem-border bg-zem-card p-6">
     <h2 class="font-display text-xl font-bold">{{ __('Your digital menu QR') }}</h2>
-    <p class="mt-2 text-zem-muted">{{ __('Use this same QR throughout your venue. Guests can browse your current menu and prices. Menu updates keep the same QR code.') }}</p>
+    <p class="mt-2 text-zem-muted">{{ __('This QR opens the selected menu. You can print it separately or include it with your other menus, information and review cards. Updates keep the same QR code.') }}</p>
 
     <div class="mt-5 flex flex-wrap gap-3">
-        <a href="{{ route('restaurant.tables.index') }}" class="rounded-lg border border-zem-border px-5 py-3 font-bold">Menu card studio</a>
+        <a href="{{ route('restaurant.tables.index', ['menu_id'=>$selectedMenu->id]) }}" class="rounded-lg border border-zem-border px-5 py-3 font-bold">Menu card studio</a>
         @if($restaurant->informationBoardEnabled())
         <a href="{{ route('restaurant.tables.index', ['card' => 'information']) }}" class="rounded-lg border border-zem-border px-5 py-3 font-bold">Information card studio</a>
         @endif

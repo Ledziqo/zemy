@@ -1,7 +1,7 @@
 @extends('layouts.app', [
     'title' => $restaurant->name.' Digital Menu | ZemTab',
     'description' => 'Browse the current menu and prices at '.$restaurant->name.'.',
-    'canonical' => $table ? route('menu.show', [$restaurant->slug, $table->table_number]) : \App\Support\PublicMenuCache::catalogUrl($restaurant),
+    'canonical' => $table ? route('menu.show', [$restaurant->slug, $table->table_number]) : (isset($menu) ? $menu->publicUrl() : \App\Support\PublicMenuCache::catalogUrl($restaurant)),
     'accentColor' => $restaurant->primary_color, 'robots' => 'index, follow', 'alpine' => true,
 ])
 
@@ -25,7 +25,7 @@
                 <div class="guest-venue-brand flex min-w-0 items-center gap-3">
                     @if($logoUrl)<img src="{{ $logoUrl }}" alt="{{ $restaurant->name }} logo" class="guest-venue-logo h-14 w-14 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1">@endif
                     <div class="guest-venue-copy min-w-0">
-                        <p class="text-xs font-bold uppercase tracking-widest text-zem-gold">{{ __('Digital menu') }}</p>
+                        <p class="text-xs font-bold uppercase tracking-widest text-zem-gold">{{ isset($menu) ? $menu->name : __('Digital menu') }}</p>
                         <h1 class="font-display text-2xl font-extrabold">{{ $restaurant->name }}</h1>
                         @if($restaurant->location)<p class="text-sm text-neutral-500">{{ $restaurant->location }}</p>@endif
                     </div>

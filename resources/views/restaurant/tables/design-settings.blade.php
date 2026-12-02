@@ -47,6 +47,7 @@
 @php($designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design')
 <form method="post" action="{{ $designSaveUrl }}" id="qr-design-form" class="qr-studio-body" enctype="multipart/form-data">
 @csrf @method('PATCH')
+@if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))<input type="hidden" name="menu_id" value="{{ $selectedMenu->id }}">@endif
 <input type="hidden" name="design_type" id="qr-design-type-value" value="{{ $designType }}">
 <input type="hidden" name="apply_colors_to_all" id="apply-colors-to-all" value="0">
 <input type="hidden" name="qr_background_color" value="{{ old('qr_background_color',$sticker['background_color']) }}">
@@ -78,7 +79,7 @@
 @endforeach
 </div></fieldset>
 <fieldset><legend>03 / Scan instructions</legend><div class="qr-controls">
-<label>Headline for this card type<input type="text" name="scan_text" required maxlength="40" value="{{ old('scan_text',$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'] ?? '') }}"></label>
+<p class="qr-notice">Edit the card headline above the preview. Save the design to use it on printed cards.</p>
 <label>Supporting text<input type="text" name="hint_text" required maxlength="80" value="{{ old('hint_text', $sticker['hint_text'] ?? ($designType === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.')) }}"></label>
 </div></fieldset>
 <fieldset><legend>04 / QR logo</legend>
@@ -120,7 +121,10 @@
 @endforeach
 @endforeach
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;"><select id="qr-preview-type" aria-label="Choose card type to edit">
-@if($restaurant->isMenuOnly())<option value="table">Menu card design & preview</option>
+@if($restaurant->isMenuOnly() || request()->filled('menu_id'))
+@foreach($restaurant->menus()->get() as $cardMenu)
+<option value="{{ isset($selectedMenu) && $selectedMenu->id === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id }}" data-menu-url="{{ route('restaurant.tables.index', ['menu_id'=>$cardMenu->id]) }}" @selected(isset($selectedMenu) && $selectedMenu->id === $cardMenu->id && $designType === 'table')>{{ $cardMenu->name }} — menu card</option>
+@endforeach
 @else<option value="table" @selected($designType === 'table')>Table card design & preview</option><option value="room" @selected($designType === 'room')>Room card design & preview</option>@endif
 @if($restaurant->informationBoardEnabled())<option value="information" @selected($designType === 'information')>Information card design & preview</option>@endif
 @if($restaurant->reviewsEnabled())<option value="review" @selected($designType === 'review')>Review card design & preview</option>@endif</select>
@@ -133,7 +137,9 @@
 <p style="font-size:13px">Copies appearance into the current layout. Your headline, supporting text and QR destination are kept. Save the design to apply it to printouts.</p>
 <div style="display:flex;gap:10px;margin-top:16px"><button type="button" class="qr-save" id="qr-sync-from-apply">Copy design</button><button type="button" class="qr-reset" id="qr-sync-from-cancel">Cancel</button></div>
 </dialog>
-<p>Sync saves this appearance to every card in portrait and landscape. Each card keeps its own headline and QR destination.</p>
+<p>Sync includes all your menus. Sync saves this appearance to every card in portrait and landscape. Each card keeps its own headline and QR destination.</p>
+<label class="qr-headline-editor">Card headline<input type="text" name="scan_text" required maxlength="40" value="{{ old('scan_text',$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'] ?? '') }}" placeholder="e.g. SCAN FOR MENU"></label>
+<style>#qr-preview-type,#qr-preview-type option{background:#fff!important;color:#171717!important;color-scheme:light}.qr-headline-editor{display:grid;gap:6px;width:100%;max-width:480px;font:600 14px Arial,sans-serif;color:#171717}.qr-headline-editor input{background:#fff!important;color:#171717!important;border:1px solid #90959c;border-radius:8px;padding:11px 12px;width:100%;font:400 16px Arial,sans-serif}</style>
 @if($previewCards[$designType]['qr'])
 @include('restaurant.tables.card',['sticker'=>$sticker,'qrImage'=>$previewCards[$designType]['qr'],'scanText'=>$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'],'locationLabel'=>$previewCards[$designType]['label']])
 @if(!$restaurant->isMenuOnly() && !in_array($designType, ['information','review'], true))<p class="qr-preview-location"><strong>Preview label:</strong> <span id="qr-preview-label">{{ $previewCards[$designType]['label'] }}</span></p>@endif
@@ -146,7 +152,7 @@
 <script>
 (() => {
  const form=document.getElementById('qr-design-form'),card=form.querySelector('.signature-card'),preview=form.querySelector('.qr-preview'),type=document.getElementById('qr-preview-type'),typeValue=document.getElementById('qr-design-type-value'),status=document.getElementById('qr-design-status'),logoInput=form.elements.namedItem('qr_logo'),logoWrap=card?.querySelector('.signature-logo-wrap'),logoSizeInput=form.elements.namedItem('logo_size'),logoWidthInput=form.elements.namedItem('logo_width');
- const menuOnly=@json($restaurant->isMenuOnly());
+ const menuOnly=@json($restaurant->isMenuOnly() || request()->filled('menu_id'));
  const designName=()=>type.value==='review'?'review':type.value==='information'?'information':(menuOnly?'menu':type.value);
  const designs=@json($qrCardDesigns),previewCards=@json($previewCards),fileDrafts={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},fileDraftIds={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},qrFileRegistry=new Map(),dirty=new Set();
  let activeOrientation=field('orientation').value;
@@ -159,12 +165,12 @@
  function activeDesign(cardType=type.value){return designs[cardType].orientations[activeOrientation]}
  document.getElementById('qr-save-colors-all').addEventListener('click',()=>{
   const colors=Object.fromEntries(colorKeys.map(key=>[key,field(key).value]));
-  for(const allType of [...type.options].map(option=>option.value))for(const allOrientation of ['portrait','landscape'])Object.assign(designs[allType].orientations[allOrientation],colors);
+  for(const allType of [...type.options].map(option=>option.value).filter(value=>designs[value]))for(const allOrientation of ['portrait','landscape'])Object.assign(designs[allType].orientations[allOrientation],colors);
   field('apply_colors_to_all').value='1';
   status.textContent=menuOnly?'These colours will be saved across both menu layouts.':'These colours will be saved across all table and room layouts.';
   update();
  });
- function capture(cardType=type.value){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.qr_logo_path=activeDesign(cardType).qr_logo_path;state.logo_url=activeDesign(cardType).logo_url;state.restaurant_logo_url=activeDesign(cardType).restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[cardType][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
+ function capture(cardType=type.value){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.menu_name=activeDesign(cardType).menu_name;state.menu_url=activeDesign(cardType).menu_url;state.qr_logo_path=activeDesign(cardType).qr_logo_path;state.logo_url=activeDesign(cardType).logo_url;state.restaurant_logo_url=activeDesign(cardType).restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[cardType][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
  function restoreFileInput(value){if(!logoInput)return;const transfer=new DataTransfer();if(value)transfer.items.add(value);logoInput.files=transfer.files}
  function applyDesign(state){
   scalarKeys.forEach(key=>{const input=field(key);if(input)input.value=state[key]??''});
@@ -219,25 +225,33 @@
   preview?.classList.toggle('is-landscape',orientation==='landscape');
   const artwork=card?.querySelector('.signature-art');
   if(artwork){artwork.setAttribute('viewBox',orientation==='landscape'?'0 0 560 297':'0 0 297 560');card.querySelector('.signature-artwork-landscape')?.style.setProperty('display',orientation==='landscape'?'':'none');card.querySelector('.signature-artwork-portrait')?.style.setProperty('display',orientation==='portrait'?'':'none');}
-  if(card){card.classList.toggle('is-review',type.value==='review');const stars=card.querySelector('.signature-review-stars');if(stars)stars.style.display=type.value==='review'?'':'none';const hint=card.querySelector('.signature-hint');if(hint){const hintParent=card.querySelector(type.value==='review'?'.signature-heading':'.signature-scan');if(hintParent&&hint.parentElement!==hintParent)hintParent.append(hint);hint.style.display=(type.value==='information'||(menuOnly&&type.value!=='review'))?'none':'';hint.textContent=field('hint_text').value;}card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
+  if(card){card.classList.toggle('is-review',type.value==='review');const stars=card.querySelector('.signature-review-stars');if(stars)stars.style.display=type.value==='review'?'':'none';const hint=card.querySelector('.signature-hint');if(hint){const hintParent=card.querySelector(type.value==='review'?'.signature-heading':'.signature-scan');if(hintParent&&hint.parentElement!==hintParent)hintParent.append(hint);hint.style.display=(type.value==='information'||(menuOnly&&type.value!=='review'))?'none':'';hint.textContent=field('hint_text').value;}card.querySelector('.signature-kicker-text').textContent=activeDesign().menu_name||'AT YOUR SERVICE';card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
   if(markDirty){designs[type.value].orientations[activeOrientation]=capture();dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
+ const menuDesigns=@json($qrMenuDesigns ?? []);
  const syncDialog=document.getElementById('qr-sync-from-dialog'),syncSource=document.getElementById('qr-sync-source'),syncOrientation=document.getElementById('qr-sync-source-orientation');
  document.getElementById('qr-sync-from').addEventListener('click',()=>{
   syncSource.replaceChildren();
   [...type.options].filter(option=>option.value!==type.value&&previewCards[option.value]).forEach(option=>{const item=document.createElement('option');item.value=option.value;item.textContent=option.textContent.replace(' design & preview','');syncSource.append(item)});
+  Object.entries(menuDesigns).forEach(([key,design])=>{if(key===@json('menu_'.($selectedMenu->id ?? ''))&&type.value==='table')return;const item=document.createElement('option');item.value=key;item.textContent=design.name;syncSource.append(item)});
   syncOrientation.value=activeOrientation;document.getElementById('qr-sync-from-apply').disabled=!syncSource.options.length;syncDialog.showModal();
  });
  document.getElementById('qr-sync-from-cancel').addEventListener('click',()=>syncDialog.close());
  document.getElementById('qr-sync-from-apply').addEventListener('click',()=>{
-  const sourceType=syncSource.value,sourceLayout=syncOrientation.value,source=designs[sourceType]?.orientations[sourceLayout];if(!source)return;
+  const sourceType=syncSource.value,sourceLayout=syncOrientation.value,source=(designs[sourceType]||menuDesigns[sourceType])?.orientations[sourceLayout];if(!source)return;
   const current=capture(),appearance=structuredClone(source);
-  const next={...appearance,scan_text:current.scan_text,hint_text:current.hint_text,orientation:activeOrientation};
+  const next={...appearance,scan_text:current.scan_text,hint_text:current.hint_text,menu_name:current.menu_name,menu_url:current.menu_url,orientation:activeOrientation};
   designs[type.value].orientations[activeOrientation]=next;
   applyDesign(next);update();form.refreshQrEditor?.();syncDialog.close();
   status.textContent='Design copied. Your texts and QR destination are kept. Save to apply it to printouts.';
  });
- type.addEventListener('change',()=>{const previous=typeValue.value;designs[previous].orientations[activeOrientation]=capture(previous);if(logoInput?.files?.[0])fileDrafts[previous][activeOrientation]=logoInput.files[0];typeValue.value=type.value;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing ${activeOrientation} ${designName()} cards.`});
+ type.addEventListener('change',()=>{const previous=typeValue.value;
+  if(type.value.startsWith('menu_')){
+   const destination=type.selectedOptions[0].dataset.menuUrl;
+   if(dirty.size&&!confirm('You have unsaved design changes. Switch menus without saving?')){type.value=previous;return;}
+   window.location.assign(destination);return;
+  }
+designs[previous].orientations[activeOrientation]=capture(previous);if(logoInput?.files?.[0])fileDrafts[previous][activeOrientation]=logoInput.files[0];typeValue.value=type.value;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing ${activeOrientation} ${designName()} cards.`});
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());

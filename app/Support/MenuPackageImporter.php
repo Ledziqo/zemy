@@ -16,8 +16,10 @@ final class MenuPackageImporter
     private const MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
     private const MAX_ITEMS = 500;
 
-    public function import(Restaurant $restaurant, UploadedFile $package): array
+    public function import(Restaurant $restaurant, UploadedFile $package, ?\App\Models\Menu $menu = null): array
     {
+        $menu ??= \App\Models\Menu::defaultFor($restaurant);
+        if ($menu->restaurant_id !== $restaurant->id) throw new RuntimeException('Menu does not belong to this restaurant.');
         $workDir = storage_path('app/menu-imports/'.Str::uuid());
         if (! is_dir($workDir) && ! File::makeDirectory($workDir, 0755, true, true) && ! is_dir($workDir)) {
             throw new RuntimeException('The menu import workspace could not be created.');
@@ -53,23 +55,25 @@ final class MenuPackageImporter
             }
 
             $hasImageSource = Schema::hasColumn('menu_items', 'image_source_url');
-            DB::transaction(function () use ($restaurant, $rows, $hasImageSource, $manifest): void {
-                DB::table('menu_items')->where('restaurant_id', $restaurant->id)->delete();
-                DB::table('categories')->where('restaurant_id', $restaurant->id)->delete();
+            DB::transaction(function () use ($restaurant, $menu, $rows, $hasImageSource, $manifest): void {
+                $categoryIds = $menu->categories()->pluck('id');
+                DB::table('menu_items')->where('restaurant_id', $restaurant->id)->whereIn('category_id', $categoryIds)->delete();
+                $menu->categories()->delete();
 
                 $lockedRestaurant = Restaurant::whereKey($restaurant->id)->lockForUpdate()->firstOrFail();
-                $settings = $lockedRestaurant->settings ?? [];
+                $settings = $menu->is_default ? ($lockedRestaurant->settings ?? []) : ($menu->content_settings ?? []);
                 if (($manifest['photo_mode'] ?? null) === 'text_only') $settings['menu_photos_enabled'] = false;
                 $settings['menu_sections'] = [];
                 foreach ($rows['items'] as $row) {
                     if ($row['section'] !== '') $settings['menu_sections'][$row['category_key']][$row['name']] = $row['section'];
                 }
                 $settings['menu_price_note'] = mb_substr((string) ($manifest['price_note'] ?? ''), 0, 1000);
-                $lockedRestaurant->update(['settings' => $settings]);
+                if ($menu->is_default) $lockedRestaurant->update(['settings' => $settings]);
+                else $menu->update(['content_settings'=>$settings]);
                 $categoryIds = [];
                 foreach ($rows['categories'] as $category) {
                     $categoryIds[$category['name_key']] = DB::table('categories')->insertGetId([
-                        'restaurant_id' => $restaurant->id,
+                        'restaurant_id' => $restaurant->id, 'menu_id'=>$menu->id,
                         'name' => $category['name'],
                         'sort_order' => $category['sort_order'],
                         'is_active' => $category['is_active'],

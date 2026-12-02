@@ -17,27 +17,61 @@ use Illuminate\Http\Request;
 
 class TableController extends Controller
 {
-    private function restaurant(Request $request) { return $request->user()->restaurant; }
+    private ?\App\Models\Menu $selectedMenu = null;
+    private bool $sharedMenuContext = false;
+
+    private function restaurant(Request $request) {
+        $restaurant = $request->user()->restaurant;
+        $this->selectedMenu = \App\Models\Menu::selected($request, $restaurant);
+        $this->sharedMenuContext = $restaurant->isMenuOnly() || $request->filled('menu_id') || $request->query('print') === 'shared-cards';
+        view()->share('selectedMenu', $this->selectedMenu);
+        $original=$this->selectedMenu; $menuDesigns=[]; $originalContext=$this->sharedMenuContext;
+        $this->sharedMenuContext=true;
+        foreach ($restaurant->menus()->get() as $menu) {
+            $this->selectedMenu=$menu;
+            $menuDesigns['menu_'.$menu->id]=['name'=>$menu->name]+$this->qrCardDesigns($restaurant)['table'];
+        }
+        $this->selectedMenu=$original;
+        $this->sharedMenuContext=$originalContext;
+        view()->share('qrMenuDesigns',$menuDesigns);
+        return $restaurant;
+    }
 
     public function index(Request $request)
     {
         $restaurant = $this->restaurant($request);
         if ($request->query('print') === 'shared-cards') {
             $options = $request->validate([
-                'print_cards'=>['required','array','min:1','max:3'],
-                'print_cards.*'=>['required','distinct','in:menu,information,review'],
+                'print_cards'=>['required','array','min:1','max:100'],
+                'print_cards.*'=>['required','string','distinct'],
+                'print_options'=>['sometimes','array'],
+                'print_options.*'=>['array:orientation,size,copies'],
+                'print_options.*.orientation'=>['sometimes','in:portrait,landscape'],
+                'print_options.*.size'=>['sometimes','in:small,medium,large'],
+                'print_options.*.copies'=>['sometimes','integer','min:1','max:50'],
                 'menu_orientation'=>['sometimes','in:portrait,landscape'], 'menu_size'=>['sometimes','in:small,medium,large'],
                 'information_orientation'=>['sometimes','in:portrait,landscape'], 'information_size'=>['sometimes','in:small,medium,large'],
                 'review_orientation'=>['sometimes','in:portrait,landscape'], 'review_size'=>['sometimes','in:small,medium,large'],
             ]);
-            $designs=$this->qrCardDesigns($restaurant); $printCards=[];
-            foreach ($options['print_cards'] as $purpose) {
-                abort_unless(match($purpose) {'menu'=>$restaurant->isMenuOnly(), 'information'=>$restaurant->informationBoardEnabled(), 'review'=>$restaurant->reviewsEnabled()},403);
+            $printCards=[]; $originalMenu=$this->selectedMenu;
+            foreach ($options['print_cards'] as $key) {
+                $purpose=$key;
+                if (preg_match('/^menu_(\d+)$/', $key, $match)) {
+                    $this->selectedMenu=$restaurant->menus()->findOrFail($match[1]);
+                    $purpose='menu';
+                } elseif (!in_array($key,['menu','information','review'],true)) abort(422, 'Unknown card.');
+                abort_unless(match($purpose) {'menu'=>true, 'information'=>$restaurant->informationBoardEnabled(), 'review'=>$restaurant->reviewsEnabled()},403);
+                $designs=$this->qrCardDesigns($restaurant);
                 $type=$purpose==='menu'?'table':$purpose;
-                $orientation=$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation'];
+                $settings=$options['print_options'][$key]??[];
+                $orientation=$settings['orientation']??$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation'];
                 $sticker=$designs[$type]['orientations'][$orientation];
-                $sticker['card_size']=$options[$purpose.'_size']??$sticker['card_size'];
-                $printCards[]=['sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
+                $sticker['card_size']=$settings['size']??$options[$purpose.'_size']??$sticker['card_size'];
+                for ($copy=0;$copy<($settings['copies']??1);$copy++) {
+                    abort_if(count($printCards)>=200,422,'Print up to 200 cards at a time.');
+                    $printCards[]=['sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
+                }
+                $this->selectedMenu=$originalMenu;
             }
             return view('restaurant.tables.menu-print',compact('restaurant','printCards'));
         }
@@ -75,7 +109,7 @@ class TableController extends Controller
             return view('restaurant.tables.menu-print', compact('restaurant', 'printCards'));
         }
         if ($request->query('card') === 'information') abort_unless($restaurant->informationBoardEnabled(), 403);
-        if ($restaurant->isMenuOnly() || $request->query('card') === 'information') {
+        if ($restaurant->isMenuOnly() || $request->filled('menu_id') || $request->query('card') === 'information') {
             if ($request->query('download') === 'menu-qr') return $this->menuQr($request);
             if ($request->query('print') === 'menu-card') {
                 $options = $request->validate([
@@ -109,7 +143,7 @@ class TableController extends Controller
             $qrImage = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $sticker));
             return view($request->query('print') === 'menu-card' ? 'restaurant.tables.menu-print' : 'restaurant.tables.menu-only', [
                 'restaurant' => $restaurant,
-                'menuUrl' => PublicMenuCache::catalogUrl($restaurant),
+                'menuUrl' => $this->selectedMenu->publicUrl(),
                 'qrImage' => $qrImage,
                 'sticker' => $sticker,
                 'qrCardDesigns' => $designs,
@@ -216,10 +250,13 @@ class TableController extends Controller
         $scanText = $data['scan_text'];
         unset($data['scan_text']);
         $qrSticker = $settings['qr_sticker'] ?? [];
+        $originalTableDesign = $qrSticker['designs']['table'] ?? null;
+        if ($this->selectedMenu && $this->sharedMenuContext && $this->selectedMenu->qr_design) $qrSticker['designs']['table'] = $this->selectedMenu->qr_design;
         $designs = $this->qrCardDesigns($restaurant);
         $current = $designs[$type]['orientations'][$orientation];
         unset($current['scan_text'], $current['logo_url'], $current['restaurant_logo_url']);
         $data[$type.'_scan_text'] = $scanText;
+        $data['headline_customized'] = true;
         if ($request->hasFile('qr_logo')) {
             $data['qr_logo_path'] = ImageOptimizer::storeUpload($request->file('qr_logo'), 'restaurants/qr-logos', 2000, 95);
         } elseif ($request->boolean('remove_qr_logo')) {
@@ -282,10 +319,25 @@ class TableController extends Controller
                 $qrSticker['designs'][$targetType]['preferred_orientation'] ??= $designs[$targetType]['preferred_orientation'];
             }
         }
+        if ($syncToAll) {
+            foreach ($restaurant->menus()->get() as $menu) {
+                if ($menu->is_default && $restaurant->isMenuOnly()) continue;
+                $target=$menu->qr_design ?? $designs['table'];
+                foreach (['portrait','landscape'] as $layout) $target['orientations'][$layout]=array_merge($target['orientations'][$layout]??$designs['table']['orientations'][$layout],$appearance);
+                $menu->update(['qr_design'=>$target]);
+            }
+        }
+        if ($this->selectedMenu && (!$this->selectedMenu->is_default || (!$restaurant->isMenuOnly() && $this->sharedMenuContext))) {
+            if (!$syncToAll) $this->selectedMenu->update(['qr_design'=>$qrSticker['designs']['table']]);
+            if (!$syncToAll) {
+                if ($originalTableDesign === null) unset($qrSticker['designs']['table']);
+                else $qrSticker['designs']['table']=$originalTableDesign;
+            }
+        }
         $settings['qr_sticker'] = $qrSticker;
         $restaurant->update(['settings' => $settings]);
         QrSetupPackStore::invalidate((int) $restaurant->id);
-        return redirect()->route('restaurant.tables.index', in_array($type, ['information','review'], true) ? ['card' => $type] : [], 303)->with('success', $syncToAll ? 'Design synced to all cards and both orientations.' : 'QR design saved. Open the setup pack to print your updated cards.');
+        return redirect()->route('restaurant.tables.index', array_merge($this->sharedMenuContext ? ['menu_id'=>$this->selectedMenu?->id] : [], in_array($type, ['information','review'], true) ? ['card' => $type] : []), 303)->with('success', $syncToAll ? 'Design synced to all cards and both orientations.' : 'QR design saved. Open the setup pack to print your updated cards.');
     }
 
     public function setupPack(Request $request)
@@ -478,7 +530,7 @@ class TableController extends Controller
 
         $result = (new Builder(
             writer: new SvgWriter(),
-            data: ($sticker['card_purpose'] ?? null) === 'review' ? route('reviews.show', $restaurant->slug) : (($sticker['card_purpose'] ?? null) === 'information' ? PublicMenuCache::informationUrl($restaurant) : ($table ? route('menu.show', [$restaurant->slug, $table->table_number]) : PublicMenuCache::catalogUrl($restaurant))),
+            data: ($sticker['card_purpose'] ?? null) === 'review' ? route('reviews.show', $restaurant->slug) : (($sticker['card_purpose'] ?? null) === 'information' ? PublicMenuCache::informationUrl($restaurant) : ($table ? route('menu.show', [$restaurant->slug, $table->table_number]) : ($sticker['menu_url'] ?? PublicMenuCache::catalogUrl($restaurant)))),
             errorCorrectionLevel: ErrorCorrectionLevel::High,
             size: 500,
             margin: 20,
@@ -577,11 +629,18 @@ class TableController extends Controller
         ];
     }
 
+    public function menuDesignTemplate($restaurant, \App\Models\Menu $menu): array
+    {
+        $this->selectedMenu=$menu; $this->sharedMenuContext=true;
+        return $this->qrCardDesigns($restaurant)['table'];
+    }
+
     private function qrCardDesigns($restaurant): array
     {
         $root = $restaurant->settings['qr_sticker'] ?? [];
         $defaults = $this->defaultStickerSettings($restaurant);
         $storedDesigns = $root['designs'] ?? [];
+        if ($this->selectedMenu && $this->sharedMenuContext && $this->selectedMenu->qr_design) $storedDesigns['table']=$this->selectedMenu->qr_design;
         unset($root['designs']);
         $base = array_merge($defaults, $root);
         $restaurantLogoUrl = ImageOptimizer::qrLogoUrl($restaurant->logo_path);
@@ -617,7 +676,7 @@ class TableController extends Controller
                 }
                 $design['qr_background_color'] = $design['background_color'];
                 $design['table_scan_text'] = $design['table_scan_text'] ?? $defaults['table_scan_text'];
-                if ($restaurant->isMenuOnly() && in_array(strtoupper(trim($design['table_scan_text'])), ['SCAN TO ORDER', 'SCAN TO VIEW MENU'], true)) {
+                if (empty($design['headline_customized']) && $restaurant->isMenuOnly() && in_array(strtoupper(trim($design['table_scan_text'])), ['SCAN TO ORDER', 'SCAN TO VIEW MENU'], true)) {
                     $design['table_scan_text'] = 'SCAN FOR MENU';
                 }
                 $design['room_scan_text'] = $design['room_scan_text'] ?? $defaults['room_scan_text'];
@@ -626,6 +685,14 @@ class TableController extends Controller
                 $design['hint_text'] = $design['hint_text'] ?? ($type === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.');
                 $design['card_purpose'] = $type;
                 $design['scan_text'] = $design[$type.'_scan_text'];
+                unset($design['menu_name'], $design['menu_url']);
+                if ($type === 'table' && $this->selectedMenu && $this->sharedMenuContext) {
+                    $design['menu_name']=$this->selectedMenu->name;
+                    $design['menu_url']=$this->selectedMenu->publicUrl();
+                    if (empty($design['headline_customized']) && in_array(strtoupper(trim($design['scan_text'])), ['SCAN TO ORDER','SCAN FOR ROOM SERVICE','SCAN TO VIEW MENU'], true)) {
+                        $design['scan_text']=$design['table_scan_text']='SCAN FOR MENU';
+                    }
+                }
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];
                 // A missing or removed custom logo always falls back to the venue logo.
                 $logoPath = $design['qr_logo_path'] ?? $restaurant->logo_path;
@@ -664,15 +731,7 @@ class TableController extends Controller
 
     private function setupPackCapacity(string $orientation, string $size): int
     {
-        return match ([$orientation, $size]) {
-            ['portrait', 'small'] => 18,
-            ['portrait', 'medium'] => 10,
-            ['portrait', 'large'] => 8,
-            ['landscape', 'small'] => 18,
-            ['landscape', 'medium'] => 15,
-            ['landscape', 'large'] => 3,
-            default => 8,
-        };
+        return \App\Support\QrPrintLayout::grid(['orientation'=>$orientation,'card_size'=>$size])['capacity'];
     }
 
     private function validated(Request $request): array

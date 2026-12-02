@@ -15,9 +15,7 @@
     <p class="mt-2 break-all text-sm text-zem-muted">{{ route('menu.catalog', $restaurant->slug) }}</p>
 </section>
 @endif
-@if($restaurant->reviewsEnabled() || $restaurant->informationBoardEnabled())
 @include('restaurant.tables.shared-print-options')
-@endif
 @include('restaurant.tables.design-settings')
 @if($restaurant->informationBoardEnabled())<p class="mb-6"><a href="{{ route('restaurant.tables.index', ['card' => 'information']) }}" class="font-bold text-zem-gold">Information QR studio / Print card</a></p>@endif
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">

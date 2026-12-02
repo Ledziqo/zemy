@@ -18,6 +18,7 @@
     $supportedLocales = ['en' => 'English', 'am' => 'አማርኛ', 'ar' => 'العربية', 'zh' => '中文'];
 
     $pageDescription = match(request()->route()?->getName()) {
+        'restaurant.menus.index' => 'Create and manage your menus, each with its own QR code.',
         'restaurant.menu-items.index' => 'Keep your dishes, prices and availability up to date.',
         'restaurant.categories.index' => 'Organise your menu so guests can find their favourites.',
         'restaurant.tables.index' => 'Design your QR cards and prepare a printout in a few simple steps.',
@@ -53,6 +54,7 @@
                     [__('Analytics'), route('restaurant.analytics')],
                     [__('Work Board'), route('restaurant.orders.index')],
                     [__('Cashier Reports'), route('restaurant.cashier-reports')],
+                    [__('Menus'), route('restaurant.menus.index')],
                     [__('Menu Items'), route('restaurant.menu-items.index')],
                     [__('Categories'), route('restaurant.categories.index')],
                     [$placePlural.' / QR', route('restaurant.tables.index')],
@@ -63,7 +65,8 @@
         );
     if (! $isAdmin && $dashboardRestaurant?->isMenuOnly()) {
         $links = [
-            [__('Menu Items'), route('restaurant.menu-items.index')],
+            [__('Menus'), route('restaurant.menus.index')],
+                    [__('Menu Items'), route('restaurant.menu-items.index')],
             [__('Categories'), route('restaurant.categories.index')],
             [__('Menu QR'), route('restaurant.tables.index')],
             [__('Settings'), route('restaurant.settings.edit')],
@@ -145,7 +148,7 @@
                     $path = parse_url($url, PHP_URL_PATH);
                     $iconName = match (true) {
                         str_contains($url, 'information_board=1') => 'guide',
-                        str_contains($path, 'menu-items') => 'menu',
+                        str_contains($path, 'menu-items'), str_contains($path, '/menus') => 'menu',
                         str_contains($path, 'categories') => 'categories',
                         str_contains($path, 'tables') => 'qr',
                         str_contains($path, 'orders') => 'orders',

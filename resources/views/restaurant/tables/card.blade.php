@@ -7,7 +7,7 @@
         $e = $sticker['elements'][$key] ?? [];
         return 'translate:'.(float)($e['x'] ?? 0).'mm '.(float)($e['y'] ?? 0).'mm;scale:'.(float)($e['sx'] ?? 1).' '.(float)($e['sy'] ?? 1).';rotate:'.(float)($e['r'] ?? 0).'deg;';
     };
-    if ($restaurant->isMenuOnly() && ($sticker['card_purpose'] ?? 'table') !== 'information' && in_array(strtoupper(trim($scanText ?? '')), ['SCAN TO ORDER', 'SCAN TO VIEW MENU'], true)) $scanText = 'SCAN FOR MENU';
+    if (empty($sticker['headline_customized']) && $restaurant->isMenuOnly() && ($sticker['card_purpose'] ?? 'table') !== 'information' && in_array(strtoupper(trim($scanText ?? '')), ['SCAN TO ORDER', 'SCAN TO VIEW MENU'], true)) $scanText = 'SCAN FOR MENU';
     $locationLabel = $locationLabel ?? (($table ?? null)?->displayLabel());
     if ($restaurant->isMenuOnly() || in_array(($sticker['card_purpose'] ?? null), ['information','review'], true)) $locationLabel = null;
 @endphp
@@ -41,7 +41,7 @@
         <span class="logo-resize-handle no-print" data-resize="both" title="Drag to resize logo width and height" aria-label="Drag to resize logo width and height"></span>
     </div>
     <div class="signature-heading">
-        <p class="signature-kicker"><span class="signature-kicker-cross" data-layer="cross" style="{{ $elementStyle('cross') }}" aria-hidden="true">＋</span><span class="signature-kicker-line" data-layer="line_left" style="{{ $elementStyle('line_left') }}" aria-hidden="true"></span><span class="signature-kicker-text" data-layer="kicker_text" style="{{ $elementStyle('kicker_text') }}">AT YOUR SERVICE</span><span class="signature-kicker-line" data-layer="line_right" style="{{ $elementStyle('line_right') }}" aria-hidden="true"></span></p>
+        <p class="signature-kicker"><span class="signature-kicker-cross" data-layer="cross" style="{{ $elementStyle('cross') }}" aria-hidden="true">＋</span><span class="signature-kicker-line" data-layer="line_left" style="{{ $elementStyle('line_left') }}" aria-hidden="true"></span><span class="signature-kicker-text" data-layer="kicker_text" style="{{ $elementStyle('kicker_text') }}">{{ $sticker['menu_name'] ?? 'AT YOUR SERVICE' }}</span><span class="signature-kicker-line" data-layer="line_right" style="{{ $elementStyle('line_right') }}" aria-hidden="true"></span></p>
         <p class="signature-title" data-layer="title" style="{{ $elementStyle('title') }}">{{ $scanText }}</p>
         @if(($sticker['card_purpose'] ?? null) === 'review')
         <p class="signature-hint" data-layer="hint" style="{{ $elementStyle('hint') }}{{ ($sticker['card_purpose'] ?? null) === 'information' || ($restaurant->isMenuOnly() && ($sticker['card_purpose'] ?? null) !== 'review') ? 'display:none;' : '' }}">{{ $sticker['hint_text'] ?? (($sticker['card_purpose'] ?? null) === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.') }}</p>

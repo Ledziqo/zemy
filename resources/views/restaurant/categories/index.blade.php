@@ -1,10 +1,12 @@
 @extends('layouts.dashboard', ['heading' => __('Categories')])
 
 @section('content')
+@include('restaurant.menus.selector')
 <div class="mb-6 rounded-md border border-zem-border bg-zem-card p-4">
     <h2 class="mb-3 font-display text-lg font-bold">{{ __('Add new category') }}</h2>
     <form method="post" action="{{ route('restaurant.categories.store') }}" class="flex flex-wrap gap-3">
         @csrf
+        <input type="hidden" name="menu_id" value="{{ $selectedMenu->id }}">
         <input name="name" required placeholder="{{ __('Category name') }}" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
         <input name="sort_order" type="number" placeholder="{{ __('Sort order') }}" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
         <label class="flex items-center gap-2 rounded-md border border-zem-border bg-zem-bg px-3 py-2"><input name="is_active" type="checkbox" value="1" checked> {{ __('Active') }}</label>

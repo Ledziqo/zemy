@@ -19,15 +19,17 @@ class MenuImportController extends Controller
         }
         $data = $request->validate([
             'restaurant_id' => ['required', 'integer', Rule::exists('restaurants', 'id')],
+            'menu_id' => ['required', 'integer', Rule::exists('menus', 'id')->where('restaurant_id', $request->input('restaurant_id'))],
             'menu_package' => ['required', 'file', 'max:524288', 'extensions:zip'],
         ]);
 
         $restaurant = Restaurant::findOrFail($data['restaurant_id']);
+        $menu = $restaurant->menus()->findOrFail($data['menu_id']);
 
         try {
-            $result = $importer->import($restaurant, $request->file('menu_package'));
+            $result = $importer->import($restaurant, $request->file('menu_package'), $menu);
 
-            return back()->with('menu_import_output', "Imported {$result['items']} menu items in {$result['categories']} categories for {$restaurant->name}. Existing menu categories and items were replaced.");
+            return back()->with('menu_import_output', "Imported {$result['items']} menu items in {$result['categories']} categories into {$menu->name} for {$restaurant->name}. Other menus were preserved.");
         } catch (Throwable $exception) {
             report($exception);
 

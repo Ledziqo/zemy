@@ -1,14 +1,11 @@
 <?php
-require __DIR__.'/../vendor/autoload.php';
-$app = require __DIR__.'/../bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-config(['session.driver' => 'array']);
+$app = require __DIR__.'/e2e-bootstrap.php';
+config(['database.connections.sqlite.database'=>':memory:', 'session.driver'=>'array']);
+Illuminate\Support\Facades\DB::purge('sqlite');
+foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_030000_create_menus'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
 $session = app('session')->driver();
 $session->start();
-$restaurant = new class extends App\Models\Restaurant {
-    public function latestSubscription() { return null; }
-};
-$restaurant->fill(['name' => 'Nazra', 'slug' => 'nazra', 'business_type' => 'hotel',
+$restaurant = App\Models\Restaurant::create(['name' => 'Nazra', 'slug' => 'nazra', 'business_type' => 'hotel',
     'settings' => ['service_mode' => 'menu_only', 'menu_photos_enabled' => false]]);
 $user = new App\Models\User(['role' => 'restaurant_owner', 'name' => 'Nazra Owner']);
 $user->setRelation('restaurant', $restaurant);

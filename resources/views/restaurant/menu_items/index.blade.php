@@ -1,10 +1,12 @@
 @extends('layouts.dashboard', ['heading' => __('Menu Items')])
 
 @section('content')
+@include('restaurant.menus.selector')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
 <div class="workspace-intro"><div><h2>{{ $restaurant->isMenuOnly() ? __('Your menu, always up to date.') : __('Good service starts with a great menu.') }}</h2><p>{{ __('Add a dish, adjust a price or mark an item unavailable. Your guests see the latest version when they open your menu.') }}</p></div><div class="workspace-shortcuts"><a href="{{ route('restaurant.tables.index') }}"><x-ui-icon name="qr" />{{ __('Menu QR') }}</a>@if($restaurant->informationBoardEnabled())<a href="{{ route('restaurant.settings.edit', ['information_board' => 1]) }}"><x-ui-icon name="guide" />{{ __('Information board') }}</a>@endif</div></div>
 <form method="post" action="{{ route('restaurant.menu-items.store') }}" enctype="multipart/form-data" class="mb-6 grid gap-3 rounded-md border border-zem-border bg-zem-card p-4 md:grid-cols-2 xl:grid-cols-5">
     @csrf
+    <input type="hidden" name="menu_id" value="{{ $selectedMenu->id }}">
     <div class="md:col-span-2 xl:col-span-5"><h2 class="text-base font-semibold">{{ __('Add to your menu') }}</h2><p class="mt-1 text-xs text-zem-muted">{{ __('Choose a category, add the details and set your price.') }}</p></div>
     <select aria-label="{{ __('Category') }}" name="category_id" class="rounded-md border border-zem-border bg-zem-bg px-3 py-3">@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select>
     <input name="name" aria-label="{{ __('Item name') }}" required placeholder="{{ __('Item name') }}" class="rounded-md border border-zem-border bg-zem-bg px-3 py-3">
@@ -20,6 +22,7 @@
 </form>
 
 <form method="get" action="{{ route('restaurant.menu-items.index') }}" class="mb-4 flex flex-wrap items-end gap-3 rounded-md border border-zem-border bg-zem-card p-4">
+    <input type="hidden" name="menu_id" value="{{ $selectedMenu->id }}">
     <label class="grid gap-2 text-sm font-bold text-zem-muted">
         <span>Show category</span>
         <select name="category_id" onchange="this.form.submit()" class="min-w-56 rounded-md border border-zem-border bg-zem-bg px-3 py-3 text-zem-cream">
@@ -30,7 +33,7 @@
         </select>
     </label>
     @if($selectedCategoryId)
-        <a href="{{ route('restaurant.menu-items.index') }}" class="rounded-md border border-zem-border px-4 py-3 text-sm font-bold text-zem-cream">Show all</a>
+        <a href="{{ route('restaurant.menu-items.index', ['menu_id'=>$selectedMenu->id]) }}" class="rounded-md border border-zem-border px-4 py-3 text-sm font-bold text-zem-cream">Show all</a>
     @endif
 </form>
 

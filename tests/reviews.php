@@ -3,7 +3,7 @@ $app = require __DIR__.'/e2e-bootstrap.php';
 config(['database.connections.sqlite.database'=>':memory:','session.driver'=>'array']);
 Illuminate\Support\Facades\DB::purge('sqlite');
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName()!==':memory:') throw new RuntimeException('Not isolated');
-foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_000000_create_guest_reviews_table','2026_12_02_010000_add_hotel_feedback_to_guest_reviews','2026_12_02_020000_add_review_form_snapshot'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
+foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_000000_create_guest_reviews_table','2026_12_02_010000_add_hotel_feedback_to_guest_reviews','2026_12_02_020000_add_review_form_snapshot','2026_12_02_030000_create_menus'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
 use App\Models\Restaurant;
 use App\Models\GuestReview;
 use Illuminate\Http\Request;
