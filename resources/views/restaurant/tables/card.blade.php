@@ -43,6 +43,10 @@
     <div class="signature-heading">
         <p class="signature-kicker"><span class="signature-kicker-cross" data-layer="cross" style="{{ $elementStyle('cross') }}" aria-hidden="true">＋</span><span class="signature-kicker-line" data-layer="line_left" style="{{ $elementStyle('line_left') }}" aria-hidden="true"></span><span class="signature-kicker-text" data-layer="kicker_text" style="{{ $elementStyle('kicker_text') }}">AT YOUR SERVICE</span><span class="signature-kicker-line" data-layer="line_right" style="{{ $elementStyle('line_right') }}" aria-hidden="true"></span></p>
         <p class="signature-title" data-layer="title" style="{{ $elementStyle('title') }}">{{ $scanText }}</p>
+        @if(($sticker['card_purpose'] ?? null) === 'review')
+        <p class="signature-hint" data-layer="hint" style="{{ $elementStyle('hint') }}{{ ($sticker['card_purpose'] ?? null) === 'information' || ($restaurant->isMenuOnly() && ($sticker['card_purpose'] ?? null) !== 'review') ? 'display:none;' : '' }}">{{ $sticker['hint_text'] ?? (($sticker['card_purpose'] ?? null) === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.') }}</p>
+        @endif
+        <div class="signature-review-stars" aria-hidden="true" style="{{ ($sticker['card_purpose'] ?? null) === 'review' ? '' : 'display:none;' }}">@for($star=0;$star<5;$star++)<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m12 3 2.78 5.63 6.22.91-4.5 4.38 1.06 6.19L12 17.19l-5.56 2.92 1.06-6.19L3 9.54l6.22-.91Z"/></svg>@endfor</div>
     </div>
     @if(!empty($locationLabel ?? null))<p class="signature-location" data-layer="location" style="{{ $elementStyle('location') }}">@php($labelParts = preg_split('/\s+(?=\S+$)/u', trim($locationLabel), 2))<span>{{ $labelParts[0] }}</span>@if(isset($labelParts[1]))<strong>{{ $labelParts[1] }}</strong>@endif</p>@endif
     <div class="signature-scan">
@@ -53,7 +57,10 @@
                 <path d="M204 8H236M432 204V236M204 432H236M8 204V236" fill="none" stroke-width="2.8" stroke-linecap="round"/>
             </svg>
         </div>
+
+        @if(($sticker['card_purpose'] ?? null) !== 'review')
         <p class="signature-hint" data-layer="hint" style="{{ $elementStyle('hint') }}{{ ($sticker['card_purpose'] ?? null) === 'information' || ($restaurant->isMenuOnly() && ($sticker['card_purpose'] ?? null) !== 'review') ? 'display:none;' : '' }}">{{ $sticker['hint_text'] ?? (($sticker['card_purpose'] ?? null) === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.') }}</p>
+        @endif
     </div>
     <div class="signature-footer" data-layer="footer" style="{{ $elementStyle('footer') }}"><img src="{{ asset('logo/zemtab-pantone-1795-c-icon-text-transparent.png') }}" alt="ZemTab" data-print-resource></div>
 </article>

@@ -93,7 +93,8 @@
 .signature-card.is-landscape .signature-frame img{width:calc(var(--qr-size) - 6mm);height:calc(var(--qr-size) - 6mm);max-width:none;max-height:none}
 .signature-card.is-landscape .signature-hint{margin-top:3mm}
 
-.signature-card.is-review .signature-hint{color:var(--card-text)}
+.signature-card.is-review .signature-heading .signature-hint{color:var(--card-text);margin:2mm 0 0;line-height:1.3}
+.signature-review-stars{display:flex;justify-content:center;gap:1.2mm;margin-top:1.5mm;color:var(--card-text);opacity:.65}.signature-review-stars svg{width:3.5mm;height:3.5mm;flex:none}
 </style>
 <script>
 window.fitSignatureTitles = function(root = document) {
