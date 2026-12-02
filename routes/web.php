@@ -110,7 +110,7 @@ Route::middleware(['auth', 'role:restaurant_owner,staff', 'locale'])->prefix('re
         Route::patch('/menu-items/{menu_item}/availability', [Restaurant\MenuItemController::class, 'toggleAvailability'])->name('menu-items.availability');
         Route::patch('/menu-items/{menu_item}/remove-photo', [Restaurant\MenuItemController::class, 'removePhoto'])->name('menu-items.remove-photo');
         Route::resource('/menu-items', Restaurant\MenuItemController::class)->only(['index', 'store', 'update', 'destroy']);
-        Route::resource('/menus', Restaurant\MenuController::class)->only(['index', 'store', 'update']);
+        Route::resource('/menus', Restaurant\MenuController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::resource('/categories', Restaurant\CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('/tables/{table}/qr', [Restaurant\TableController::class, 'qr'])->name('tables.qr');
         Route::get('/menu-qr', [Restaurant\TableController::class, 'menuQr'])->name('tables.menu-qr');

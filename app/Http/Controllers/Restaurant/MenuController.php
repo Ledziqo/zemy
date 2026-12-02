@@ -37,4 +37,40 @@ class MenuController extends Controller
         PublicMenuCache::bump($menu->restaurant);
         return back()->with('success', 'Menu updated. Its QR link stays the same.');
     }
+
+    public function destroy(Request $request, Menu $menu)
+    {
+        $restaurant = $request->user()->restaurant;
+        abort_unless($menu->restaurant_id === $restaurant->id, 403);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($restaurant, $menu) {
+            // Serialize deletion/default changes so concurrent requests cannot remove the last menu.
+            \App\Models\Restaurant::whereKey($restaurant->id)->lockForUpdate()->firstOrFail();
+            $target = $restaurant->menus()->lockForUpdate()->findOrFail($menu->id);
+            $replacement = $restaurant->menus()->whereKeyNot($target->id)
+                ->reorder()->orderByDesc('is_active')->orderBy('id')->lockForUpdate()->first();
+            if (!$replacement) throw \Illuminate\Validation\ValidationException::withMessages([
+                'menu'=>'Keep at least one menu. You can rename or hide your last menu.',
+            ]);
+
+            if ($target->is_default) {
+                $settings = $restaurant->fresh()->settings ?? [];
+                $settings = array_merge($settings, ['menu_sections'=>[], 'menu_price_note'=>''], $replacement->content_settings ?? []);
+                $sharedDesign = $replacement->qr_design;
+                if ($restaurant->isMenuOnly() && $sharedDesign !== null) {
+                    $settings['qr_sticker']['designs']['table'] = $sharedDesign;
+                    $sharedDesign = null;
+                }
+                $restaurant->update(['settings'=>$settings]);
+                $replacement->update(['is_default'=>true, 'content_settings'=>null, 'qr_design'=>$sharedDesign]);
+            }
+            // Category deletion cascades to its menu items. Historical order items remain intact.
+            $target->categories()->delete();
+            $target->delete();
+        });
+
+        PublicMenuCache::bump($restaurant->fresh());
+        \App\Support\QrSetupPackStore::invalidate((int) $restaurant->id);
+        return redirect()->route('restaurant.menus.index')->with('success', 'Menu deleted with its categories and items. Other menus and past orders were kept.');
+    }
 }

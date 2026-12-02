@@ -102,4 +102,27 @@ $sticker=$data['sticker'];$sticker['accent_color']='#654321';
 $fullQr->saveDesign(menuRequest($sticker+['menu_id'=>$foreign->id,'design_type'=>'table'],'PATCH'));
 checkMenus(($other->fresh()->settings['qr_sticker']['designs']['table']['orientations']['portrait']['accent_color']??null)==='#123456','shared-menu editor preserves ordering card design');
 checkMenus(($foreign->fresh()->qr_design['orientations']['portrait']['accent_color']??null)==='#654321','full-service venue has independent shared menu design');
+$user->setRelation('restaurant',$r->fresh());
+try {$menus->destroy(menuRequest([],'DELETE'),$foreign);throw new RuntimeException('Foreign menu deletion allowed');}
+catch(Symfony\Component\HttpKernel\Exception\HttpException $e){checkMenus($e->getStatusCode()===403,'cannot delete another venue menu');}
+$deletedUrl=$room->public_id;$deletedCategoryIds=$room->categories()->pluck('id');
+$menus->destroy(menuRequest([],'DELETE'),$room);
+checkMenus(!Menu::find($room->id)&&!Category::whereIn('id',$deletedCategoryIds)->exists(),'deleting menu removes its categories');
+checkMenus(!$r->menuItems()->where('name','Imported room item')->exists()&&$r->menuItems()->where('name','All-day Sandwich')->exists(),'deleting menu removes only its own items');
+try {$public->catalog(menuRequest(['menu'=>$deletedUrl]),$r->slug);throw new RuntimeException('Deleted menu still public');}
+catch(Illuminate\Database\Eloquent\ModelNotFoundException $e){$checks++;}
+try {$menus->destroy(menuRequest([],'DELETE'),$main);throw new RuntimeException('Last menu deletion allowed');}
+catch(Illuminate\Validation\ValidationException $e){checkMenus(isset($e->errors()['menu']),'last menu deletion rejected');}
+$replacement=$r->menus()->create(['name'=>'Replacement','is_active'=>true,'content_settings'=>['menu_price_note'=>'New menu prices','menu_sections'=>[]],'qr_design'=>['preferred_orientation'=>'portrait','orientations'=>['portrait'=>['accent_color'=>'#123456']]]]);
+$oldReplacementUuid=$replacement->public_id;
+$orderId=Illuminate\Support\Facades\DB::table('orders')->insertGetId(['restaurant_id'=>$r->id,'table_number'=>'1']);
+$orderItemId=Illuminate\Support\Facades\DB::table('order_items')->insertGetId(['order_id'=>$orderId,'menu_item_id'=>$r->menuItems()->where('name','All-day Sandwich')->value('id'),'item_name'=>'All-day Sandwich','quantity'=>1,'unit_price'=>200,'total_price'=>200]);
+$menus->destroy(menuRequest([],'DELETE'),$main);
+checkMenus($replacement->fresh()->is_default&&Menu::defaultFor($r)->id===$replacement->id,'deleting main promotes a remaining menu');
+checkMenus(($r->fresh()->settings['menu_price_note']??null)==='New menu prices'&&$replacement->fresh()->content_settings===null,'promoted menu content settings retained');
+checkMenus(($r->fresh()->settings['qr_sticker']['designs']['table']['orientations']['portrait']['accent_color']??null)==='#123456'&&$replacement->fresh()->qr_design===null,'promoted main design retained and remains editable');
+$pastItem=Illuminate\Support\Facades\DB::table('order_items')->find($orderItemId);
+checkMenus($pastItem&&$pastItem->menu_item_id===null&&$pastItem->item_name==='All-day Sandwich'&&Illuminate\Support\Facades\DB::table('orders')->where('id',$orderId)->exists(),'past order and item snapshot survive menu deletion');
+$html=$public->catalog(menuRequest(['menu'=>$oldReplacementUuid]),$r->slug)->getContent();
+checkMenus(str_contains($html,'Replacement'),'promoted menu existing QR still resolves');
 echo "Passed {$checks} multiple-menu checks.\n";
