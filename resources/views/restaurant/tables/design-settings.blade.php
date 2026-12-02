@@ -71,6 +71,7 @@
 </div></fieldset>
 <fieldset><legend>03 / Scan instructions</legend><div class="qr-controls">
 <label>Headline for this card type<input type="text" name="scan_text" required maxlength="40" value="{{ old('scan_text',$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'] ?? '') }}"></label>
+<label>Supporting text<input type="text" name="hint_text" required maxlength="80" value="{{ old('hint_text', $sticker['hint_text'] ?? ($designType === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.')) }}"></label>
 </div></fieldset>
 <fieldset><legend>04 / QR logo</legend>
 <label class="qr-logo-upload">Insert a logo for the QR cards<input type="file" name="qr_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="mt-2 block w-full rounded-md border border-zem-border bg-zem-bg px-3 py-2"></label>
@@ -115,7 +116,15 @@
 @else<option value="table" @selected($designType === 'table')>Table card design & preview</option><option value="room" @selected($designType === 'room')>Room card design & preview</option>@endif
 @if($restaurant->informationBoardEnabled())<option value="information" @selected($designType === 'information')>Information card design & preview</option>@endif
 @if($restaurant->reviewsEnabled())<option value="review" @selected($designType === 'review')>Review card design & preview</option>@endif</select>
-<button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button></div>
+<button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button>
+<button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button></div>
+<dialog id="qr-sync-from-dialog" style="padding:24px;border:1px solid #8886;border-radius:14px;max-width:420px;width:90%;">
+<h3 style="margin:0 0 16px">Copy design from another card</h3>
+<label>Source card<select id="qr-sync-source" style="display:block;width:100%;margin:8px 0 16px;padding:10px"></select></label>
+<label>Source layout<select id="qr-sync-source-orientation" style="display:block;width:100%;margin:8px 0 16px;padding:10px"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+<p style="font-size:13px">Copies appearance into the current layout. Your headline, supporting text and QR destination are kept. Save the design to apply it to printouts.</p>
+<div style="display:flex;gap:10px;margin-top:16px"><button type="button" class="qr-save" id="qr-sync-from-apply">Copy design</button><button type="button" class="qr-reset" id="qr-sync-from-cancel">Cancel</button></div>
+</dialog>
 <p>Sync saves this appearance to every card in portrait and landscape. Each card keeps its own headline and QR destination.</p>
 @if($previewCards[$designType]['qr'])
 @include('restaurant.tables.card',['sticker'=>$sticker,'qrImage'=>$previewCards[$designType]['qr'],'scanText'=>$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'],'locationLabel'=>$previewCards[$designType]['label']])
@@ -137,7 +146,7 @@
  const palettes={signature:['#F4F1EC','#111111','#000000','#C8C2AE'],forest:['#FBF8F0','#173F35','#38715C','#B7C3B5'],midnight:['#15232D','#FFF7E7','#B99151','#57636A'],brand:['#FFFFFF','#171717',@json($restaurant->primary_color ?: '#D22630'),'#D6D0CA']};
  const keys=['background_color','text_color','accent_color','border_color'];
  const colorKeys=[...keys,'qr_color'];
- const scalarKeys=['orientation','card_size',...keys,'qr_color','qr_background_color','logo_size','logo_width','logo_x','logo_y','heading_x','heading_y','kicker_x','kicker_y','title_x','title_y','location_x','location_y','scan_x','scan_y','frame_x','frame_y','hint_x','hint_y','footer_x','footer_y','text_size','qr_size','detail_size','footer_size','art_opacity','scan_text'];
+ const scalarKeys=['orientation','card_size',...keys,'qr_color','qr_background_color','logo_size','logo_width','logo_x','logo_y','heading_x','heading_y','kicker_x','kicker_y','title_x','title_y','location_x','location_y','scan_x','scan_y','frame_x','frame_y','hint_x','hint_y','footer_x','footer_y','text_size','qr_size','detail_size','footer_size','art_opacity','scan_text','hint_text'];
  function field(name){return form.elements.namedItem(name)}
  function activeDesign(){return designs[type.value].orientations[activeOrientation]}
  document.getElementById('qr-save-colors-all').addEventListener('click',()=>{
@@ -190,16 +199,31 @@
   preview?.classList.toggle('is-landscape',orientation==='landscape');
   const artwork=card?.querySelector('.signature-art');
   if(artwork){artwork.setAttribute('viewBox',orientation==='landscape'?'0 0 560 297':'0 0 297 560');card.querySelector('.signature-artwork-landscape')?.style.setProperty('display',orientation==='landscape'?'':'none');card.querySelector('.signature-artwork-portrait')?.style.setProperty('display',orientation==='portrait'?'':'none');}
-  if(card){const hint=card.querySelector('.signature-hint');if(hint){hint.style.display=(type.value==='information'||(menuOnly&&type.value!=='review'))?'none':'';hint.textContent=type.value==='review'?'How was your experience?':'Scan. Tap. Enjoy.';}card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?URL.createObjectURL(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:activeDesign().logo_url));window.fitSignatureTitles(form);}
+  if(card){card.classList.toggle('is-review',type.value==='review');const hint=card.querySelector('.signature-hint');if(hint){hint.style.display=(type.value==='information'||(menuOnly&&type.value!=='review'))?'none':'';hint.textContent=field('hint_text').value;}card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?URL.createObjectURL(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:activeDesign().logo_url));window.fitSignatureTitles(form);}
   if(markDirty){designs[type.value].orientations[activeOrientation]=capture();dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
+ const syncDialog=document.getElementById('qr-sync-from-dialog'),syncSource=document.getElementById('qr-sync-source'),syncOrientation=document.getElementById('qr-sync-source-orientation');
+ document.getElementById('qr-sync-from').addEventListener('click',()=>{
+  syncSource.replaceChildren();
+  [...type.options].filter(option=>option.value!==type.value&&previewCards[option.value]).forEach(option=>{const item=document.createElement('option');item.value=option.value;item.textContent=option.textContent.replace(' design & preview','');syncSource.append(item)});
+  syncOrientation.value=activeOrientation;document.getElementById('qr-sync-from-apply').disabled=!syncSource.options.length;syncDialog.showModal();
+ });
+ document.getElementById('qr-sync-from-cancel').addEventListener('click',()=>syncDialog.close());
+ document.getElementById('qr-sync-from-apply').addEventListener('click',()=>{
+  const sourceType=syncSource.value,sourceLayout=syncOrientation.value,source=designs[sourceType]?.orientations[sourceLayout];if(!source)return;
+  const current=capture(),appearance=structuredClone(source);
+  const next={...appearance,scan_text:current.scan_text,hint_text:current.hint_text,orientation:activeOrientation};
+  designs[type.value].orientations[activeOrientation]=next;
+  applyDesign(next);update();form.refreshQrEditor?.();syncDialog.close();
+  status.textContent='Design copied. Your texts and QR destination are kept. Save to apply it to printouts.';
+ });
  type.addEventListener('change',()=>{const previous=typeValue.value;designs[previous].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[previous][activeOrientation]=logoInput.files[0];typeValue.value=type.value;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing ${activeOrientation} ${designName()} cards.`});
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());
  form.addEventListener('submit',event=>{if(event.submitter?.name==='sync_to_all')return;const current=`${type.value}:${activeOrientation}`,others=[...dirty].filter(key=>key!==current);if(others.length&&!confirm(`Only the ${activeOrientation} ${designName()} layout will be saved. Other unsaved card layouts will be discarded. Continue?`)){event.preventDefault();return}dirty.delete(current)});
  form.querySelectorAll('[data-palette]').forEach(button=>button.addEventListener('click',()=>{keys.forEach((key,index)=>field(key).value=palettes[button.dataset.palette][index]);update()}));
- document.getElementById('qr-design-reset').addEventListener('click',()=>{keys.forEach((key,index)=>field(key).value=palettes.signature[index]);Object.entries({orientation:activeOrientation,card_size:'large',qr_color:'#111111',qr_background_color:'#F4F1EC',logo_size:24,logo_width:53,logo_x:37,logo_y:18,heading_x:0,heading_y:0,kicker_x:0,kicker_y:0,title_x:0,title_y:0,location_x:0,location_y:0,scan_x:0,scan_y:-3,frame_x:0,frame_y:0,hint_x:0,hint_y:0,footer_x:0,footer_y:0,text_size:18,qr_size:activeOrientation==='portrait'?50:46,detail_size:7,footer_size:100,art_opacity:100,scan_text:type.value==='review'?'SCAN TO REVIEW':type.value==='information'?'SCAN FOR INFORMATION':menuOnly?'SCAN FOR MENU':(type.value==='table'?'SCAN TO ORDER':'SCAN FOR ROOM SERVICE')}).forEach(([key,value])=>field(key).value=value);fileDrafts[type.value][activeOrientation]=null;fileDraftIds[type.value][activeOrientation]=null;restoreFileInput(null);field('remove_qr_logo').checked=false;logoWrap?.classList.remove('is-selected');update()});
+ document.getElementById('qr-design-reset').addEventListener('click',()=>{keys.forEach((key,index)=>field(key).value=palettes.signature[index]);Object.entries({orientation:activeOrientation,card_size:'large',qr_color:'#111111',qr_background_color:'#F4F1EC',logo_size:24,logo_width:53,logo_x:37,logo_y:18,heading_x:0,heading_y:0,kicker_x:0,kicker_y:0,title_x:0,title_y:0,location_x:0,location_y:0,scan_x:0,scan_y:-3,frame_x:0,frame_y:0,hint_x:0,hint_y:0,footer_x:0,footer_y:0,text_size:18,qr_size:activeOrientation==='portrait'?50:46,detail_size:7,footer_size:100,art_opacity:100,hint_text:type.value==='review'?'How was your experience?':'Scan. Tap. Enjoy.',scan_text:type.value==='review'?'SCAN TO REVIEW':type.value==='information'?'SCAN FOR INFORMATION':menuOnly?'SCAN FOR MENU':(type.value==='table'?'SCAN TO ORDER':'SCAN FOR ROOM SERVICE')}).forEach(([key,value])=>field(key).value=value);fileDrafts[type.value][activeOrientation]=null;fileDraftIds[type.value][activeOrientation]=null;restoreFileInput(null);field('remove_qr_logo').checked=false;logoWrap?.classList.remove('is-selected');update()});
  form.addEventListener('input',event=>{if(event.target!==type&&event.target.name!=='orientation')update()});
  field('card_size').addEventListener('change',()=>update());
  document.getElementById('qr-find-zemtab-pill').addEventListener('click',()=>{

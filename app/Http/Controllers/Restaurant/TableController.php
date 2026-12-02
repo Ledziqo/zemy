@@ -168,6 +168,7 @@ class TableController extends Controller
         }
         $rules['design_type'] = ['required', 'in:table,room,information,review'];
         $rules['scan_text'] = ['required', 'string', 'max:40'];
+        $rules['hint_text'] = ['sometimes', 'required', 'string', 'max:80'];
         $rules['elements'] = ['sometimes', 'array'];
         foreach (['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'] as $element) {
             $rules['elements.'.$element] = ['sometimes', 'array:x,y,sx,sy,r'];
@@ -246,7 +247,7 @@ class TableController extends Controller
             // Share appearance while retaining each card's headline, destination,
             // orientation and preferred print orientation.
             $appearanceKeys = array_diff(array_keys($rules), [
-                'orientation', 'design_type', 'scan_text', 'qr_logo',
+                'orientation', 'design_type', 'scan_text', 'hint_text', 'qr_logo',
                 'remove_qr_logo', 'apply_colors_to_all', 'sync_to_all',
             ]);
             $appearanceKeys[] = 'qr_logo_path';
@@ -608,6 +609,7 @@ class TableController extends Controller
                 $design['room_scan_text'] = $design['room_scan_text'] ?? $defaults['room_scan_text'];
                 $design['review_scan_text'] = $design['review_scan_text'] ?? 'SCAN TO REVIEW';
                 $design['information_scan_text'] = $design['information_scan_text'] ?? 'SCAN FOR INFORMATION';
+                $design['hint_text'] = $design['hint_text'] ?? ($type === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.');
                 $design['card_purpose'] = $type;
                 $design['scan_text'] = $design[$type.'_scan_text'];
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];

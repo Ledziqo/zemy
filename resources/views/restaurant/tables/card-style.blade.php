@@ -93,6 +93,7 @@
 .signature-card.is-landscape .signature-frame img{width:calc(var(--qr-size) - 6mm);height:calc(var(--qr-size) - 6mm);max-width:none;max-height:none}
 .signature-card.is-landscape .signature-hint{margin-top:3mm}
 
+.signature-card.is-review .signature-hint{color:var(--card-text)}
 </style>
 <script>
 window.fitSignatureTitles = function(root = document) {

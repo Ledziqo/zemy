@@ -36,8 +36,8 @@
     <input name="name" value="{{ $restaurant->name }}" placeholder="{{ $restaurant->businessTypeLabel() }} name" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
     <input name="slug" value="{{ $restaurant->slug }}" placeholder="{{ $restaurant->businessTypeLabel() }} link name" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
     <label class="grid gap-1 text-xs font-semibold text-zem-muted">Account email
-        <input name="email" type="email" required value="{{ $requestEmail ?? auth()->user()->email }}" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2 text-sm">
-        <span class="font-normal">This is also the login email.</span>
+        <input type="email" readonly aria-readonly="true" value="{{ auth()->user()->email }}" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2 text-sm">
+        <span class="font-normal">This is your login email. Contact ZemTab to change it.</span>
     </label>
     <input name="phone" value="{{ $restaurant->phone }}" placeholder="Phone" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
     <input name="location" value="{{ $restaurant->location }}" placeholder="Location" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
