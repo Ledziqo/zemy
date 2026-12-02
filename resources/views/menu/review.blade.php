@@ -7,7 +7,7 @@
 <p class="review-venue-name">{{ $restaurant->name }}</p>
 @if($restaurant->location)<p class="review-venue-location">{{ $restaurant->location }}</p>@endif
 </header>
-<h1 class="review-heading">How was your experience?</h1>
+<h1 class="review-heading">{{ $restaurant->settings['review_form_schema']['title'] ?? 'How was your experience?' }}</h1>
 @if(session('review_sent'))
 <div role="status" class="mt-6"><h2 class="text-xl font-bold">Thank you for your feedback!</h2><p class="mt-2 text-neutral-600">Your review has been sent to {{ $restaurant->name }}.</p></div>
 @else

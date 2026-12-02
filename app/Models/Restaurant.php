@@ -17,7 +17,12 @@ class Restaurant extends Model
 
     public function hotelFeedbackEnabled(): bool
     {
-        return ($this->settings['review_form'] ?? 'simple') === 'hotel';
+        return !empty($this->settings['review_form_schema']) || ($this->settings['review_form'] ?? 'simple') === 'hotel';
+    }
+
+    public function reviewGuestFields(): array
+    {
+        return $this->settings['review_form_schema']['guest_fields'] ?? ['guest_name','guest_email','room_number','period_of_stay'];
     }
 
     public function reviewsEnabled(): bool

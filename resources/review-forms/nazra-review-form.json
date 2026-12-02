@@ -1,0 +1,89 @@
+{
+  "format": "zemtab-review",
+  "version": 1,
+  "title": "How was your stay?",
+  "guest_fields": [
+    "guest_name",
+    "guest_email",
+    "room_number",
+    "period_of_stay"
+  ],
+  "sections": [
+    {
+      "title": "Front office",
+      "questions": [
+        {
+          "id": "reservation",
+          "label": "Reservation"
+        },
+        {
+          "id": "welcoming",
+          "label": "Welcoming"
+        },
+        {
+          "id": "check_in",
+          "label": "Check-in"
+        },
+        {
+          "id": "rooming",
+          "label": "Rooming"
+        },
+        {
+          "id": "guest_service",
+          "label": "Guest service"
+        },
+        {
+          "id": "checkout",
+          "label": "Checkout"
+        }
+      ]
+    },
+    {
+      "title": "Housekeeping",
+      "questions": [
+        {
+          "id": "room_cleanliness",
+          "label": "Cleanliness of the room"
+        },
+        {
+          "id": "luggage",
+          "label": "Luggage service"
+        },
+        {
+          "id": "laundry",
+          "label": "Laundry service"
+        }
+      ]
+    },
+    {
+      "title": "Restaurant",
+      "questions": [
+        {
+          "id": "ambience",
+          "label": "Ambience"
+        },
+        {
+          "id": "food",
+          "label": "Food"
+        },
+        {
+          "id": "staff",
+          "label": "Staff"
+        },
+        {
+          "id": "value",
+          "label": "Value"
+        }
+      ]
+    },
+    {
+      "title": "Other services",
+      "questions": [
+        {
+          "id": "internet",
+          "label": "Internet access"
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@ $app = require __DIR__.'/e2e-bootstrap.php';
 config(['database.connections.sqlite.database'=>':memory:','session.driver'=>'array']);
 Illuminate\Support\Facades\DB::purge('sqlite');
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName()!==':memory:') throw new RuntimeException('Not isolated');
-foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_000000_create_guest_reviews_table','2026_12_02_010000_add_hotel_feedback_to_guest_reviews'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
+foreach (['0001_01_01_000000_create_users_table','2026_06_01_000000_create_zemtab_tables','2026_06_03_000000_add_dashboard_access_to_restaurants','2026_12_02_000000_create_guest_reviews_table','2026_12_02_010000_add_hotel_feedback_to_guest_reviews','2026_12_02_020000_add_review_form_snapshot'] as $f) (require __DIR__.'/../database/migrations/'.$f.'.php')->up();
 use App\Models\Restaurant;
 use App\Models\GuestReview;
 use Illuminate\Http\Request;
@@ -45,6 +45,29 @@ $controller->store(reviewRequest(['rating'=>4,'guest_name'=>'<script>guest</scri
 $feedback=GuestReview::latest('id')->first();reviewCheck($feedback->guest_details['room_number']==='204','optional stay details stored');
 $html=$controller->index(reviewRequest())->render();reviewCheck(str_contains($html,'&lt;script&gt;guest&lt;/script&gt;'),'guest details escaped');reviewCheck(str_contains($html,'Other services') && str_contains($html,'service ratings'),'department summaries render');
 foreach([['rating'=>5,'scores'=>['food'=>6]],['rating'=>5,'scores'=>['unknown'=>3]],['rating'=>5,'guest_email'=>'invalid']] as $invalid) {try {$controller->store(reviewRequest($invalid,'POST'),$r->slug);throw new RuntimeException('Invalid hotel feedback accepted');}catch(Illuminate\Validation\ValidationException $e){$checks++;}}
+$importer=new App\Http\Controllers\Admin\ReviewImportController;
+function reviewImportRequest($venue,$form){
+ global $session,$user;
+ $file=tempnam(sys_get_temp_dir(),'review-import-');file_put_contents($file,json_encode($form));
+ $q=Request::create('/admin/review-import','POST',['restaurant_id'=>$venue->id],[],['review_package'=>new Illuminate\Http\UploadedFile($file,'review.json','application/json',null,true)]);
+ $q->setLaravelSession($session);$q->setUserResolver(fn()=>$user);app()->instance('request',$q);
+ return [$q,$file];
+}
+$form=json_decode(file_get_contents(__DIR__.'/../resources/review-forms/nazra-review-form.json'),true);
+[$q,$file]=reviewImportRequest($r,$form);try{$importer->store($q);}finally{unlink($file);}$r->refresh();
+reviewCheck(($r->settings['review_form_schema']['title']??null)==='How was your stay?','import stores venue form');
+reviewCheck(empty($other->fresh()->settings['review_form_schema']),'import isolated to chosen venue');
+$session->forget('review_sent');reviewRequest();$html=$controller->show($r->slug)->getContent();reviewCheck(str_contains($html,'How was your stay?') && str_contains($html,'Cleanliness of the room'),'imported form renders');
+$count=GuestReview::count();$controller->store(reviewRequest(['rating'=>5,'scores'=>['reservation'=>4]],'POST'),$r->slug);$originalReview=GuestReview::latest('id')->first();reviewCheck($originalReview->form_schema['title']==='How was your stay?','response retains form snapshot');
+$newForm=['format'=>'zemtab-review','version'=>1,'title'=>'Cafe feedback','guest_fields'=>[], 'sections'=>[['title'=>'Cafe','questions'=>[['id'=>'coffee_quality','label'=>'Coffee quality']]]]];
+[$q,$file]=reviewImportRequest($r,$newForm);try{$importer->store($q);}finally{unlink($file);}$r->refresh();
+reviewCheck(GuestReview::count()===$count+1,'reimport preserves responses');reviewCheck($originalReview->fresh()->form_schema['title']==='How was your stay?','old labels survive replacement');
+$session->forget('review_sent');reviewRequest();$html=$controller->show($r->slug)->getContent();reviewCheck(str_contains($html,'Coffee quality')&&!str_contains($html,'name="guest_email"'),'custom questions and optional fields apply');
+try{$controller->store(reviewRequest(['rating'=>5,'scores'=>['reservation'=>3]],'POST'),$r->slug);throw new RuntimeException('Old form scores accepted');}catch(Illuminate\Validation\ValidationException $e){$checks++;}
+$controller->store(reviewRequest(['rating'=>5,'guest_name'=>'ignore me','scores'=>['coffee_quality'=>5]],'POST'),$r->slug);reviewCheck(GuestReview::latest('id')->first()->guest_details===null,'unconfigured identity fields ignored');
+$bad=$newForm;$bad['sections'][0]['questions'][]=['id'=>'coffee_quality','label'=>'Duplicate'];
+[$q,$file]=reviewImportRequest($r,$bad);try{try{$importer->store($q);throw new RuntimeException('Duplicate question accepted');}catch(Illuminate\Validation\ValidationException $e){$checks++;}}finally{unlink($file);}
+reviewCheck($r->fresh()->settings['review_form_schema']===$newForm,'invalid import leaves previous form intact');
 $r->update(['settings'=>['reviews_enabled'=>false]]);
 foreach(['show','store'] as $method){try{if($method==='show')$controller->show($r->slug);else $controller->store(reviewRequest(['rating'=>5],'POST'),$r->slug);throw new RuntimeException('Disabled reviews accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===404,'disabled '.$method);}}
 try{$tableController->index(reviewRequest());throw new RuntimeException('disabled studio accessible');}catch(Symfony\Component\HttpKernel\Exception\HttpException $e){reviewCheck($e->getStatusCode()===403,'disabled studio');}

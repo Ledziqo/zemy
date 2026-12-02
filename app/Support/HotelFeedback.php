@@ -8,5 +8,17 @@ final class HotelFeedback
         'Restaurant' => ['ambience'=>'Ambience', 'food'=>'Food', 'staff'=>'Staff', 'value'=>'Value'],
         'Other services' => ['internet'=>'Internet access'],
     ];
+    public static function groups(?array $schema = null): array {
+        if (!$schema) return self::GROUPS;
+        $groups=[];
+        foreach($schema['sections']??[] as $section) {
+            foreach($section['questions'] as $question) $groups[$section['title']][$question['id']]=$question['label'];
+        }
+        return $groups;
+    }
+    public static function keysFor(?array $schema = null): array {
+        $groups=self::groups($schema);
+        return $groups ? array_merge(...array_map('array_keys',array_values($groups))) : [];
+    }
     public static function keys(): array { return array_merge(...array_map('array_keys', array_values(self::GROUPS))); }
 }

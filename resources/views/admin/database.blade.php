@@ -139,6 +139,18 @@
 </div>
 
 <div class="mt-6 max-w-3xl rounded-md border border-emerald-400/40 bg-zem-card p-5">
+<h2 class="font-display text-xl font-bold">Replace review form from import file</h2>
+<p class="mt-1 text-sm text-zem-muted">Choose a restaurant or hotel and upload its review-form JSON. Its existing review QR opens the new form. Previous responses are preserved.</p>
+<form method="post" action="{{ route('admin.review-import.store') }}" enctype="multipart/form-data" class="mt-5 grid gap-3 md:grid-cols-2" onsubmit="return confirm('Replace the selected venue review form? Existing reviews will be kept.');">
+@csrf
+<label class="grid gap-1 text-sm"><span class="font-bold text-zem-muted">Restaurant / hotel</span><select name="restaurant_id" required class="rounded-md border border-zem-border bg-zem-bg px-3 py-2"><option value="">Choose restaurant or hotel</option>@foreach($restaurants as $restaurant)<option value="{{ $restaurant->id }}">{{ $restaurant->name }} ({{ $restaurant->slug }})</option>@endforeach</select></label>
+<label class="grid gap-1 text-sm"><span class="font-bold text-zem-muted">Review form JSON</span><input type="file" name="review_package" accept=".json,application/json" required class="rounded-md border border-zem-border bg-zem-bg px-3 py-2 text-sm"></label>
+<button class="rounded-md bg-emerald-500 px-5 py-3 font-bold text-black md:col-span-2">Import and replace review form</button>
+</form>
+@if(session('review_import_output'))<p role="status" class="mt-4 text-sm">{{ session('review_import_output') }}</p>@endif
+</div>
+
+<div class="mt-6 max-w-3xl rounded-md border border-emerald-400/40 bg-zem-card p-5">
     <h2 class="font-display text-xl font-bold">Import rooms and tables</h2>
     <p class="mt-1 text-sm text-zem-muted">Upload a CSV to add or update a venue’s rooms, restaurant tables, and lobby tables in one go. Matching is by exact number within the selected venue. Existing QR codes and orders are preserved; omitted locations are not deleted.</p>
     <p class="mt-2 text-sm text-zem-muted">Columns: <code>number,type,name,is_active</code>. Type is <code>room</code> or <code>table</code>. Keep numbers exactly as the venue uses them, including leading zeroes. <a class="text-emerald-300 underline" href="{{ route('admin.location-import.template') }}">Download example CSV</a>.</p>

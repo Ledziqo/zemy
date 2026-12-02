@@ -19,8 +19,4 @@
 <option value="1" @selected($account?->reviewsEnabled())>Enabled</option>
 </select></label>
 
-<label class="grid gap-1 text-xs font-semibold text-zem-muted">Review form
-<select name="review_form" class="rounded-md border border-zem-border bg-zem-card px-3 py-2 text-sm">
-<option value="simple" @selected(!$account?->hotelFeedbackEnabled())>Simple stars and review</option>
-<option value="hotel" @selected($account?->hotelFeedbackEnabled())>Detailed hotel feedback</option>
-</select><span class="font-normal">The existing review QR opens the selected form.</span></label>
+<p class="text-xs text-zem-muted">Import custom review forms from Admin → Database.</p>

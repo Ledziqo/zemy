@@ -8,7 +8,7 @@
 @if($review->guest_details)<dl class="my-4 grid gap-2">@foreach(['guest_name'=>'Guest name','guest_email'=>'Email','room_number'=>'Room','period_of_stay'=>'Period of stay'] as $key=>$label)
 @if(!empty($review->guest_details[$key]))<div><dt class="text-sm text-zem-muted">{{ $label }}</dt><dd class="break-words">{{ $review->guest_details[$key] }}</dd></div>@endif
 @endforeach</dl>@endif
-@foreach(\App\Support\HotelFeedback::GROUPS as $group=>$questions)
+@foreach(\App\Support\HotelFeedback::groups($review->form_schema) as $group=>$questions)
 <h3 class="mt-4 font-bold">{{ $group }}</h3><dl class="mt-2 grid gap-2">@foreach($questions as $key=>$label)<div class="flex justify-between gap-3"><dt>{{ $label }}</dt><dd class="shrink-0">{{ isset($review->scores[$key]) ? $review->scores[$key].' / 5' : 'Not used' }}</dd></div>@endforeach</dl>
 @endforeach</details>@endif</article>@empty<p class="rounded-xl border border-zem-border p-6">No reviews yet. Print your review cards to start collecting feedback.</p>@endforelse
 {{ $reviews->links() }}
