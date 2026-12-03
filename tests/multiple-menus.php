@@ -59,6 +59,12 @@ checkMenus(str_contains($html,'All Day — menu card')&&str_contains($html,'In-r
 checkMenus(str_contains($html,'Card headline')&&substr_count($html,'name="scan_text"')===1,'one visible headline editor');
 $html=$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$room->id]]))->render();
 checkMenus(str_contains($html,'SCAN TO ORDER'),'printed card preserves customized headline');
+$sticker['kicker_text']=null;
+$qr->saveDesign(menuRequest($sticker+['menu_id'=>$room->id,'design_type'=>'table'],'PATCH'));
+$data=$qr->index(menuRequest(['menu_id'=>$room->id]))->getData();
+checkMenus($data['sticker']['kicker_text']==='','blank small text survives reopening without falling back to menu name');
+$html=$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$room->id]]))->render();
+checkMenus(!str_contains($html,'>In-room Dining</span>'),'blank small text stays hidden on printed card');
 $r->refresh();$user->setRelation('restaurant',$r);
 $html=$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$main->id,'menu_'.$room->id,'information','review'],'print_options'=>['menu_'.$room->id=>['orientation'=>'landscape','size'=>'small','copies'=>2]]]))->render();
 checkMenus(substr_count($html,'<div class="print-card">')===5,'mixed setup pack respects copies');

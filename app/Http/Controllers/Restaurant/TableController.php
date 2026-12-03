@@ -221,6 +221,7 @@ class TableController extends Controller
         }
         $rules['design_type'] = ['required', 'in:table,room,information,review'];
         $rules['scan_text'] = ['required', 'string', 'max:40'];
+        $rules['kicker_text'] = ['sometimes', 'nullable', 'string', 'max:100'];
         $rules['hint_text'] = ['sometimes', 'required', 'string', 'max:80'];
         $rules['elements'] = ['sometimes', 'array'];
         foreach (['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'] as $element) {
@@ -234,6 +235,10 @@ class TableController extends Controller
         $rules['apply_colors_to_all'] = ['nullable', 'boolean'];
         $rules['sync_to_all'] = ['nullable', 'boolean'];
         $data = $request->validate($rules);
+        if (array_key_exists('kicker_text', $data)) {
+            $data['kicker_text'] = (string) ($data['kicker_text'] ?? '');
+            $data['kicker_text_customized'] = true;
+        }
         $data['qr_background_color'] = $data['background_color'];
         // These controls are request-only; never store the UploadedFile or the
         // checkbox itself inside the JSON settings column.
@@ -303,7 +308,7 @@ class TableController extends Controller
             // Share appearance while retaining each card's headline, destination,
             // orientation and preferred print orientation.
             $appearanceKeys = array_diff(array_keys($rules), [
-                'orientation', 'design_type', 'scan_text', 'hint_text', 'qr_logo',
+                'orientation', 'design_type', 'scan_text', 'hint_text', 'kicker_text', 'qr_logo',
                 'remove_qr_logo', 'apply_colors_to_all', 'sync_to_all',
             ]);
             $appearanceKeys[] = 'qr_logo_path';
@@ -693,6 +698,7 @@ class TableController extends Controller
                         $design['scan_text']=$design['table_scan_text']='SCAN FOR MENU';
                     }
                 }
+                $design['kicker_text'] = !empty($design['kicker_text_customized']) ? (string) ($design['kicker_text'] ?? '') : ($design['menu_name'] ?? 'AT YOUR SERVICE');
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];
                 // A missing or removed custom logo always falls back to the venue logo.
                 $logoPath = $design['qr_logo_path'] ?? $restaurant->logo_path;
