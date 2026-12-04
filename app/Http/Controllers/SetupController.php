@@ -29,6 +29,28 @@ class SetupController extends Controller
         $stagingBootstrap = $this->stagingBootstrapAllowed();
         abort_unless($stagingBootstrap || $request->user()?->role === 'admin', 403);
 
+        // Reuse the established route so this works even with an older route cache.
+        if ($request->boolean('clear_route_cache')) {
+            abort_unless($request->user()?->role === 'admin', 403);
+            try {
+                $exitCode = Artisan::call('route:clear');
+                if ($exitCode !== 0) {
+                    throw new \RuntimeException('Route cache could not be cleared. '.Artisan::output());
+                }
+                return view('setup.show', [
+                    'success' => true,
+                    'output' => 'Route cache cleared. New routes are now available. No database updates were run.',
+                    'stagingBootstrap' => false,
+                ]);
+            } catch (Throwable $exception) {
+                return view('setup.show', [
+                    'success' => false,
+                    'output' => $this->friendlyError($exception),
+                    'stagingBootstrap' => false,
+                ]);
+            }
+        }
+
         if (app()->environment('production')) {
             abort_if($request->boolean('seed_demo_data'),
                 403, 'Demo seeding is disabled in production.');

@@ -19,6 +19,18 @@
             </div>
         @endif
 
+        @unless($stagingBootstrap ?? false)
+        <div class="mt-6 rounded-xl border border-[#D8E0E7] p-4">
+            <h2 class="text-lg font-extrabold">Refresh website routes</h2>
+            <p class="mt-2 text-sm text-neutral-600">Use this after deploying updates if new pages return 404. Clears only the route cache; your data and database settings stay unchanged.</p>
+            <form method="post" action="/setup/run" class="mt-4">
+                @csrf
+                <input type="hidden" name="clear_route_cache" value="1">
+                <button class="rounded-lg bg-[#D22630] px-5 py-3 font-extrabold text-white">Clear route cache</button>
+            </form>
+        </div>
+        @endunless
+
         <form method="post" action="/setup/run" class="mt-6">
             @csrf
             @php($db = $db ?? ['host' => 'srv2081.hstgr.io', 'database' => 'u409029281_zemtab', 'username' => 'u409029281_zemtab'])

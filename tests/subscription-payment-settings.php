@@ -11,12 +11,14 @@ function paymentRequest($data){global $session;$q=Request::create('/admin/paymen
 $initial=Settings::all();
 paymentCheck(count($initial['methods'])===4&&$initial['methods'][0]['account']===config('payment.telebirr'),'existing payment details carried over');
 $controller->saveSettings(paymentRequest(['methods_present'=>1,'telegram'=>'@TestSupport','methods'=>[
- ['id'=>'telebirr','name'=>'Renamed wallet','account'=>'123456'],['name'=>'New Bank','account'=>'987654'],
+ ['id'=>'telebirr','name'=>'Renamed wallet','account'=>'123456','account_name'=>'Maxrez Graphics & Printing plc'],['name'=>'New Bank','account'=>'987654'],
 ]]));
 $saved=Settings::all();paymentCheck(count($saved['methods'])===2,'add and remove methods persisted');
 paymentCheck($saved['methods'][0]['name']==='Renamed wallet'&&$saved['methods'][0]['account']==='123456','name and account editable');
 paymentCheck(Settings::telegram()==='@TestSupport','support contact persisted');
 $html=view('restaurant.subscription-payment-methods')->render();
+paymentCheck($saved['methods'][0]['account_name']==='Maxrez Graphics & Printing plc'&&str_contains($html,'Maxrez Graphics &amp; Printing plc'),'account holder saved and displayed safely');
+paymentCheck($saved['methods'][1]['account_name']==='','account holder remains optional');
 paymentCheck(str_contains($html,'Renamed wallet')&&str_contains($html,'New Bank')&&!str_contains($html,'Awash'),'instructions use only configured methods');
 $saved['methods'][0]['image_path']='uploads/subscription-payment-methods/test.png';Settings::save($saved);
 $controller->saveSettings(paymentRequest(['methods_present'=>1,'telegram'=>'@TestSupport','methods'=>[['id'=>'telebirr','name'=>'Wallet','account'=>'123456']]]));
