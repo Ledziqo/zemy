@@ -4,11 +4,9 @@
 @php($reviewGoldId = 'review-gold-'.\Illuminate\Support\Str::uuid())
 <defs>
     <linearGradient id="{{ $reviewGoldId }}" x1="0%" y1="100%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#986820"/>
-        <stop offset="35%" stop-color="#BC8C38"/>
-        <stop offset="55%" stop-color="#EAD095"/>
-        <stop offset="73%" stop-color="#D8B46A"/>
-        <stop offset="100%" stop-color="#B88838"/>
+        <stop offset="0%" stop-color="#C89D4E"/>
+        <stop offset="62%" stop-color="#E1BA64"/>
+        <stop offset="100%" stop-color="#E6C47D"/>
     </linearGradient>
 </defs>
 <g data-icon="review" fill="url(#{{ $reviewGoldId }})">
