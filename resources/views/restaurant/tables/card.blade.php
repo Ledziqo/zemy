@@ -22,6 +22,8 @@
         </g>
         <g class="signature-artwork-portrait" @if(($sticker['orientation'] ?? 'portrait') !== 'portrait') style="display:none" @endif>
             <path d="M0 0H297V560H0Z" fill="var(--card-bg)"/>
+            <path d="M0 0H297V8C225 3 179 8 129 14S44 25 0 32Z" fill="var(--card-border)"/>
+            <path d="M0 0H297V4C225 0 178 4 128 10S44 21 0 27Z" fill="var(--card-accent)"/>
             <path d="M-3 338Q148.5 260 300 338V564H-3Z" fill="var(--card-accent)" stroke="var(--card-border)" stroke-width="4"/>
         </g>
     </svg>
@@ -33,10 +35,12 @@
         <span class="logo-resize-handle no-print" data-resize="both" title="Drag to resize logo width and height" aria-label="Drag to resize logo width and height"></span>
     </div>
     <div class="signature-heading">
-        <p class="signature-kicker"><span class="signature-kicker-cross" data-layer="cross" style="{{ $elementStyle('cross') }}" aria-hidden="true">＋</span><span class="signature-kicker-line" data-layer="line_left" style="{{ $elementStyle('line_left') }}" aria-hidden="true"></span><span class="signature-kicker-text" data-layer="kicker_text" style="{{ $elementStyle('kicker_text') }}">{{ array_key_exists('kicker_text', $sticker) ? $sticker['kicker_text'] : ($sticker['menu_name'] ?? 'AT YOUR SERVICE') }}</span><span class="signature-kicker-line" data-layer="line_right" style="{{ $elementStyle('line_right') }}" aria-hidden="true"></span></p>
-        <svg class="signature-purpose-icon" viewBox="0 0 32 32" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
-            @include('restaurant.tables.reference-icons')
-        </svg>
+        <p class="signature-kicker" data-layer="kicker_text" style="{{ $elementStyle('kicker_text') }}"><span class="signature-kicker-cross" data-layer="cross" style="{{ $elementStyle('cross') }}" aria-hidden="true">＋</span><span class="signature-kicker-line" aria-hidden="true"></span><span class="signature-kicker-text">{{ array_key_exists('kicker_text', $sticker) ? $sticker['kicker_text'] : ($sticker['menu_name'] ?? 'AT YOUR SERVICE') }}</span><span class="signature-kicker-line" aria-hidden="true"></span></p>
+        <div class="signature-purpose-icon" data-layer="stars" style="{{ $elementStyle('stars') }}" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="currentColor" fill-rule="evenodd">
+                @include('restaurant.tables.reference-icons')
+            </svg>
+        </div>
         <p class="signature-title" data-layer="title" style="{{ $elementStyle('title') }}">{{ $scanText }}</p>
         <p class="signature-hint" data-layer="hint" style="{{ $elementStyle('hint') }}">{{ $sticker['hint_text'] ?? '' }}</p>
     </div>
