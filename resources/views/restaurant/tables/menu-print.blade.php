@@ -15,10 +15,11 @@
         }
         foreach ($printCards as $index => $card) {
             if (empty($card['a4'])) continue;
-            [$width, $height] = \App\Support\QrPrintLayout::dimensions($card['sticker']);
-            $scale = min(200 / $width, 287 / $height);
-            $x = (210 - $width * $scale) / 2;
-            $y = (297 - $height * $scale) / 2;
+            // Keep the original vertical positions and widen the artwork to A4 proportions.
+            $height = 140;
+            $scale = 297 / $height;
+            $width = 210 / $scale;
+            $x = $y = 0;
             $pages[] = [compact('index', 'width', 'height', 'scale', 'x', 'y')];
         }
     }
@@ -33,6 +34,10 @@ body{margin:0;font-family:Arial,sans-serif;background:#e9e9e7}
 .print-actions{margin:20px}.print-actions button{padding:12px 20px;cursor:pointer}
 .print-sheet{position:relative;box-sizing:border-box;width:{{ $layout['paperWidth'] ?? 297 }}mm;height:{{ $layout['paperHeight'] ?? 420 }}mm;margin:0 auto 20px;background:white;overflow:hidden;box-shadow:0 2px 12px #0002;break-after:page;page-break-after:always}
 .print-sheet.is-a4{page:qrA4;width:210mm;height:297mm}
+.print-sheet.is-a4 .signature-card{width:98.989899mm}
+.print-sheet.is-a4 .signature-logo{left:calc(var(--logo-x) + 12.49495mm)}
+.print-sheet.is-a4 .signature-heading{left:calc(50% - 31.5mm)}
+.print-sheet.is-a4 .signature-card:not(.is-landscape) .signature-location{left:calc(50% - 32.5mm)}
 .print-sheet:last-child{break-after:auto;page-break-after:auto}
 .print-slot{position:absolute;overflow:hidden}.print-card{break-inside:avoid;page-break-inside:avoid;margin:0}
 @media print{html,body{margin:0!important;padding:0!important;background:white}.print-actions{display:none}.print-sheet{margin:0;box-shadow:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

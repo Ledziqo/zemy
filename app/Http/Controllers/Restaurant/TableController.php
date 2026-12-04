@@ -65,12 +65,13 @@ class TableController extends Controller
                 $designs=$this->qrCardDesigns($restaurant);
                 $type=$purpose==='menu'?'table':$purpose;
                 $settings=$options['print_options'][$key]??[];
-                $orientation=$settings['orientation']??$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation'];
+                $a4 = (bool) ($settings['a4'] ?? false);
+                $orientation=$a4 ? 'portrait' : ($settings['orientation']??$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation']);
                 $sticker=$designs[$type]['orientations'][$orientation];
-                $sticker['card_size']=$settings['size']??$options[$purpose.'_size']??$sticker['card_size'];
+                $sticker['card_size']=$a4 ? 'large' : ($settings['size']??$options[$purpose.'_size']??$sticker['card_size']);
                 for ($copy=0;$copy<($settings['copies']??1);$copy++) {
                     abort_if(count($printCards)>=200,422,'Print up to 200 cards at a time.');
-                    $printCards[]=['a4'=>(bool) ($settings['a4'] ?? false),'sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
+                    $printCards[]=['a4'=>$a4,'sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
                 }
                 $this->selectedMenu=$originalMenu;
             }
