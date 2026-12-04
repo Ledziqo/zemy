@@ -89,9 +89,11 @@ class TableController extends Controller
                 $printCards = [['sticker'=>$sticker, 'qrImage'=>$qrImage]];
                 return view('restaurant.tables.menu-print', compact('restaurant','printCards'));
             }
-            return view('restaurant.tables.review', ['restaurant'=>$restaurant,'sticker'=>$sticker,'qrImage'=>$qrImage,
-                'qrCardDesigns'=>$designs,'designType'=>'review','designOrientation'=>$orientation,
-                'previewCards'=>$this->sharedPreviewCards($restaurant,$designs)]);
+            if ($this->sharedMenuContext) {
+                return view('restaurant.tables.review', ['restaurant'=>$restaurant,'sticker'=>$sticker,'qrImage'=>$qrImage,
+                    'qrCardDesigns'=>$designs,'designType'=>'review','designOrientation'=>$orientation,
+                    'previewCards'=>$this->sharedPreviewCards($restaurant,$designs)]);
+            }
         }
         if ($request->has('preview_card') && !$restaurant->isMenuOnly()) {
             $options = $request->validate([
@@ -171,7 +173,8 @@ class TableController extends Controller
         $allowedTypes = ['table', 'room'];
         if ($restaurant->informationBoardEnabled()) $allowedTypes[] = 'information';
         if ($restaurant->reviewsEnabled()) $allowedTypes[] = 'review';
-        $designType = in_array(old('design_type', 'table'), $allowedTypes, true) ? old('design_type', 'table') : 'table';
+        $requestedType = old('design_type', $request->query('card', 'table'));
+        $designType = in_array($requestedType, $allowedTypes, true) ? $requestedType : 'table';
         $designOrientation = old('orientation', $designs[$designType]['preferred_orientation']);
         $designOrientation = in_array($designOrientation, ['portrait', 'landscape'], true) ? $designOrientation : $designs[$designType]['preferred_orientation'];
         $sticker = $designs[$designType]['orientations'][$designOrientation];

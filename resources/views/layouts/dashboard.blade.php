@@ -57,7 +57,7 @@
                     [__('Menus'), route('restaurant.menus.index')],
                     [__('Menu Items'), route('restaurant.menu-items.index')],
                     [__('Categories'), route('restaurant.categories.index')],
-                    [$placePlural.' / QR', route('restaurant.tables.index')],
+                    [__('QR Studio'), route('restaurant.tables.index')],
                     [__('Staff Profiles'), route('restaurant.staff-profiles.index')],
                     [__('Settings'), route('restaurant.settings.edit')],
                 ]
@@ -68,19 +68,25 @@
             [__('Menus'), route('restaurant.menus.index')],
                     [__('Menu Items'), route('restaurant.menu-items.index')],
             [__('Categories'), route('restaurant.categories.index')],
-            [__('Menu QR'), route('restaurant.tables.index')],
+            [__('QR Studio'), route('restaurant.tables.index')],
             [__('Settings'), route('restaurant.settings.edit')],
         ];
     }
     if (!$isAdmin && $staffRole === 'owner_manager' && $dashboardRestaurant?->reviewsEnabled()) {
         $links[] = [__('Guest reviews'), route('restaurant.reviews.index')];
-        $links[] = [__('Review QR'), route('restaurant.tables.index', ['card' => 'review'])];
     }
     if (!$isAdmin && $staffRole === 'owner_manager' && $dashboardRestaurant?->informationBoardEnabled()) {
         $qrIndex = collect($links)->search(fn ($link) => $link[1] === route('restaurant.tables.index'));
         array_splice($links, $qrIndex === false ? count($links) : $qrIndex + 1, 0, [
             [__('Information board'), route('restaurant.settings.edit', ['information_board' => 1])],
         ]);
+    }
+    if (!$isAdmin) {
+        $settingsIndex = collect($links)->search(fn ($link) => $link[1] === route('restaurant.settings.edit'));
+        if ($settingsIndex !== false) {
+            $settingsLink = array_splice($links, $settingsIndex, 1);
+            $links[] = $settingsLink[0];
+        }
     }
 @endphp
 <!doctype html>

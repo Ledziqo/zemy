@@ -195,7 +195,7 @@ window.initQrEditor = function (form, card) {
     }));
     form.addEventListener('input',()=>requestAnimationFrame(outline));
     form.addEventListener('load',()=>requestAnimationFrame(outline),true);
-    form.closest('details').addEventListener('toggle',()=>requestAnimationFrame(outline));
+    form.addEventListener('toggle',()=>requestAnimationFrame(outline),true);
     window.addEventListener('resize',outline);
     choose(element('logo')?'logo':'title');
 };

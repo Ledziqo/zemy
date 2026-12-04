@@ -22,9 +22,10 @@
     $sticker = $qrCardDesigns[$designType]['orientations'][$designOrientation] ?? $sticker;
 @endphp
 <style>
-.qr-studio{margin-bottom:28px;border:1px solid #8884;border-radius:16px;overflow:hidden}.qr-studio summary{list-style:none;cursor:pointer}.qr-studio summary::-webkit-details-marker{display:none}.qr-studio summary:after{content:'＋';float:right;font-size:24px;font-weight:400;line-height:1}.qr-studio[open] summary:after{content:'−'}
+.qr-studio{margin-bottom:28px;border:1px solid #8884;border-radius:16px;overflow:hidden}.qr-studio > summary{list-style:none;cursor:pointer}.qr-studio > summary::-webkit-details-marker{display:none}.qr-studio > summary:after{content:'＋';float:right;font-size:24px;font-weight:400;line-height:1}.qr-studio[open] > summary:after{content:'−'}
 .qr-studio-head{padding:22px;border-bottom:1px solid #8884}.qr-studio-head h2{font-size:22px;font-weight:800;margin:0}.qr-studio-head p{margin:6px 0 0;opacity:.75;font-size:14px}
 .qr-studio-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,550px);gap:28px;padding:24px}
+.qr-studio-toolbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.qr-studio-toolbar select{border:1px solid #8886;border-radius:8px;padding:10px;min-width:12rem}.qr-studio-links{display:flex;gap:12px;flex-wrap:wrap}.qr-studio-links a{text-decoration:underline}.qr-studio-links [hidden]{display:none}.qr-advanced{margin:12px 0;padding:12px;border:1px solid #8886;border-radius:8px}.qr-advanced summary{cursor:pointer;font-weight:700}.qr-advanced[open] summary{margin-bottom:12px}
 .qr-studio fieldset{margin:0 0 22px;padding:0;border:0}.qr-studio legend{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
 .qr-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.qr-studio label{display:block;font-size:13px}.qr-studio input[type=color]{width:100%;height:38px;cursor:pointer;margin-top:6px;border:1px solid #8885;border-radius:6px;background:transparent}
 .qr-studio input[type=range]{width:100%;margin-top:10px;accent-color:#d22630}.qr-studio input[type=text]{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #8886;border-radius:6px;background:transparent;color:inherit}
@@ -32,7 +33,7 @@
 .qr-orientation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qr-orientation label{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #8886;border-radius:9px;cursor:pointer}.qr-orientation input{width:auto;accent-color:#d22630}.qr-orientation span{display:grid;gap:3px}.qr-orientation small{font-size:11px;opacity:.7}
 .qr-studio select[name="card_size"]{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #8886;border-radius:7px;background:transparent;color:inherit}
 .qr-preview{background:#d9d9d6;border-radius:12px;padding:20px 12px;color:#171717;align-self:start;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;overflow-x:auto}.qr-preview.is-landscape{align-items:flex-start}.qr-preview select{background:white}.qr-preview > p{font-size:12px;text-align:center;margin:0}.qr-preview-location{max-width:290px;padding:8px 12px;border:1px solid #17171733;border-radius:7px;background:#fff8;font-weight:600}.qr-save{background:#d22630;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer}.qr-notice{font-size:12px;opacity:.75;margin:12px 0}
-.qr-preview-workspace{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;max-width:100%}.qr-preview-workspace .qr-nudge{flex:0 0 auto;margin:0;padding:10px;background:#fff8;border-radius:8px}
+.qr-preview-workspace{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;max-width:100%}.qr-preview-workspace[hidden]{display:none}.qr-preview-workspace .qr-nudge{flex:0 0 auto;margin:0;padding:10px;background:#fff8;border-radius:8px}
 @media(max-width:1000px){.qr-studio-body{grid-template-columns:1fr}.qr-preview{width:100%}}@media(max-width:480px){.qr-studio-body{padding:12px}.qr-controls{grid-template-columns:1fr}.qr-preview{padding:12px 0;overflow:auto}}
 #qr-sync-from-dialog{background:#fff;color:#171717;font:16px/1.5 Arial,Helvetica,sans-serif;color-scheme:light}
 #qr-sync-from-dialog h3{font-size:20px;font-weight:700;color:#171717}
@@ -43,8 +44,7 @@
 #qr-sync-from-dialog .qr-reset{background:#fff;color:#171717;border-color:#8b929c}
 #qr-sync-from-dialog::backdrop{background:rgb(0 0 0 / .55)}
 </style>
-<details class="qr-studio" @if($restaurant->isMenuOnly()) open @endif>
-<summary class="qr-studio-head"><h2>QR design studio</h2><p>The ZemTab signature collection. Your brand, beautifully presented. Open to customize.</p></summary>
+<section class="qr-studio">
 @php($designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design')
 <form method="post" action="{{ $designSaveUrl }}" id="qr-design-form" class="qr-studio-body" enctype="multipart/form-data">
 @csrf @method('PATCH')
@@ -52,9 +52,40 @@
 <input type="hidden" name="design_type" id="qr-design-type-value" value="{{ $designType }}">
 <input type="hidden" name="apply_colors_to_all" id="apply-colors-to-all" value="0">
 <input type="hidden" name="qr_background_color" value="{{ old('qr_background_color',$sticker['qr_background_color']) }}">
+<div class="qr-studio-toolbar"><label for="qr-preview-type">Card</label><select id="qr-preview-type" aria-label="Choose card type to edit">
+@if($restaurant->isMenuOnly() || request()->filled('menu_id'))
+@foreach($restaurant->menus()->get() as $cardMenu)
+<option value="{{ isset($selectedMenu) && $selectedMenu->id === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id }}" data-menu-url="{{ route('restaurant.tables.index', ['menu_id'=>$cardMenu->id]) }}" @selected(isset($selectedMenu) && $selectedMenu->id === $cardMenu->id && $designType === 'table')>{{ $cardMenu->name }}</option>
+@endforeach
+@else
+<option value="table" @selected($designType === 'table')>Table cards</option>
+<option value="room" @selected($designType === 'room')>Room cards</option>
+@if(isset($selectedMenu))
+@foreach($restaurant->menus()->get() as $cardMenu)
+<option value="menu_{{ $cardMenu->id }}" data-menu-url="{{ route('restaurant.tables.index', ['menu_id'=>$cardMenu->id]) }}">{{ $cardMenu->name }} · Menu</option>
+@endforeach
+@endif
+@endif
+@if(!$restaurant->isMenuOnly() && request()->filled('menu_id'))
+<option value="studio_table" data-menu-url="{{ route('restaurant.tables.index') }}">Table cards</option>
+<option value="studio_room" data-menu-url="{{ route('restaurant.tables.index', ['card'=>'room']) }}">Room cards</option>
+@endif
+@if($restaurant->informationBoardEnabled())<option value="information" @selected($designType === 'information')>Hotel information</option>@endif
+@if($restaurant->reviewsEnabled())<option value="review" @selected($designType === 'review')>Guest reviews</option>@endif</select>
+<button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button>
+<button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button><div class="qr-studio-links">
+@if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))
+<a data-studio-action="table" @if($designType !== 'table') hidden @endif href="{{ $selectedMenu->publicUrl() }}" target="_blank" rel="noopener">Open menu</a>
+@endif
+@if($restaurant->reviewsEnabled())
+<a data-studio-action="review" @if($designType !== 'review') hidden @endif href="{{ route('reviews.show',$restaurant->slug) }}" target="_blank" rel="noopener">Open review page</a>
+<a data-studio-action="review" @if($designType !== 'review') hidden @endif href="{{ route('restaurant.reviews.index') }}">View guest reviews</a>
+@endif
+</div>
+</div>
 <div>
 @if($errors->any())<p role="alert" class="mb-4 text-red-500">{{ $errors->first() }}</p>@endif
-<fieldset><legend>00 / Card orientation</legend>
+<fieldset><legend>Orientation</legend>
 <div class="qr-orientation" role="radiogroup" aria-label="Card orientation">
 <label><input type="radio" name="orientation" value="portrait" @checked($designOrientation === 'portrait')><span><strong>Portrait</strong><small>Tall card layout</small></span></label>
 <label><input type="radio" name="orientation" value="landscape" @checked($designOrientation === 'landscape')><span><strong>Landscape</strong><small>Wide card layout</small></span></label>
@@ -65,8 +96,12 @@
 <option value="medium" @selected(($sticker['card_size'] ?? 'large') === 'medium')>Medium · 62.5 × 116.7 mm</option>
 <option value="large" @selected(($sticker['card_size'] ?? 'large') === 'large')>Large · 75 × 140 mm (current)</option>
 </select></label><p class="qr-notice">Landscape cards use the same sizes rotated. Large keeps the current print size, including the existing landscape enlargement.</p></fieldset>
-<fieldset><legend>01 / Brand palette</legend>
-<div class="qr-presets"><button type="button" data-palette="signature">Signature red</button><button type="button" data-palette="forest">Forest & cream</button><button type="button" data-palette="midnight">Midnight & gold</button><button type="button" data-palette="brand">Venue brand</button></div>
+<label class="qr-headline-editor">Small text above headline (optional)<input type="text" name="kicker_text" maxlength="100" value="{{ old('kicker_text', array_key_exists('kicker_text', $sticker) ? $sticker['kicker_text'] : ($sticker['menu_name'] ?? 'AT YOUR SERVICE')) }}" placeholder="Leave blank to hide this text"></label>
+<label class="qr-headline-editor">Card headline<input type="text" name="scan_text" required maxlength="40" value="{{ old('scan_text',$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'] ?? '') }}" placeholder="e.g. SCAN FOR MENU"></label>
+<label>Supporting text<input type="text" name="hint_text" required maxlength="80" value="{{ old('hint_text', $sticker['hint_text'] ?? ($designType === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.')) }}"></label>
+<details class="qr-advanced"><summary>Appearance and logo</summary>
+<fieldset><legend>Colors</legend>
+<div class="qr-presets"><button type="button" data-palette="signature">Signature</button><button type="button" data-palette="forest">Forest & cream</button><button type="button" data-palette="midnight">Midnight & gold</button><button type="button" data-palette="brand">Venue brand</button></div>
 <div class="qr-controls">
 @foreach(['background_color'=>'Card background','text_color'=>'Typography','accent_color'=>'Abstract artwork','border_color'=>'Border & fine lines','qr_color'=>'QR code colour'] as $key=>$label)
 <label>{{ $label }}<input type="color" name="{{ $key }}" value="{{ old($key,$sticker[$key]) }}"></label>
@@ -74,29 +109,25 @@
 </div></fieldset>
 <button type="button" class="qr-reset" id="qr-save-colors-all">Save these colours to all card layouts</button>
 <p class="qr-notice">{{ $restaurant->isMenuOnly() ? 'This copies the colours to both menu card orientations.' : 'This copies the card, artwork, border, QR, and QR background colours to table and room cards in both orientations.' }} Positions, sizes, text, and artwork shapes stay independent.</p>
-<fieldset><legend>02 / Scale & detail</legend><div class="qr-controls">
+<fieldset><legend>Size and detail</legend><div class="qr-controls">
 @foreach(['logo_size'=>['Logo height',1,200,'mm'],'logo_width'=>['Logo width',1,200,'mm'],'text_size'=>['Headline size',14,22,'pt'],'qr_size'=>['QR size',38,50,'mm'],'detail_size'=>['Small text',6,9,'pt'],'footer_size'=>['Powered-by size',50,200,'%'],'art_opacity'=>['Artwork intensity',10,100,'%']] as $key=>[$label,$min,$max,$unit])
 <label>{{ $label }} <output data-value="{{ $key }}"></output><input type="range" name="{{ $key }}" min="{{ $min }}" max="{{ $max }}" step="1" value="{{ old($key,$sticker[$key]) }}" data-unit="{{ $unit }}"></label>
 @endforeach
 </div></fieldset>
-<fieldset><legend>03 / Scan instructions</legend><div class="qr-controls">
-<p class="qr-notice">Edit the card headline above the preview. Save the design to use it on printed cards.</p>
-<label>Supporting text<input type="text" name="hint_text" required maxlength="80" value="{{ old('hint_text', $sticker['hint_text'] ?? ($designType === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.')) }}"></label>
-</div></fieldset>
-<fieldset><legend>04 / QR logo</legend>
+<fieldset><legend>Logo</legend>
 <label class="qr-logo-upload">Insert a logo for the QR cards<input type="file" name="qr_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="mt-2 block w-full rounded-md border border-zem-border bg-zem-bg px-3 py-2"></label>
 <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_qr_logo" value="1"> Remove the custom QR logo and use the restaurant logo again</label>
 <p class="qr-notice">The uploaded logo replaces the current logo on printed QR cards only. It does not change the restaurant’s main logo. PNG, JPG, WEBP, or SVG up to 4 MB.</p>
 </fieldset>
+</details>
 @foreach(['logo_x'=>37,'logo_y'=>18,'heading_x'=>0,'heading_y'=>0,'kicker_x'=>0,'kicker_y'=>0,'title_x'=>0,'title_y'=>0,'location_x'=>0,'location_y'=>0,'scan_x'=>0,'scan_y'=>-3,'frame_x'=>0,'frame_y'=>0,'hint_x'=>0,'hint_y'=>0,'footer_x'=>0,'footer_y'=>0] as $key=>$default)
 <input type="hidden" name="{{ $key }}" value="{{ old($key,$sticker[$key] ?? $default) }}">
 @endforeach
-<p class="qr-notice">Drag the logo, headline, QR block, or ZemTab pill anywhere on the preview. Resize elements with the controls. Dragged elements can overlap without moving anything else. Save before opening the print pack.</p>
 <button class="qr-save" id="qr-design-save">Save {{ $designOrientation }} {{ $designType === 'information' ? 'information' : ($restaurant->isMenuOnly() ? 'menu' : $designType) }} card design</button> <button type="button" class="qr-reset" id="qr-design-reset">Reset this layout</button>
 <p id="qr-design-status" class="qr-notice" role="status">Preview of saved settings.</p>
 </div>
 <aside class="qr-preview">
-<div class="qr-editor-controls">
+<details class="qr-editor-controls qr-advanced"><summary>Element controls</summary>
 <label>Selected element<select id="qr-layer"></select></label>
 <button type="button" id="qr-find-zemtab-pill" class="qr-reset">Find / restore ZemTab pill</button>
 <p>If the pill was moved off the card, restore brings it back and selects it so you can position it.</p>
@@ -109,22 +140,12 @@
 <button type="button" id="qr-layer-reset" class="qr-reset">Reset selected element</button>
 
 <p>Drag an element to move it. Use the top handle or rotation control to turn it. Side handles resize width or height; the corner keeps the proportions.</p>
-</div>
+</details>
 @foreach(['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','art'] as $element)
 @foreach(['x'=>0,'y'=>0,'sx'=>1,'sy'=>1,'r'=>0] as $dimension=>$default)
 <input type="hidden" name="elements[{{ $element }}][{{ $dimension }}]" value="{{ old('elements.'.$element.'.'.$dimension,$sticker['elements'][$element][$dimension] ?? $default) }}">
 @endforeach
 @endforeach
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;"><select id="qr-preview-type" aria-label="Choose card type to edit">
-@if($restaurant->isMenuOnly() || request()->filled('menu_id'))
-@foreach($restaurant->menus()->get() as $cardMenu)
-<option value="{{ isset($selectedMenu) && $selectedMenu->id === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id }}" data-menu-url="{{ route('restaurant.tables.index', ['menu_id'=>$cardMenu->id]) }}" @selected(isset($selectedMenu) && $selectedMenu->id === $cardMenu->id && $designType === 'table')>{{ $cardMenu->name }} — menu card</option>
-@endforeach
-@else<option value="table" @selected($designType === 'table')>Table card design & preview</option><option value="room" @selected($designType === 'room')>Room card design & preview</option>@endif
-@if($restaurant->informationBoardEnabled())<option value="information" @selected($designType === 'information')>Information card design & preview</option>@endif
-@if($restaurant->reviewsEnabled())<option value="review" @selected($designType === 'review')>Review card design & preview</option>@endif</select>
-<button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button>
-<button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button></div>
 <dialog id="qr-sync-from-dialog" style="padding:24px;border:1px solid #8886;border-radius:14px;max-width:420px;width:90%;">
 <h3 style="margin:0 0 16px">Copy design from another card</h3>
 <label>Source card<select id="qr-sync-source" style="display:block;width:100%;margin:8px 0 16px;padding:10px"></select></label>
@@ -132,13 +153,11 @@
 <p style="font-size:13px">Copies appearance into the current layout. Your headline, supporting text and QR destination are kept. Save the design to apply it to printouts.</p>
 <div style="display:flex;gap:10px;margin-top:16px"><button type="button" class="qr-save" id="qr-sync-from-apply">Copy design</button><button type="button" class="qr-reset" id="qr-sync-from-cancel">Cancel</button></div>
 </dialog>
-<p>Sync includes all your menus. Sync saves this appearance to every card in portrait and landscape. Each card keeps its own headline and QR destination.</p>
-<label class="qr-headline-editor">Small text above headline (optional)<input type="text" name="kicker_text" maxlength="100" value="{{ old('kicker_text', array_key_exists('kicker_text', $sticker) ? $sticker['kicker_text'] : ($sticker['menu_name'] ?? 'AT YOUR SERVICE')) }}" placeholder="Leave blank to hide this text"></label>
-<label class="qr-headline-editor">Card headline<input type="text" name="scan_text" required maxlength="40" value="{{ old('scan_text',$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'] ?? '') }}" placeholder="e.g. SCAN FOR MENU"></label>
 <style>#qr-preview-type,#qr-preview-type option{background:#fff!important;color:#171717!important;color-scheme:light}.qr-headline-editor{display:grid;gap:6px;width:100%;max-width:480px;font:600 14px Arial,sans-serif;color:#171717}.qr-headline-editor input{background:#fff!important;color:#171717!important;border:1px solid #90959c;border-radius:8px;padding:11px 12px;width:100%;font:400 16px Arial,sans-serif}</style>
-@if($previewCards[$designType]['qr'])
-<div class="qr-preview-workspace">
-@include('restaurant.tables.card',['sticker'=>$sticker,'qrImage'=>$previewCards[$designType]['qr'],'scanText'=>$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'],'locationLabel'=>$previewCards[$designType]['label']])
+@php($fallbackQr = collect($previewCards)->pluck('qr')->filter()->first())
+@if($fallbackQr)
+<div class="qr-preview-workspace" @if(empty($previewCards[$designType]['qr'])) hidden @endif>
+@include('restaurant.tables.card',['sticker'=>$sticker,'qrImage'=>$previewCards[$designType]['qr'] ?? $fallbackQr,'scanText'=>$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'],'locationLabel'=>$previewCards[$designType]['label']])
 <div class="qr-nudge" aria-label="Nudge selected element">
 <span>Tiny adjustments</span>
 <button type="button" data-nudge="up" aria-label="Move selected element up">↑</button>
@@ -148,12 +167,11 @@
 </div>
 </div>
 @if(!$restaurant->isMenuOnly() && !in_array($designType, ['information','review'], true))<p class="qr-preview-location"><strong>Preview label:</strong> <span id="qr-preview-label">{{ $previewCards[$designType]['label'] }}</span></p>@endif
-@else
-<p>Add your first table or room to preview its QR card. You can save your design now.</p>
 @endif
+<p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr'])) hidden @endif>Add an active table or room to preview this card.</p>
 </aside>
-</form></details>
-<script src="{{ asset('assets/qr-editor.js') }}?v=11"></script>
+</form></section>
+<script src="{{ asset('assets/qr-editor.js') }}?v=12"></script>
 <script>
 (() => {
  const form=document.getElementById('qr-design-form'),card=form.querySelector('.signature-card'),preview=form.querySelector('.qr-preview'),type=document.getElementById('qr-preview-type'),typeValue=document.getElementById('qr-design-type-value'),status=document.getElementById('qr-design-status'),logoInput=form.elements.namedItem('qr_logo'),logoWrap=card?.querySelector('.signature-logo-wrap'),logoSizeInput=form.elements.namedItem('logo_size'),logoWidthInput=form.elements.namedItem('logo_width');
@@ -230,7 +248,12 @@
   preview?.classList.toggle('is-landscape',orientation==='landscape');
   const artwork=card?.querySelector('.signature-art');
   if(artwork){artwork.setAttribute('viewBox',orientation==='landscape'?'0 0 560 297':'0 0 297 560');card.querySelector('.signature-artwork-landscape')?.style.setProperty('display',orientation==='landscape'?'':'none');card.querySelector('.signature-artwork-portrait')?.style.setProperty('display',orientation==='portrait'?'':'none');}
-  if(card){card.dataset.purpose=type.value==='table'&&/room service/i.test(activeDesign().menu_name||'')?'room':type.value;card.classList.toggle('is-review',type.value==='review');card.querySelector('.signature-hint').textContent=field('hint_text').value;card.querySelector('.signature-kicker-text').textContent=field('kicker_text').value;card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
+  form.querySelectorAll('[data-studio-action]').forEach(link => { link.hidden = link.dataset.studioAction !== type.value; });
+  const hasQr = Boolean(previewCards[type.value]?.qr);
+  const workspace = form.querySelector('.qr-preview-workspace');
+  if(workspace) workspace.hidden = !hasQr;
+  form.querySelector('#qr-preview-empty').hidden = hasQr;
+  if(card && hasQr){card.dataset.purpose=type.value==='table'&&/room service/i.test(activeDesign().menu_name||'')?'room':type.value;card.classList.toggle('is-review',type.value==='review');card.querySelector('.signature-hint').textContent=field('hint_text').value;card.querySelector('.signature-kicker-text').textContent=field('kicker_text').value;card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
   if(markDirty){designs[type.value].orientations[activeOrientation]=capture();dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
  const menuDesigns=@json($qrMenuDesigns ?? []);
@@ -251,7 +274,7 @@
   status.textContent='Design copied. Your texts and QR destination are kept. Save to apply it to printouts.';
  });
  type.addEventListener('change',()=>{const previous=typeValue.value;
-  if(type.value.startsWith('menu_')){
+  if(type.selectedOptions[0]?.dataset.menuUrl && type.value !== 'table'){
    const destination=type.selectedOptions[0].dataset.menuUrl;
    if(dirty.size&&!confirm('You have unsaved design changes. Switch menus without saving?')){type.value=previous;return;}
    window.location.assign(destination);return;

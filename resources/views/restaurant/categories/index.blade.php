@@ -8,7 +8,7 @@
         @csrf
         <input type="hidden" name="menu_id" value="{{ $selectedMenu->id }}">
         <input name="name" required placeholder="{{ __('Category name') }}" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
-        <input name="sort_order" type="number" placeholder="{{ __('Sort order') }}" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
+        <input name="sort_order" type="number" min="1" placeholder="Position (optional)" aria-label="Category position" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
         <label class="flex items-center gap-2 rounded-md border border-zem-border bg-zem-bg px-3 py-2"><input name="is_active" type="checkbox" value="1" checked> {{ __('Active') }}</label>
         <button class="rounded-md bg-zem-gold px-4 py-2 font-bold text-white">{{ __('Add category') }}</button>
     </form>
@@ -21,7 +21,7 @@
                 <div class="flex items-center gap-3">
                     <div>
                         <h3 class="font-display text-lg font-bold">{{ $category->name }}</h3>
-                        <p class="text-sm text-zem-muted">Sort order: {{ $category->sort_order }} - {{ $category->is_active ? 'Active' : 'Inactive' }}</p>
+                        <p class="text-sm text-zem-muted">Sort order: {{ $categories->firstItem() + $loop->index }} - {{ $category->is_active ? 'Active' : 'Inactive' }}</p>
                     </div>
                 </div>
             </div>
@@ -30,7 +30,7 @@
                 <form method="post" action="{{ route('restaurant.categories.update', $category) }}" class="mt-3 flex flex-wrap items-center gap-3">
                     @csrf @method('PATCH')
                     <input name="name" value="{{ $category->name }}" class="rounded-md border border-zem-border bg-zem-card px-3 py-2">
-                    <input name="sort_order" type="number" value="{{ $category->sort_order }}" class="rounded-md border border-zem-border bg-zem-card px-3 py-2">
+                    <input name="sort_order" type="number" min="1" max="{{ $categories->total() }}" aria-label="Category position" value="{{ $categories->firstItem() + $loop->index }}" class="rounded-md border border-zem-border bg-zem-card px-3 py-2">
                     <label class="flex items-center gap-2"><input name="is_active" type="checkbox" value="1" @checked($category->is_active)> Active</label>
                     <button class="rounded-md bg-zem-gold px-4 py-2 font-bold text-white">{{ __('Save') }}</button>
                 </form>

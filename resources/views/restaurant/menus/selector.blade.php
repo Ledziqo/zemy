@@ -9,6 +9,6 @@
         <a class="rounded-lg border border-zem-border px-4 py-3" href="{{ route('restaurant.menus.index') }}">Manage menus</a>
         <a class="rounded-lg border border-zem-border px-4 py-3" href="{{ route('restaurant.categories.index', ['menu_id'=>$selectedMenu->id]) }}">Categories</a>
         <a class="rounded-lg border border-zem-border px-4 py-3" href="{{ route('restaurant.menu-items.index', ['menu_id'=>$selectedMenu->id]) }}">Items</a>
-        <a class="rounded-lg bg-zem-gold px-4 py-3 text-white" href="{{ route('restaurant.tables.index', ['menu_id'=>$selectedMenu->id]) }}">Menu QR</a>
+        <a class="rounded-lg bg-zem-gold px-4 py-3 text-white" href="{{ route('restaurant.tables.index', ['menu_id'=>$selectedMenu->id]) }}">QR Studio</a>
     </div>
 </div>

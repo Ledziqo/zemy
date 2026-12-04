@@ -1,9 +1,8 @@
 @extends('layouts.dashboard', ['heading' => __('Menu Items')])
 
 @section('content')
-@include('restaurant.menus.selector')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
-<div class="workspace-intro"><div><h2>{{ $restaurant->isMenuOnly() ? __('Your menu, always up to date.') : __('Good service starts with a great menu.') }}</h2><p>{{ __('Add a dish, adjust a price or mark an item unavailable. Your guests see the latest version when they open your menu.') }}</p></div><div class="workspace-shortcuts"><a href="{{ route('restaurant.tables.index') }}"><x-ui-icon name="qr" />{{ __('Menu QR') }}</a>@if($restaurant->informationBoardEnabled())<a href="{{ route('restaurant.settings.edit', ['information_board' => 1]) }}"><x-ui-icon name="guide" />{{ __('Information board') }}</a>@endif</div></div>
+<div class="workspace-intro"><div><h2>{{ $restaurant->isMenuOnly() ? __('Your menu, always up to date.') : __('Good service starts with a great menu.') }}</h2><p>{{ __('Add a dish, adjust a price or mark an item unavailable. Your guests see the latest version when they open your menu.') }}</p></div><div class="workspace-shortcuts"><a href="{{ route('restaurant.tables.index') }}"><x-ui-icon name="qr" />{{ __('QR Studio') }}</a>@if($restaurant->informationBoardEnabled())<a href="{{ route('restaurant.settings.edit', ['information_board' => 1]) }}"><x-ui-icon name="guide" />{{ __('Information board') }}</a>@endif</div></div>
 <form method="post" action="{{ route('restaurant.menu-items.store') }}" enctype="multipart/form-data" class="mb-6 grid gap-3 rounded-md border border-zem-border bg-zem-card p-4 md:grid-cols-2 xl:grid-cols-5">
     @csrf
     <input type="hidden" name="menu_id" value="{{ $selectedMenu->id }}">

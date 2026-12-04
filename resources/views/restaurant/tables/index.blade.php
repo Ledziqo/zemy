@@ -1,24 +1,15 @@
-@extends('layouts.dashboard', ['heading' => 'Tables & Rooms / QR'])
+@extends('layouts.dashboard', ['heading' => __('QR Studio')])
 
 @section('content')
-@if($restaurant->reviewsEnabled())<a href="{{ route('restaurant.tables.index',['card'=>'review']) }}" class="mb-5 inline-block rounded-lg border border-zem-border px-4 py-2 font-bold">Review card studio</a>@endif
 @php($place = $restaurant->locationLabel())
 @php($placeTitle = $restaurant->locationLabelTitle())
 @php($tablePackOrientation = $qrCardDesigns['table']['preferred_orientation'])
 @php($roomPackOrientation = $qrCardDesigns['room']['preferred_orientation'])
-@if($restaurant->isMenuOnly())
-<section class="mb-6 rounded-xl border border-zem-border bg-zem-card p-4">
-    <h2 class="font-display text-lg font-bold">Digital menu QR</h2>
-    <p class="mt-2 text-sm text-zem-muted">One QR for your venue. Guests see your current menu and prices.</p>
-    <a href="{{ route('menu.catalog', $restaurant->slug) }}" target="_blank" class="mt-3 inline-block font-bold text-zem-gold">Open menu</a>
-    <a href="{{ route('restaurant.tables.menu-qr') }}" class="ml-4 font-bold text-zem-gold">Download menu QR</a>
-    <p class="mt-2 break-all text-sm text-zem-muted">{{ route('menu.catalog', $restaurant->slug) }}</p>
-</section>
-@endif
 @include('restaurant.tables.shared-print-options')
 @include('restaurant.tables.design-settings')
-@if($restaurant->informationBoardEnabled())<p class="mb-6"><a href="{{ route('restaurant.tables.index', ['card' => 'information']) }}" class="font-bold text-zem-gold">Information QR studio / Print card</a></p>@endif
-<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+<details class="mb-6 rounded-xl border border-zem-border p-4">
+<summary class="cursor-pointer font-bold">Manage table and room QR codes</summary>
+<div class="my-4 flex flex-wrap items-center justify-between gap-3">
     <h2 class="font-display text-lg font-bold">{{ __('Add table or room QR') }}</h2>
     <button type="button" id="open-qr-pack-options" class="rounded-md bg-zem-gold px-4 py-2 text-sm font-bold text-white">{{ __('Print setup pack') }}</button>
 </div>
@@ -109,4 +100,5 @@ document.getElementById('open-qr-pack-options').addEventListener('click',()=>{di
 @endforeach
 </div>
 <div class="mt-5">{{ $tables->links() }}</div>
+</details>
 @endsection

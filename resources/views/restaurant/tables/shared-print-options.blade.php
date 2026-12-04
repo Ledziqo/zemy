@@ -1,5 +1,4 @@
 <div style="margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-    <div><h2 style="font-size:20px;font-weight:700;">Print your QR cards</h2><p style="font-size:13px;opacity:.7;margin-top:5px;">Choose the cards, orientation and size for this printout.</p></div>
     <button type="button" id="open-shared-print" class="qr-save" style="background:#d22630;color:white;padding:12px 20px;border:0;border-radius:8px;font-weight:700;cursor:pointer;">Print QR cards</button>
 </div>
 <style>
