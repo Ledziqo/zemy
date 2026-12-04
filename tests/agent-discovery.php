@@ -28,6 +28,7 @@ agentCheck(str_contains($controller->llms()->getContent(),'/contact')&&str_conta
 $card=$controller->card()->getData(true);agentCheck($card['remotes'][0]['url']===url('/mcp')&&$card['name']===AgentDiscoveryController::NAME,'card points to real endpoint');
 function rpc($method,$params=[], $origin=null,$version=null){global $controller;$q=Request::create('/mcp','POST',[],[],[],['CONTENT_TYPE'=>'application/json','HTTP_ACCEPT'=>'application/json, text/event-stream'],json_encode(['jsonrpc'=>'2.0','id'=>1,'method'=>$method,'params'=>$params]));if($origin)$q->headers->set('Origin',$origin);if($version)$q->headers->set('MCP-Protocol-Version',$version);return $controller->mcp($q);}
 $initialize=rpc('initialize',['protocolVersion'=>'2025-11-25','capabilities'=>new stdClass,'clientInfo'=>['name'=>'test','version'=>'1']])->getData(true);
+agentCheck(isset($card['capabilities']['tools'])&&$card['capabilities']===$initialize['result']['capabilities'],'card declares exactly the capabilities supported by the endpoint');
 agentCheck($initialize['result']['serverInfo']['name']===$card['name']&&$initialize['result']['protocolVersion']==='2025-11-25','MCP initializes consistently with card');
 agentCheck(isset(rpc('initialize')->getData(true)['error']),'malformed initialization rejected');
 $tools=rpc('tools/list')->getData(true)['result']['tools'];agentCheck(count($tools)===1&&$tools[0]['annotations']['readOnlyHint'],'only public read-only tool exposed');

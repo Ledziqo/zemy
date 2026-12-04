@@ -37,6 +37,7 @@ class AgentDiscoveryController extends Controller
             'name'=>self::NAME,'title'=>'ZemTab public information','version'=>self::VERSION,
             'description'=>'Read-only public ZemTab features and contact information. No customer data, account operations or payment processing.',
             'websiteUrl'=>url('/'),
+            'capabilities'=>self::capabilities(),
             'remotes'=>[['type'=>'streamable-http','url'=>url('/mcp'),'supportedProtocolVersions'=>self::PROTOCOLS]],
         ])->header('Access-Control-Allow-Origin','*')->header('Cache-Control','public, max-age=3600');
     }
@@ -46,6 +47,11 @@ class AgentDiscoveryController extends Controller
         return [['name'=>'get_zemtab_information','description'=>'Get public ZemTab features, provider and contact information. Does not access venue accounts or personal records.',
             'inputSchema'=>['type'=>'object','properties'=>(object)[],'additionalProperties'=>false],
             'annotations'=>['readOnlyHint'=>true,'destructiveHint'=>false,'idempotentHint'=>true,'openWorldHint'=>false]]];
+    }
+
+    public static function capabilities(): array
+    {
+        return ['tools'=>['listChanged'=>false]];
     }
 
     public function mcp(Request $request)
@@ -71,7 +77,7 @@ class AgentDiscoveryController extends Controller
         )) return $this->error($id,-32602,'Initialization requires protocolVersion, capabilities and clientInfo');
         $result=match($message['method']) {
             'initialize'=>['protocolVersion'=>in_array($params['protocolVersion']??null,self::PROTOCOLS,true)?$params['protocolVersion']:self::PROTOCOLS[0],
-                'capabilities'=>['tools'=>['listChanged'=>false]],'serverInfo'=>['name'=>self::NAME,'version'=>self::VERSION],
+                'capabilities'=>self::capabilities(),'serverInfo'=>['name'=>self::NAME,'version'=>self::VERSION],
                 'instructions'=>'Only public ZemTab information is available. No account, venue or payment operations are supported.'],
             'ping'=>(object)[],
             'tools/list'=>['tools'=>self::tools()],

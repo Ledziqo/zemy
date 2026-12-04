@@ -5,6 +5,12 @@
     <h2 class="font-display text-xl font-bold">Payment method details</h2>
     <p class="mt-1 text-sm text-zem-muted">These details are shown to restaurants when their subscription expires or is about to expire. Edit them to update the payment instructions shown on the warning banner and the "please pay" page.</p>
 
+    <section class="mt-5 rounded-lg border border-zem-border p-4" aria-label="Saved payment instructions">
+        <h3 class="mb-3 font-bold">Current payment instructions</h3>
+        <div class="grid gap-3">@include('restaurant.subscription-payment-methods')</div>
+        <p class="mt-3 text-xs text-zem-muted">Your saved images, account numbers and account holder names, exactly as customers see them. Save changes below to update this preview.</p>
+    </section>
+
     <form method="post" action="{{ route('admin.payment-settings.save') }}" class="mt-6 grid gap-4" enctype="multipart/form-data">
         @csrf
         @if(session('success'))
@@ -26,6 +32,7 @@
         document.getElementById('add-payment-method').addEventListener('click',()=>{list.insertAdjacentHTML('beforeend',template.innerHTML.replaceAll('__INDEX__',index++));list.lastElementChild.querySelector('input:not([type=hidden])').focus();});
         list.addEventListener('click',event=>{if(event.target.closest('[data-remove-payment]'))event.target.closest('[data-payment-method]').remove();});})();
         </script>
+        <script src="{{ asset('assets/payment-image-preview.js') }}" defer></script>
 
         <label class="grid gap-2">
             <span class="text-sm font-bold text-zem-muted">Telegram handle</span>

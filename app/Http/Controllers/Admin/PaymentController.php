@@ -68,11 +68,12 @@ class PaymentController extends Controller
         $data=$request->validate([
             'methods_present'=>['required','accepted'],
             'methods'=>['sometimes','array','max:30'],
-            'methods.*'=>['array:id,name,account,account_name,image,remove_image'],
+            'methods.*'=>['array:id,name,account,account_name,image,image_size,remove_image'],
             'methods.*.id'=>['nullable','string','max:100'],
             'methods.*.name'=>['required','string','max:100'],
             'methods.*.account'=>['required','string','max:255'],
             'methods.*.account_name'=>['nullable','string','max:255'],
+            'methods.*.image_size'=>['nullable','integer','min:32','max:160'],
             'methods.*.image'=>['nullable','image','mimes:png,jpg,jpeg,webp','max:2048'],
             'methods.*.remove_image'=>['nullable','boolean'],
             'telegram'=>['required','string','max:255'],
@@ -85,7 +86,7 @@ class PaymentController extends Controller
             $id=$id ?: (string) \Illuminate\Support\Str::uuid();$seen[$id]=true;
             $image=($method['remove_image']??false) ? null : ($existing->get($id)['image_path']??null);
             if ($request->hasFile("methods.$index.image")) $image=\App\Support\ImageOptimizer::storeUpload($request->file("methods.$index.image"),'subscription-payment-methods',1200,90);
-            $methods[]=['id'=>$id,'name'=>$method['name'],'account'=>$method['account'],'account_name'=>trim($method['account_name']??''),'image_path'=>$image];
+            $methods[]=['id'=>$id,'name'=>$method['name'],'account'=>$method['account'],'account_name'=>trim($method['account_name']??''),'image_path'=>$image,'image_size'=>(int)($method['image_size']??64)];
         }
         \App\Support\SubscriptionPaymentSettings::save(['methods'=>$methods,'telegram'=>$data['telegram']]);
         return back()->with('success','Payment settings saved.');
