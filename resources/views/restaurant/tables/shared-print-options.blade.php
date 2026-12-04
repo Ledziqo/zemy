@@ -29,10 +29,10 @@
 <label>Card size<select name="print_options[{{ $purpose }}][size]" data-print-size>
 @foreach(['small'=>'Small','medium'=>'Medium','large'=>'Large'] as $size=>$sizeLabel)<option value="{{ $size }}" @selected(($printDesign['orientations'][$savedOrientation]['card_size'] ?? 'large') === $size)>{{ $sizeLabel }}</option>@endforeach
 </select></label><label>Copies<input type="number" name="print_options[{{ $purpose }}][copies]" min="1" max="50" value="1" style="background:#101116;color:white;border:1px solid #8886;border-radius:8px;padding:11px"></label></div><p data-print-dimensions></p></div></div>
+<label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="print_options[{{ $purpose }}][a4]" value="1"> Enlarge onto its own A4 portrait sheet</label>
 </fieldset>
 @endforeach
-<label style="display:flex;align-items:center;gap:8px;font-weight:700;"><input type="checkbox" name="a4" value="1"> One enlarged QR card per A4 sheet</label>
-<p>In A4 mode, each card scales to fit its own sheet while keeping its proportions. Otherwise, cards are packed onto A3 sheets at their selected sizes. Choose “Save as PDF” in the print window to get the file.</p>
+<p>Selected A4 cards each get a portrait sheet. Other cards are packed onto A3 sheets.</p>
 <div class="shared-print-actions"><button type="button" id="close-shared-print">Cancel</button><button type="submit">Print / Save PDF</button></div>
 </form></dialog>
 <script>

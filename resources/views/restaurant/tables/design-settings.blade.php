@@ -115,7 +115,7 @@
 </div>
 <p>Drag an element to move it. Use the top handle or rotation control to turn it. Side handles resize width or height; the corner keeps the proportions.</p>
 </div>
-@foreach(['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','art'] as $element)
+@foreach(['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','art'] as $element)
 @foreach(['x'=>0,'y'=>0,'sx'=>1,'sy'=>1,'r'=>0] as $dimension=>$default)
 <input type="hidden" name="elements[{{ $element }}][{{ $dimension }}]" value="{{ old('elements.'.$element.'.'.$dimension,$sticker['elements'][$element][$dimension] ?? $default) }}">
 @endforeach
@@ -149,7 +149,7 @@
 @endif
 </aside>
 </form></details>
-<script src="{{ asset('assets/qr-editor.js') }}?v=9"></script>
+<script src="{{ asset('assets/qr-editor.js') }}?v=10"></script>
 <script>
 (() => {
  const form=document.getElementById('qr-design-form'),card=form.querySelector('.signature-card'),preview=form.querySelector('.qr-preview'),type=document.getElementById('qr-preview-type'),typeValue=document.getElementById('qr-design-type-value'),status=document.getElementById('qr-design-status'),logoInput=form.elements.namedItem('qr_logo'),logoWrap=card?.querySelector('.signature-logo-wrap'),logoSizeInput=form.elements.namedItem('logo_size'),logoWidthInput=form.elements.namedItem('logo_width');
@@ -171,7 +171,7 @@
   status.textContent=menuOnly?'These colours will be saved across both menu layouts.':'These colours will be saved across all table and room layouts.';
   update();
  });
- function capture(cardType=type.value){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.menu_name=activeDesign(cardType).menu_name;state.menu_url=activeDesign(cardType).menu_url;state.qr_logo_path=activeDesign(cardType).qr_logo_path;state.logo_url=activeDesign(cardType).logo_url;state.restaurant_logo_url=activeDesign(cardType).restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[cardType][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
+ function capture(cardType=type.value){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.menu_name=activeDesign(cardType).menu_name;state.menu_url=activeDesign(cardType).menu_url;state.qr_logo_path=activeDesign(cardType).qr_logo_path;state.logo_url=activeDesign(cardType).logo_url;state.restaurant_logo_url=activeDesign(cardType).restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[cardType][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
  function restoreFileInput(value){if(!logoInput)return;const transfer=new DataTransfer();if(value)transfer.items.add(value);logoInput.files=transfer.files}
  function applyDesign(state){
   scalarKeys.forEach(key=>{const input=field(key);if(input)input.value=state[key]??''});

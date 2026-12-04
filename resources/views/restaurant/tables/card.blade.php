@@ -46,7 +46,7 @@
         @if(($sticker['card_purpose'] ?? null) === 'review')
         <p class="signature-hint" data-layer="hint" style="{{ $elementStyle('hint') }}{{ ($sticker['card_purpose'] ?? null) === 'information' || ($restaurant->isMenuOnly() && ($sticker['card_purpose'] ?? null) !== 'review') ? 'display:none;' : '' }}">{{ $sticker['hint_text'] ?? (($sticker['card_purpose'] ?? null) === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.') }}</p>
         @endif
-        <div class="signature-review-stars" aria-hidden="true" style="{{ ($sticker['card_purpose'] ?? null) === 'review' ? '' : 'display:none;' }}">@for($star=0;$star<5;$star++)<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m12 3 2.78 5.63 6.22.91-4.5 4.38 1.06 6.19L12 17.19l-5.56 2.92 1.06-6.19L3 9.54l6.22-.91Z"/></svg>@endfor</div>
+        <div class="signature-review-stars" data-layer="stars" aria-hidden="true" style="{{ $elementStyle('stars') }}{{ ($sticker['card_purpose'] ?? null) === 'review' ? '' : 'display:none;' }}">@for($star=0;$star<5;$star++)<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="m12 3 2.78 5.63 6.22.91-4.5 4.38 1.06 6.19L12 17.19l-5.56 2.92 1.06-6.19L3 9.54l6.22-.91Z"/></svg>@endfor</div>
     </div>
     @if(!empty($locationLabel ?? null))<p class="signature-location" data-layer="location" style="{{ $elementStyle('location') }}">@php($labelParts = preg_split('/\s+(?=\S+$)/u', trim($locationLabel), 2))<span>{{ $labelParts[0] }}</span>@if(isset($labelParts[1]))<strong>{{ $labelParts[1] }}</strong>@endif</p>@endif
     <div class="signature-scan">

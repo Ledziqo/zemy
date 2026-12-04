@@ -45,9 +45,10 @@ class TableController extends Controller
                 'print_cards'=>['required','array','min:1','max:100'],
                 'print_cards.*'=>['required','string','distinct'],
                 'print_options'=>['sometimes','array'],
-                'print_options.*'=>['array:orientation,size,copies'],
+                'print_options.*'=>['array:orientation,size,copies,a4'],
                 'print_options.*.orientation'=>['sometimes','in:portrait,landscape'],
                 'print_options.*.size'=>['sometimes','in:small,medium,large'],
+                'print_options.*.a4'=>['sometimes','boolean'],
                 'print_options.*.copies'=>['sometimes','integer','min:1','max:50'],
                 'menu_orientation'=>['sometimes','in:portrait,landscape'], 'menu_size'=>['sometimes','in:small,medium,large'],
                 'information_orientation'=>['sometimes','in:portrait,landscape'], 'information_size'=>['sometimes','in:small,medium,large'],
@@ -69,7 +70,7 @@ class TableController extends Controller
                 $sticker['card_size']=$settings['size']??$options[$purpose.'_size']??$sticker['card_size'];
                 for ($copy=0;$copy<($settings['copies']??1);$copy++) {
                     abort_if(count($printCards)>=200,422,'Print up to 200 cards at a time.');
-                    $printCards[]=['sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
+                    $printCards[]=['a4'=>(bool) ($settings['a4'] ?? false),'sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
                 }
                 $this->selectedMenu=$originalMenu;
             }
@@ -224,7 +225,7 @@ class TableController extends Controller
         $rules['kicker_text'] = ['sometimes', 'nullable', 'string', 'max:100'];
         $rules['hint_text'] = ['sometimes', 'required', 'string', 'max:80'];
         $rules['elements'] = ['sometimes', 'array'];
-        foreach (['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','footer','credit','zemtab','art'] as $element) {
+        foreach (['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','credit','zemtab','art'] as $element) {
             $rules['elements.'.$element] = ['sometimes', 'array:x,y,sx,sy,r'];
             foreach (['x','y','sx','sy','r'] as $dimension) {
                 $rules['elements.'.$element.'.'.$dimension] = ['sometimes', 'numeric', in_array($dimension, ['sx','sy'], true) ? 'between:0.02,20' : ($dimension === 'r' ? 'between:-360,360' : 'between:-1000,1000')];
