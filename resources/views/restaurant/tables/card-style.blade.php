@@ -119,7 +119,6 @@
 .signature-card:not(.is-landscape)[data-purpose="room"] .signature-title,.signature-card:not(.is-landscape)[data-purpose="review"] .signature-title{max-width:58mm}
 .signature-card.is-landscape .signature-hint,.signature-heading .signature-hint{font-size:calc(var(--detail-size) + 2.5pt)}
 .signature-card.is-landscape .signature-footer img,.signature-footer img{height:5.8mm}
-.signature-heading .signature-kicker-text{font-weight:700}
 
 .signature-heading .signature-kicker{width:min(100%, 57mm);grid-template-columns:minmax(0,11mm) minmax(0,auto) minmax(0,11mm);justify-content:center}
 .signature-heading .signature-kicker-text{white-space:normal;overflow-wrap:anywhere}
