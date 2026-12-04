@@ -210,12 +210,9 @@
                 @if($staffRole === 'owner_manager')
                 <details class="mt-3"><summary class="cursor-pointer font-semibold">{{ __('Payment details') }}</summary>
                 <div class="mt-3 grid gap-2 rounded-md border border-zem-gold/30 bg-zem-card/60 p-3 text-zem-muted sm:grid-cols-2">
-                    <p>Telebirr: <strong class="text-zem-cream">{{ config('payment.telebirr') }}</strong></p>
-                    <p>CBE: <strong class="text-zem-cream">{{ config('payment.cbe') }}</strong></p>
-                    <p>Awash Bank: <strong class="text-zem-cream">{{ config('payment.awash') }}</strong></p>
-                    <p>Bank of Abyssinia: <strong class="text-zem-cream">{{ config('payment.abyssinia') }}</strong></p>
+@include('restaurant.subscription-payment-methods')
                 </div>
-                <p class="mt-3 text-zem-muted">After paying, send your payment screenshot with your restaurant name to Telegram: <strong class="text-zem-cream">{{ config('payment.telegram') }}</strong></p>
+                <p class="mt-3 text-zem-muted">After paying, send your payment screenshot with your restaurant name to Telegram: <strong class="text-zem-cream">{{ \App\Support\SubscriptionPaymentSettings::telegram() }}</strong></p>
                 </details>
                 @endif
             </div>

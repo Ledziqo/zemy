@@ -6,8 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Restaurant;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
 class PaymentController extends Controller
@@ -61,67 +59,35 @@ class PaymentController extends Controller
 
     public function settings()
     {
-        $settings = [
-            'telebirr_number' => config('payment.telebirr'),
-            'cbe_account' => config('payment.cbe'),
-            'awash_account' => config('payment.awash'),
-            'abyssinia_account' => config('payment.abyssinia'),
-            'telegram' => config('payment.telegram'),
-        ];
-
+        $settings = \App\Support\SubscriptionPaymentSettings::all();
         return view('admin.payments.settings', compact('settings'));
     }
 
     public function saveSettings(Request $request)
     {
-        $data = $request->validate([
-            'telebirr_number' => ['nullable', 'string', 'max:255'],
-            'cbe_account' => ['nullable', 'string', 'max:255'],
-            'awash_account' => ['nullable', 'string', 'max:255'],
-            'abyssinia_account' => ['nullable', 'string', 'max:255'],
-            'telegram' => ['nullable', 'string', 'max:255'],
+        $data=$request->validate([
+            'methods_present'=>['required','accepted'],
+            'methods'=>['sometimes','array','max:30'],
+            'methods.*'=>['array:id,name,account,image,remove_image'],
+            'methods.*.id'=>['nullable','string','max:100'],
+            'methods.*.name'=>['required','string','max:100'],
+            'methods.*.account'=>['required','string','max:255'],
+            'methods.*.image'=>['nullable','image','mimes:png,jpg,jpeg,webp','max:2048'],
+            'methods.*.remove_image'=>['nullable','boolean'],
+            'telegram'=>['required','string','max:255'],
         ]);
-
-        $this->updateEnv([
-            'PAYMENT_TELEBIRR' => $data['telebirr_number'] ?? '',
-            'PAYMENT_CBE' => $data['cbe_account'] ?? '',
-            'PAYMENT_AWASH' => $data['awash_account'] ?? '',
-            'PAYMENT_ABYSSINIA' => $data['abyssinia_account'] ?? '',
-            'PAYMENT_TELEGRAM' => $data['telegram'] ?? '',
-        ]);
-
-        Artisan::call('config:clear');
-
-        return back()->with('success', 'Payment settings saved.');
-    }
-
-    private function updateEnv(array $updates): void
-    {
-        $path = base_path('.env');
-        if (! file_exists($path) || ! is_writable($path)) return;
-
-        $contents = file_get_contents($path);
-        foreach ($updates as $key => $value) {
-            $line = $key.'='.$this->escapeEnvValue($value);
-            $pattern = '/^'.preg_quote($key, '/').'=.*$/m';
-            if (preg_match($pattern, $contents)) {
-                $contents = preg_replace_callback($pattern, fn () => $line, $contents);
-            } else {
-                $contents .= PHP_EOL . $line;
-            }
+        $existing=collect(\App\Support\SubscriptionPaymentSettings::all()['methods'])->keyBy('id');
+        $methods=[];$seen=[];
+        foreach ($data['methods']??[] as $index=>$method) {
+            $id=$method['id']??null;
+            if ($id && (!$existing->has($id)||isset($seen[$id]))) throw \Illuminate\Validation\ValidationException::withMessages(['methods'=>'An existing payment method is invalid or repeated. Reload and try again.']);
+            $id=$id ?: (string) \Illuminate\Support\Str::uuid();$seen[$id]=true;
+            $image=($method['remove_image']??false) ? null : ($existing->get($id)['image_path']??null);
+            if ($request->hasFile("methods.$index.image")) $image=\App\Support\ImageOptimizer::storeUpload($request->file("methods.$index.image"),'subscription-payment-methods',1200,90);
+            $methods[]=['id'=>$id,'name'=>$method['name'],'account'=>$method['account'],'image_path'=>$image];
         }
-        File::replace($path, $contents);
-    }
-
-    private function escapeEnvValue(string $value): string
-    {
-        $escaped = str_replace(
-            ['\\', '"', "\r", "\n"],
-            ['\\\\', '\\"', '', '\\n'],
-            $value
-        );
-
-        return '"'.$escaped.'"';
+        \App\Support\SubscriptionPaymentSettings::save(['methods'=>$methods,'telegram'=>$data['telegram']]);
+        return back()->with('success','Payment settings saved.');
     }
 
     public function markPaid(Request $request, Subscription $subscription)

@@ -14,9 +14,12 @@ use Illuminate\Validation\Rule;
 
 class PublicController extends Controller
 {
-    public function landing()
+    public function landing(Request $request)
     {
-        return view('public.landing');
+        $response = $request->prefers(['text/html','text/markdown']) === 'text/markdown'
+            ? app(AgentDiscoveryController::class)->markdown()
+            : response()->view('public.landing');
+        return $response->header('Vary','Accept')->header('Link', '<'.url('/llms.txt').'>; rel="describedby"; type="text/plain", <'.url('/index.md').'>; rel="alternate"; type="text/markdown"');
     }
 
     public function storeDemoRequest(Request $request)

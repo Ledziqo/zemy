@@ -15,7 +15,7 @@
             <p class="mt-3 text-zem-muted">Access to {{ $restaurant->name }}'s dashboard, digital menu and information board is suspended. Monthly payment is due on the 1st. Access remains open through the 7th and is locked on the 8th if unpaid. Access is restored as soon as payment is verified.</p>
         @endif
         @if($accessReason !== 'payment')
-            <p class="mt-3 text-sm text-zem-muted">Contact ZemTab support on Telegram: <strong class="text-zem-cream">{{ config('payment.telegram') }}</strong></p>
+            <p class="mt-3 text-sm text-zem-muted">Contact ZemTab support on Telegram: <strong class="text-zem-cream">{{ \App\Support\SubscriptionPaymentSettings::telegram() }}</strong></p>
         @endif
     </div>
 
@@ -37,13 +37,10 @@
     <div class="mt-6 rounded-md border border-zem-gold/40 bg-zem-gold/10 p-4">
         <h3 class="font-bold text-zem-gold">How to pay</h3>
         <div class="mt-3 grid gap-2 text-sm">
-            <p>Telebirr: <strong class="text-zem-cream">{{ config('payment.telebirr') }}</strong></p>
-            <p>CBE: <strong class="text-zem-cream">{{ config('payment.cbe') }}</strong></p>
-            <p>Awash Bank: <strong class="text-zem-cream">{{ config('payment.awash') }}</strong></p>
-            <p>Bank of Abyssinia: <strong class="text-zem-cream">{{ config('payment.abyssinia') }}</strong></p>
-            <p>Telegram: <strong class="text-zem-cream">{{ config('payment.telegram') }}</strong></p>
+@include('restaurant.subscription-payment-methods')
+            <p>Telegram: <strong class="text-zem-cream">{{ \App\Support\SubscriptionPaymentSettings::telegram() }}</strong></p>
         </div>
-        <p class="mt-3 text-xs text-zem-muted">After paying, send your payment screenshot with your restaurant name to {{ config('payment.telegram') }} on Telegram. Access is restored immediately after payment is verified.</p>
+        <p class="mt-3 text-xs text-zem-muted">After paying, send your payment screenshot with your restaurant name to {{ \App\Support\SubscriptionPaymentSettings::telegram() }} on Telegram. Access is restored immediately after payment is verified.</p>
     </div>
     @endif
 

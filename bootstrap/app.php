@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // callback secret, not with a browser session/CSRF token.
         $middleware->validateCsrfTokens(except: [
             'release-test/callback/*',
+            'mcp', // Public read-only JSON-RPC; Origin is validated by its controller.
         ]);
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsurePublicSubscriptionAccess::class);
         $middleware->alias([

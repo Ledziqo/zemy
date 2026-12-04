@@ -72,7 +72,7 @@
 
     {{-- Floating Telegram CTA --}}
     <a
-        href="https://t.me/{{ ltrim(config('payment.telegram', '@Zemtab'), '@') }}"
+        href="https://t.me/{{ ltrim(\App\Support\SubscriptionPaymentSettings::telegram(), '@') }}"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with ZemTab on Telegram"
@@ -370,6 +370,7 @@
                     <ul class="space-y-2">
                         <li><a href="mailto:zemtab.support@gmail.com" itemprop="email" class="transition hover:text-zem-gold">zemtab.support@gmail.com</a></li>
                         <li><a href="#demo" class="transition hover:text-zem-gold">{{ __('Request Demo') }}</a></li>
+                        @foreach(['about'=>'About','contact'=>'Contact','terms'=>'Terms','privacy'=>'Privacy'] as $slug=>$label)<li><a href="{{ url('/'.$slug) }}" class="transition hover:text-zem-gold">{{ $label }}</a></li>@endforeach
                     </ul>
                 </div>
             </div>
@@ -442,35 +443,20 @@
 }
 </script>
 
-<script type="application/ld+json">
-{
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "ZemTab",
-    "url": "https://zemtab.com",
-    "logo": "https://zemtab.com/logo/zemtab-pantone-1795-c-icon-text-transparent.png",
-    "email": "zemtab.support@gmail.com",
-    "address": { "@type": "PostalAddress", "addressLocality": "Addis Ababa", "addressCountry": "ET" },
-    "sameAs": []
-}
-</script>
+@endverbatim
+@php
+    $business=\App\Support\PublicBusiness::info();
+    $organization=['@context'=>'https://schema.org','@type'=>'Organization','@id'=>url('/').'#organization',
+        'name'=>$business['name'],'legalName'=>$business['legalName'],'url'=>$business['url'],
+        'logo'=>asset('logo/zemtab-pantone-1795-c-icon-text-transparent.png'),
+        'telephone'=>$business['telephone'],'email'=>$business['email'],'sameAs'=>$business['sameAs'],
+        'address'=>['@type'=>'PostalAddress','streetAddress'=>'House no. 359, Gabon Street, Woreda 02','addressLocality'=>'Addis Ababa','postalCode'=>'7202','addressCountry'=>'ET']];
+@endphp
+<script type="application/ld+json">{!! json_encode($organization, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_SLASHES) !!}</script>
+<script type="application/json" id="zemtab-public-information">{!! json_encode($business, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_SLASHES) !!}</script>
+<script src="{{ asset('assets/public-agent-tools.js') }}" defer></script>
 
-<script type="application/ld+json">
-{
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "name": "ZemTab",
-    "description": "German-made, Ethiopia-based QR Menu, Table Ordering, and Hotel Room Ordering system for restaurants, hotels, cafes, and lounges.",
-    "url": "https://zemtab.com",
-    "telephone": "",
-    "email": "zemtab.support@gmail.com",
-    "address": { "@type": "PostalAddress", "addressLocality": "Addis Ababa", "addressCountry": "Ethiopia" },
-    "geo": { "@type": "GeoCoordinates", "latitude": "9.0192", "longitude": "38.7525" },
-    "areaServed": { "@type": "Country", "name": "Ethiopia" },
-    "priceRange": "$$"
-}
-</script>
-
+@verbatim
 <script type="application/ld+json">
 {
     "@context": "https://schema.org",

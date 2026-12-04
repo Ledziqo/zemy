@@ -17,6 +17,13 @@ Route::middleware('locale')->group(function () {
     Route::post('/demo-request', [PublicController::class, 'storeDemoRequest'])->middleware('throttle:5,1')->name('demo-requests.store');
     Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 });
+Route::get('/index.md', fn () => app(\App\Http\Controllers\AgentDiscoveryController::class)->markdown())->name('agent.markdown');
+Route::get('/llms.txt', [\App\Http\Controllers\AgentDiscoveryController::class, 'llms'])->name('agent.llms');
+foreach (['about','contact','terms','privacy'] as $publicPage) {
+    Route::get('/'.$publicPage, [\App\Http\Controllers\AgentDiscoveryController::class, 'page'])->defaults('page',$publicPage)->name('public.'.$publicPage);
+}
+Route::get('/.well-known/mcp/server-card.json', [\App\Http\Controllers\AgentDiscoveryController::class, 'card'])->name('agent.card');
+Route::match(['get','post','delete'], '/mcp', [\App\Http\Controllers\AgentDiscoveryController::class, 'mcp'])->middleware('throttle:60,1')->name('agent.mcp');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
 
 // Readiness complements /up by checking whether the database can answer a query.

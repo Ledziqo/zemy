@@ -23,6 +23,10 @@ echo '<'.'?'.'xml version="1.0" encoding="UTF-8"?'.'>';
         <priority>0.7</priority>
     </url>
 
+    @foreach(['about','contact','terms','privacy'] as $page)
+    <url><loc>{{ url('/'.$page) }}</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+    @endforeach
+
     {{-- Restaurant Menu Pages --}}
     @foreach($restaurants as $restaurant)
         @foreach($restaurant->tables as $table)
