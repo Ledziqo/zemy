@@ -170,7 +170,6 @@ Route::middleware(['auth', 'role:admin', 'locale'])->prefix('admin')->name('admi
     Route::post('/restaurants/{restaurant}/staff-profiles', [Admin\StaffProfileController::class, 'store'])->name('restaurants.staff-profiles.store');
     Route::patch('/restaurants/{restaurant}/staff-profiles/{staffProfile}', [Admin\StaffProfileController::class, 'update'])->name('restaurants.staff-profiles.update');
     Route::delete('/restaurants/{restaurant}/staff-profiles/{staffProfile}', [Admin\StaffProfileController::class, 'destroy'])->name('restaurants.staff-profiles.destroy');
-    Route::post('/restaurants/{restaurant}/qr-design/default', [Restaurant\TableController::class, 'publishDefaultDesign'])->name('restaurants.qr-design.default');
     Route::resource('/restaurants', Admin\RestaurantController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('/users', Admin\UserController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('/demo-requests', [Admin\DemoRequestController::class, 'index'])->name('demo-requests.index');

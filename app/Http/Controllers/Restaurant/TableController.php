@@ -642,38 +642,6 @@ class TableController extends Controller
         return $this->qrCardDesigns($restaurant)['table'];
     }
 
-    public function publishDefaultDesign(Request $request, Restaurant $restaurant)
-    {
-        abort_unless($request->user()->isAdmin(), 403);
-        $data = $request->validate(['menu_id' => ['nullable', 'integer']]);
-        if (! empty($data['menu_id'])) {
-            $this->selectedMenu = $restaurant->menus()->findOrFail($data['menu_id']);
-            $this->sharedMenuContext = true;
-        }
-
-        $keys = array_fill_keys([
-            'background_color', 'border_color', 'text_color', 'accent_color', 'qr_color',
-            'logo_size', 'logo_width', 'logo_x', 'logo_y', 'heading_x', 'heading_y',
-            'kicker_x', 'kicker_y', 'title_x', 'title_y', 'location_x', 'location_y',
-            'scan_x', 'scan_y', 'frame_x', 'frame_y', 'hint_x', 'hint_y', 'footer_x', 'footer_y',
-            'text_size', 'qr_size', 'detail_size', 'footer_size', 'art_opacity', 'card_size', 'elements',
-            'kicker_text', 'kicker_text_customized',
-        ], true);
-        $designs = $this->qrCardDesigns($restaurant);
-        foreach ($designs as &$design) {
-            $design['orientations'] = array_map(
-                fn (array $layout) => array_intersect_key($layout, $keys),
-                $design['orientations'],
-            );
-        }
-        unset($design);
-
-        $path = storage_path('app/default-qr-design.json');
-        \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($path));
-        \Illuminate\Support\Facades\File::replace($path, json_encode(['designs' => $designs], JSON_THROW_ON_ERROR));
-        return back()->with('success', 'QR design published as the default for new accounts.');
-    }
-
     private function qrCardDesigns($restaurant): array
     {
         $root = $restaurant->settings['qr_sticker'] ?? [];

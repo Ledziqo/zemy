@@ -24,7 +24,7 @@ class RestaurantController extends Controller
         $this->ensureBusinessTypeColumn();
 
         return view('admin.restaurants.index', [
-            'restaurants' => Restaurant::with(['subscriptions', 'users', 'staffProfiles', 'menus'])->withCount('orders')->latest()->paginate(50),
+            'restaurants' => Restaurant::with(['subscriptions', 'users', 'staffProfiles'])->withCount('orders')->latest()->paginate(50),
             'owners' => User::whereIn('role', ['restaurant_owner', 'staff'])->orderBy('name')->get(),
         ]);
     }
@@ -90,10 +90,6 @@ class RestaurantController extends Controller
         $data = $this->validated($request, $restaurant->id);
         $data = $this->withMenuSettings($data, $restaurant);
         $owner = $this->ownerLogin($restaurant);
-        $path = storage_path('app/default-qr-design.json');
-        if (is_file($path)) {
-            $data['settings']['qr_sticker'] = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
-        }
         $ownerPassword = $data['owner_password'] ?? null;
         $subscriptionStatus = $data['subscription_status'] ?? null;
         $subscriptionData = $this->subscriptionData($data);
