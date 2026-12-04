@@ -241,7 +241,7 @@ class TableController extends Controller
             $data['kicker_text'] = (string) ($data['kicker_text'] ?? '');
             $data['kicker_text_customized'] = true;
         }
-        $data['qr_background_color'] = $data['background_color'];
+        $data['qr_background_color'] = '#FFFFFF';
         // These controls are request-only; never store the UploadedFile or the
         // checkbox itself inside the JSON settings column.
         $applyColorsToAll = $request->boolean('apply_colors_to_all');
@@ -596,12 +596,12 @@ class TableController extends Controller
     private function defaultStickerSettings($restaurant = null): array
     {
         return [
-            'background_color' => '#F4F1EC',
-            'border_color' => '#C8C2AE',
-            'text_color' => '#111111',
-            'accent_color' => '#000000',
+            'background_color' => '#F8F2E6',
+            'border_color' => '#B99349',
+            'text_color' => '#39251B',
+            'accent_color' => '#41291D',
             'qr_color' => '#111111',
-            'qr_background_color' => '#F4F1EC',
+            'qr_background_color' => '#FFFFFF',
             'design' => 'classic',
             'orientation' => 'portrait',
             'card_size' => 'large',
@@ -681,7 +681,7 @@ class TableController extends Controller
                 if (! in_array($design['card_size'] ?? null, ['small', 'medium', 'large'], true)) {
                     $design['card_size'] = 'large';
                 }
-                $design['qr_background_color'] = $design['background_color'];
+                $design['qr_background_color'] = '#FFFFFF';
                 $design['table_scan_text'] = $design['table_scan_text'] ?? $defaults['table_scan_text'];
                 if (empty($design['headline_customized']) && $restaurant->isMenuOnly() && in_array(strtoupper(trim($design['table_scan_text'])), ['SCAN TO ORDER', 'SCAN TO VIEW MENU'], true)) {
                     $design['table_scan_text'] = 'SCAN FOR MENU';
@@ -700,7 +700,22 @@ class TableController extends Controller
                         $design['scan_text']=$design['table_scan_text']='SCAN FOR MENU';
                     }
                 }
-                $design['kicker_text'] = !empty($design['kicker_text_customized']) ? (string) ($design['kicker_text'] ?? '') : ($design['menu_name'] ?? 'AT YOUR SERVICE');
+                if (empty($design['headline_customized'])) {
+                    $design['scan_text'] = $design[$type.'_scan_text'] = match ($type) {
+                        'review' => 'Share Your Experience',
+                        'information' => 'Hotel Information',
+                        'room' => 'Room Service Menu',
+                        default => $design['menu_name'] ?? 'Restaurant Menu',
+                    };
+                }
+                if (! isset($orientationDesigns[$orientation]['hint_text']) && ! isset($root['hint_text'])) {
+                    $design['hint_text'] = match ($type) {
+                        'review' => 'Scan to leave a review',
+                        'information' => 'Scan for hotel details',
+                        default => $restaurant->isMenuOnly() ? 'Scan to view the menu' : 'Scan to view and order',
+                    };
+                }
+                $design['kicker_text'] = !empty($design['kicker_text_customized']) ? (string) ($design['kicker_text'] ?? '') : 'AT YOUR SERVICE';
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];
                 // A missing or removed custom logo always falls back to the venue logo.
                 $logoPath = $design['qr_logo_path'] ?? $restaurant->logo_path;

@@ -1,4 +1,5 @@
 <style>
+@font-face{font-family:'Source Serif 4';src:url("{{ asset('fonts/source-serif-4/SourceSerif4-Semibold.woff2') }}") format('woff2');font-weight:600;font-style:normal;font-display:swap}
 .signature-card{box-sizing:border-box;width:75mm;height:140mm;padding:6mm;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1mm;background:var(--card-bg);color:var(--card-text);border:.2mm solid var(--card-border);font-family:Arial,Helvetica,sans-serif;text-align:center;print-color-adjust:exact;-webkit-print-color-adjust:exact;flex-shrink:0;zoom:var(--card-size-scale,1)}
 .signature-card *{box-sizing:border-box}
 .signature-card:not(.is-landscape){display:grid;grid-template-rows:24mm 24mm 11mm 1fr;gap:2mm;justify-items:center;align-items:center}
@@ -95,6 +96,26 @@
 
 .signature-card.is-review .signature-heading .signature-hint{color:var(--card-text);margin:2mm 0 0;line-height:1.3}
 .signature-review-stars{display:flex;justify-content:center;gap:1.2mm;margin-top:1.5mm;color:var(--card-text);opacity:.65}.signature-review-stars svg{width:3.5mm;height:3.5mm;flex:none}
+
+.signature-card{border-radius:1.4mm}
+.signature-logo{top:calc(var(--logo-y) + 2mm)}
+.signature-heading{left:50%;top:29mm;width:88%;transform:translateX(-50%) translate(var(--heading-x),var(--heading-y))}
+.signature-title,.signature-card.is-landscape .signature-title{font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:var(--text-size)}
+.signature-purpose-icon{display:block;width:10mm;height:10mm;margin:4mm auto 1.8mm;color:var(--card-border);overflow:visible}
+.signature-purpose-icon [data-icon]{display:none}
+.signature-card[data-purpose="table"] [data-icon="table"],.signature-card[data-purpose="room"] [data-icon="room"],.signature-card[data-purpose="review"] [data-icon="review"],.signature-card[data-purpose="information"] [data-icon="information"]{display:inline}
+.signature-heading .signature-hint,.signature-card.is-review .signature-heading .signature-hint{font-family:'Segoe UI',sans-serif;font-style:normal;color:var(--card-text);margin:1.3mm 0 0;letter-spacing:.07em}
+.signature-scan{top:88mm}
+.signature-frame,.signature-card.is-landscape .signature-frame{background:white;box-shadow:0 0 0 .25mm var(--card-border);border-radius:2.5mm;padding:1mm}
+.signature-footer{padding:.6mm 1.3mm;border:0;box-shadow:none;background:#fff8ed}
+.signature-footer img{filter:none}
+.signature-card.is-landscape .signature-logo{left:calc(var(--logo-x) + 7mm);top:calc(var(--logo-y) + 1mm)}
+.signature-card.is-landscape .signature-heading{left:3mm;top:30mm;width:82mm;transform:translate(var(--heading-x),var(--heading-y))}
+.signature-card.is-landscape .signature-purpose-icon{margin:3mm auto 1.6mm}
+.signature-card.is-landscape .signature-scan{right:5mm;top:19mm;width:45mm}
+.signature-card.is-landscape .signature-footer{left:calc(100% - 27.5mm);right:auto;bottom:6mm;transform:translateX(-50%) translate(var(--footer-x),var(--footer-y)) scale(var(--footer-scale))}
+.signature-card:not(.is-landscape) .signature-location,.signature-card.is-landscape .signature-location{left:3mm;top:2mm;width:auto;height:auto;max-width:25%;display:block;color:var(--card-border);text-align:left;line-height:1}
+.signature-location strong,.signature-card.is-landscape .signature-location strong{display:inline;font-size:var(--detail-size);writing-mode:horizontal-tb;letter-spacing:0;margin-left:.7mm}
 </style>
 <script>
 window.fitSignatureTitles = function(root = document) {
@@ -111,4 +132,5 @@ window.fitSignatureTitles = function(root = document) {
     });
 };
 window.addEventListener('load', () => window.fitSignatureTitles());
+document.fonts?.ready.then(() => window.fitSignatureTitles());
 </script>
