@@ -24,7 +24,7 @@
             <path d="M0 0H297V560H0Z" fill="var(--card-bg)"/>
             <path d="M0 0H297V8C225 3 179 8 129 14S44 25 0 32Z" fill="var(--card-border)"/>
             <path d="M0 0H297V4C225 0 178 4 128 10S44 21 0 27Z" fill="var(--card-accent)"/>
-            <path d="M-3 338Q148.5 260 300 338V564H-3Z" fill="var(--card-accent)" stroke="var(--card-border)" stroke-width="4"/>
+            <path d="M-3 324C89 361 204 267 300 332V564H-3Z" fill="var(--card-accent)" stroke="var(--card-border)" stroke-width="4"/>
         </g>
     </svg>
     <div class="signature-logo-slot" aria-hidden="true"></div>
