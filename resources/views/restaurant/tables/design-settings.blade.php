@@ -32,6 +32,7 @@
 .qr-orientation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qr-orientation label{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #8886;border-radius:9px;cursor:pointer}.qr-orientation input{width:auto;accent-color:#d22630}.qr-orientation span{display:grid;gap:3px}.qr-orientation small{font-size:11px;opacity:.7}
 .qr-studio select[name="card_size"]{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #8886;border-radius:7px;background:transparent;color:inherit}
 .qr-preview{background:#d9d9d6;border-radius:12px;padding:20px 12px;color:#171717;align-self:start;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;overflow-x:auto}.qr-preview.is-landscape{align-items:flex-start}.qr-preview select{background:white}.qr-preview > p{font-size:12px;text-align:center;margin:0}.qr-preview-location{max-width:290px;padding:8px 12px;border:1px solid #17171733;border-radius:7px;background:#fff8;font-weight:600}.qr-save{background:#d22630;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer}.qr-notice{font-size:12px;opacity:.75;margin:12px 0}
+.qr-preview-workspace{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;max-width:100%}.qr-preview-workspace .qr-nudge{flex:0 0 auto;margin:0;padding:10px;background:#fff8;border-radius:8px}
 @media(max-width:1000px){.qr-studio-body{grid-template-columns:1fr}.qr-preview{width:100%}}@media(max-width:480px){.qr-studio-body{padding:12px}.qr-controls{grid-template-columns:1fr}.qr-preview{padding:12px 0;overflow:auto}}
 #qr-sync-from-dialog{background:#fff;color:#171717;font:16px/1.5 Arial,Helvetica,sans-serif;color-scheme:light}
 #qr-sync-from-dialog h3{font-size:20px;font-weight:700;color:#171717}
@@ -106,13 +107,7 @@
 <label>Rotation °<input id="qr-layer-rotation" type="number" min="-360" max="360" step="1" value="0"></label>
 <button type="button" id="qr-layer-undo" class="qr-reset" disabled>Undo</button>
 <button type="button" id="qr-layer-reset" class="qr-reset">Reset selected element</button>
-<div class="qr-nudge" aria-label="Nudge selected element">
-<span>Tiny adjustments</span>
-<button type="button" data-nudge="up" aria-label="Move selected element up">↑</button>
-<button type="button" data-nudge="left" aria-label="Move selected element left">←</button>
-<button type="button" data-nudge="down" aria-label="Move selected element down">↓</button>
-<button type="button" data-nudge="right" aria-label="Move selected element right">→</button>
-</div>
+
 <p>Drag an element to move it. Use the top handle or rotation control to turn it. Side handles resize width or height; the corner keeps the proportions.</p>
 </div>
 @foreach(['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','art'] as $element)
@@ -142,7 +137,16 @@
 <label class="qr-headline-editor">Card headline<input type="text" name="scan_text" required maxlength="40" value="{{ old('scan_text',$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'] ?? '') }}" placeholder="e.g. SCAN FOR MENU"></label>
 <style>#qr-preview-type,#qr-preview-type option{background:#fff!important;color:#171717!important;color-scheme:light}.qr-headline-editor{display:grid;gap:6px;width:100%;max-width:480px;font:600 14px Arial,sans-serif;color:#171717}.qr-headline-editor input{background:#fff!important;color:#171717!important;border:1px solid #90959c;border-radius:8px;padding:11px 12px;width:100%;font:400 16px Arial,sans-serif}</style>
 @if($previewCards[$designType]['qr'])
+<div class="qr-preview-workspace">
 @include('restaurant.tables.card',['sticker'=>$sticker,'qrImage'=>$previewCards[$designType]['qr'],'scanText'=>$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'],'locationLabel'=>$previewCards[$designType]['label']])
+<div class="qr-nudge" aria-label="Nudge selected element">
+<span>Tiny adjustments</span>
+<button type="button" data-nudge="up" aria-label="Move selected element up">↑</button>
+<button type="button" data-nudge="left" aria-label="Move selected element left">←</button>
+<button type="button" data-nudge="down" aria-label="Move selected element down">↓</button>
+<button type="button" data-nudge="right" aria-label="Move selected element right">→</button>
+</div>
+</div>
 @if(!$restaurant->isMenuOnly() && !in_array($designType, ['information','review'], true))<p class="qr-preview-location"><strong>Preview label:</strong> <span id="qr-preview-label">{{ $previewCards[$designType]['label'] }}</span></p>@endif
 @else
 <p>Add your first table or room to preview its QR card. You can save your design now.</p>
