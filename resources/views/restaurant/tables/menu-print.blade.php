@@ -28,11 +28,11 @@
 <html lang="en"><head><meta charset="utf-8"><title>{{ $restaurant->name }} QR cards</title>
 @include('restaurant.tables.card-style')
 <style>
-@page { size: {{ $layout['paperWidth'] ?? 297 }}mm {{ $layout['paperHeight'] ?? 420 }}mm; margin: 0; }
+@page { size: {{ $layout['paperWidth'] ?? 210 }}mm {{ $layout['paperHeight'] ?? 297 }}mm; margin: 0; }
 @page qrA4 { size: A4 portrait; margin: 0; }
 body{margin:0;font-family:Arial,sans-serif;background:#e9e9e7}
 .print-actions{margin:20px}.print-actions button{padding:12px 20px;cursor:pointer}
-.print-sheet{position:relative;box-sizing:border-box;width:{{ $layout['paperWidth'] ?? 297 }}mm;height:{{ $layout['paperHeight'] ?? 420 }}mm;margin:0 auto 20px;background:white;overflow:hidden;box-shadow:0 2px 12px #0002;break-after:page;page-break-after:always}
+.print-sheet{position:relative;box-sizing:border-box;width:{{ $layout['paperWidth'] ?? 210 }}mm;height:{{ $layout['paperHeight'] ?? 297 }}mm;margin:0 auto 20px;background:white;overflow:hidden;box-shadow:0 2px 12px #0002;break-after:page;page-break-after:always}
 .print-sheet.is-a4{page:qrA4;width:210mm;height:297mm}
 .print-sheet.is-a4 .signature-card{width:98.989899mm}
 .print-sheet.is-a4 .signature-logo{left:calc(var(--logo-x) + 12.49495mm)}

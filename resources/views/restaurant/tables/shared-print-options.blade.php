@@ -32,7 +32,7 @@
 <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="print_options[{{ $purpose }}][a4]" value="1" data-print-a4> Enlarge onto its own A4 portrait sheet</label>
 </fieldset>
 @endforeach
-<p>Selected A4 cards each get a portrait sheet. Other cards are packed onto A3 sheets.</p>
+<p>Selected A4 cards each get a portrait sheet. Other cards are packed onto A4 sheets.</p>
 <div class="shared-print-actions"><button type="button" id="close-shared-print">Cancel</button><button type="submit">Print / Save PDF</button></div>
 </form></dialog>
 <script>

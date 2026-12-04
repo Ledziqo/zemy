@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
-/** Millimetre-based A3 layouts. Card orientation and physical size stay unchanged. */
+/** Millimetre-based A4 layouts. Card orientation and physical size stay unchanged. */
 final class QrPrintLayout
 {
+    private const PAPER_SIZES = ['portrait' => [210, 297], 'landscape' => [297, 210]];
+
     public const MARGIN = 10;
     public const GAP = 3;
 
@@ -19,7 +21,7 @@ final class QrPrintLayout
     {
         [$width,$height] = self::dimensions($sticker);
         $best = null;
-        foreach (['portrait'=>[297,420], 'landscape'=>[420,297]] as $orientation=>[$paperWidth,$paperHeight]) {
+        foreach (self::PAPER_SIZES as $orientation=>[$paperWidth,$paperHeight]) {
             $columns = (int) floor(($paperWidth-2*self::MARGIN+self::GAP)/($width+self::GAP));
             $rows = (int) floor(($paperHeight-2*self::MARGIN+self::GAP)/($height+self::GAP));
             $candidate = compact('orientation','paperWidth','paperHeight','width','height','columns','rows') + ['capacity'=>$columns*$rows];
@@ -37,7 +39,7 @@ final class QrPrintLayout
             $rectangles[]=compact('index','width','height');
         }
         $best=null;
-        foreach (['portrait'=>[297,420], 'landscape'=>[420,297]] as $orientation=>[$paperWidth,$paperHeight]) {
+        foreach (self::PAPER_SIZES as $orientation=>[$paperWidth,$paperHeight]) {
             foreach (['area','long','height','width','small'] as $order) {
                 $sorted=$rectangles;
                 usort($sorted, function ($a,$b) use ($order) {

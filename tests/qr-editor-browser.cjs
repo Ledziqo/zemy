@@ -81,10 +81,10 @@ const fs=require('fs'),{execFileSync}=require('child_process'),assert=require('a
  assert.equal(await page.locator('input[name="accent_color"]').inputValue(),'#556677','table landscape remains intact after room edits');
  assert.equal(await page.locator('input[name="orientation"][value="landscape"]').isChecked(),true,'switching between card types preserves landscape orientation');
  const packStyles=fs.readFileSync('resources/views/restaurant/tables/setup_pack.blade.php','utf8').match(/<style>[\s\S]*?<\/style>/)[0];
- await page.setContent(packStyles+'<section class="qr-page is-landscape" data-paper-orientation="landscape" style="--sheet-width:420mm;--sheet-height:297mm;--columns:2;--rows:3;--card-width:140mm;--card-height:75mm">'+Array.from({length:6},()=>'<article class="signature-card is-landscape"></article>').join('')+'</section>');
+ await page.setContent(packStyles+'<section class="qr-page is-landscape" data-paper-orientation="landscape" style="--sheet-width:297mm;--sheet-height:210mm;--columns:2;--rows:2;--card-width:116.6667mm;--card-height:75mm">'+Array.from({length:4},()=>'<article class="signature-card is-landscape"></article>').join('')+'</section>');
  const landscapeGrid=await page.locator('.qr-page').evaluate(el=>{const css=getComputedStyle(el);return {columns:css.gridTemplateColumns.split(' ').length,rows:css.gridTemplateRows.split(' ').length,width:parseFloat(css.width),height:parseFloat(css.height),cardCount:el.children.length}});
- assert.equal(landscapeGrid.columns,2,'large landscape pack uses two columns');assert.equal(landscapeGrid.rows,3,'large landscape pack uses three rows');assert.equal(landscapeGrid.cardCount,6,'large landscape pack fits six cards');
- assert(Math.abs(landscapeGrid.width-420*96/25.4)<1&&Math.abs(landscapeGrid.height-297*96/25.4)<1,'landscape pack arranges eight 140 × 75 mm cards on a 350 × 330 mm landscape sheet');
+ assert.equal(landscapeGrid.columns,2,'medium landscape pack uses two columns');assert.equal(landscapeGrid.rows,2,'medium landscape pack uses two rows');assert.equal(landscapeGrid.cardCount,4,'medium landscape pack fits four cards');
+ assert(Math.abs(landscapeGrid.width-297*96/25.4)<1&&Math.abs(landscapeGrid.height-210*96/25.4)<1,'landscape pack arranges four medium cards on an A4 landscape sheet');
  html=execFileSync('php',['tests/qr-editor-fixture.php'],{encoding:'utf8'});
  await page.setContent(html.replace(/<script src="[^"]*qr-editor.js[^"]*"><\/script>/,'<script>'+js+'</script>').replace(/<details class="qr-studio"[^>]*>/,'<details class="qr-studio" open>'));
  const keys=await page.locator('#qr-layer option').evaluateAll(es=>es.map(e=>e.value).filter(key=>key!=='cross'));
