@@ -207,14 +207,13 @@
                 @else
                     Your next payment is due {{ $billingSubscription?->paymentDueAt()?->format('M j, Y') }}. Payments are due on the 1st; access remains available through the 7th and is locked on the 8th if unpaid.
                 @endif</p>
-                @if($staffRole === 'owner_manager')
-                <details class="mt-3"><summary class="cursor-pointer font-semibold">{{ __('Payment details') }}</summary>
-                <div class="mt-3 grid gap-2 rounded-md border border-zem-gold/30 bg-zem-card/60 p-3 text-zem-muted sm:grid-cols-2">
+                <section class="mt-4" aria-label="Payment details">
+                <h3 class="font-semibold">{{ __('Payment details') }}</h3>
+                <div class="mt-3 grid gap-2 rounded-md border border-zem-gold/30 bg-zem-card/60 p-3 text-zem-muted">
 @include('restaurant.subscription-payment-methods')
                 </div>
                 <p class="mt-3 text-zem-muted">After paying, send your payment screenshot with your restaurant or hotel name to Telegram: <strong class="text-zem-cream">{{ \App\Support\SubscriptionPaymentSettings::telegram() }}</strong></p>
-                </details>
-                @endif
+                </section>
             </div>
         @endif
         @yield('content')
