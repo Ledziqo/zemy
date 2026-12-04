@@ -14,6 +14,7 @@ use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TableController extends Controller
 {
@@ -216,9 +217,15 @@ class TableController extends Controller
     public function saveDesign(Request $request)
     {
         $rules = [];
-        foreach (['background_color', 'border_color', 'text_color', 'accent_color', 'qr_color', 'qr_background_color'] as $key) {
+        foreach (['background_color', 'border_color', 'text_color', 'accent_color', 'qr_color'] as $key) {
             $rules[$key] = ['required', 'regex:/^#[0-9a-fA-F]{6}$/'];
         }
+        if ($request->boolean('apply_colors_to_all')) {
+            $colors = $request->validate($rules);
+            $colors['qr_background_color'] = $colors['background_color'];
+            return $this->saveColorsToAll($request, $colors);
+        }
+        $rules['qr_background_color'] = $rules['background_color'];
         $rules['orientation'] = ['required', 'in:portrait,landscape'];
         $rules['card_size'] = ['required', 'in:small,medium,large'];
         foreach (['logo_size' => [1, 200], 'logo_width' => [1, 200], 'logo_x' => [-200, 300], 'logo_y' => [-200, 400], 'heading_x' => [-300, 300], 'heading_y' => [-300, 400], 'kicker_x' => [-300, 300], 'kicker_y' => [-300, 400], 'title_x' => [-300, 300], 'title_y' => [-300, 400], 'location_x' => [-300, 300], 'location_y' => [-300, 400], 'scan_x' => [-300, 300], 'scan_y' => [-300, 400], 'frame_x' => [-300, 300], 'frame_y' => [-300, 400], 'hint_x' => [-300, 300], 'hint_y' => [-300, 400], 'footer_x' => [-300, 300], 'footer_y' => [-300, 400], 'text_size' => [14, 22], 'qr_size' => [38, 50], 'detail_size' => [6, 9], 'footer_size' => [50, 200], 'art_opacity' => [10, 100]] as $key => [$min, $max]) {
@@ -247,7 +254,6 @@ class TableController extends Controller
         $data['qr_background_color'] = $data['background_color'];
         // These controls are request-only; never store the UploadedFile or the
         // checkbox itself inside the JSON settings column.
-        $applyColorsToAll = $request->boolean('apply_colors_to_all');
         $syncToAll = $request->boolean('sync_to_all');
         unset($data['qr_logo'], $data['remove_qr_logo'], $data['apply_colors_to_all'], $data['sync_to_all']);
         $restaurant = $this->restaurant($request);
@@ -284,27 +290,6 @@ class TableController extends Controller
             }
         }
         $orientationDesigns[$orientation] = array_merge($current, $orientationDesigns[$orientation] ?? [], $data);
-        if ($applyColorsToAll) {
-            $colorKeys = ['background_color', 'text_color', 'accent_color', 'border_color', 'qr_color', 'qr_background_color'];
-            $colors = array_intersect_key($data, array_flip($colorKeys));
-            foreach (['table', 'room', 'information', 'review'] as $allType) {
-                if ($allType === 'information' && !$restaurant->informationBoardEnabled()) continue;
-                if ($allType === 'review' && !$restaurant->reviewsEnabled()) continue;
-                $allDesign = $qrSticker['designs'][$allType] ?? [];
-                $allOrientations = $allDesign['orientations'] ?? [];
-                foreach (['portrait', 'landscape'] as $allOrientation) {
-                    $allOrientations[$allOrientation] = array_merge(
-                        $this->qrCardDesigns($restaurant)[$allType]['orientations'][$allOrientation],
-                        $allOrientations[$allOrientation] ?? [],
-                        $colors,
-                    );
-                }
-                $qrSticker['designs'][$allType] = [
-                    'preferred_orientation' => $allDesign['preferred_orientation'] ?? $allOrientation,
-                    'orientations' => $allOrientations,
-                ];
-            }
-        }
         $qrSticker['designs'][$type] = [
             'preferred_orientation' => $orientation,
             'orientations' => $orientationDesigns,
@@ -348,6 +333,50 @@ class TableController extends Controller
         $restaurant->update(['settings' => $settings]);
         QrSetupPackStore::invalidate((int) $restaurant->id);
         return redirect()->route('restaurant.tables.index', array_merge($this->sharedMenuContext ? ['menu_id'=>$this->selectedMenu?->id] : [], in_array($type, ['information','review'], true) ? ['card' => $type] : []), 303)->with('success', $syncToAll ? 'Design synced to all cards and both orientations.' : 'QR design saved. Open the setup pack to print your updated cards.');
+    }
+
+    private function saveColorsToAll(Request $request, array $colors)
+    {
+        $restaurant = $this->restaurant($request);
+        DB::transaction(function () use ($restaurant, $colors) {
+            $account = Restaurant::whereKey($restaurant->id)->lockForUpdate()->firstOrFail();
+            $settings = $account->settings ?? [];
+            $sticker = $settings['qr_sticker'] ?? [];
+            $preferred = $sticker['orientation'] ?? 'portrait';
+            foreach (['table', 'room', 'information', 'review'] as $type) {
+                $sticker['designs'][$type] = $this->withColors($sticker['designs'][$type] ?? [], $colors, $preferred);
+            }
+            $settings['qr_sticker'] = $sticker;
+            $account->update(['settings' => $settings]);
+
+            foreach ($account->menus()->lockForUpdate()->get() as $menu) {
+                if (empty($menu->qr_design)) continue;
+                $menu->update(['qr_design' => $this->withColors(
+                    $menu->qr_design,
+                    $colors,
+                    $sticker['designs']['table']['preferred_orientation'],
+                )]);
+            }
+        });
+
+        QrSetupPackStore::invalidate((int) $restaurant->id);
+        $card = $request->input('design_type');
+        $query = $this->sharedMenuContext ? ['menu_id' => $this->selectedMenu?->id] : [];
+        if (in_array($card, ['room', 'information', 'review'], true)) $query['card'] = $card;
+        return redirect()->route('restaurant.tables.index', $query, 303)
+            ->with('success', 'Colors saved to every QR card and both orientations.');
+    }
+
+    private function withColors(array $design, array $colors, string $fallbackOrientation): array
+    {
+        $preferred = $design['preferred_orientation'] ?? $design['orientation'] ?? $fallbackOrientation;
+        $legacyOrientation = $design['orientation'] ?? $fallbackOrientation;
+        $layouts = $design['orientations'] ?? [$legacyOrientation => $design];
+        foreach (['portrait', 'landscape'] as $orientation) {
+            $layouts[$orientation] = array_replace($layouts[$orientation] ?? [], $colors);
+        }
+
+        return ['preferred_orientation' => $preferred, 'orientations' => $layouts];
     }
 
     public function setupPack(Request $request)
