@@ -21,7 +21,7 @@ class TableController extends Controller
     private ?\App\Models\Menu $selectedMenu = null;
     private bool $sharedMenuContext = false;
 
-    private function restaurant(Request $request) {
+    private function restaurant(Request $request, bool $includeMenuPreviews = false) {
         $restaurant = $request->user()->restaurant;
         $this->selectedMenu = \App\Models\Menu::selected($request, $restaurant);
         $this->sharedMenuContext = $restaurant->isMenuOnly() || $request->filled('menu_id') || $request->query('print') === 'shared-cards';
@@ -31,6 +31,11 @@ class TableController extends Controller
         foreach ($restaurant->menus()->get() as $menu) {
             $this->selectedMenu=$menu;
             $menuDesigns['menu_'.$menu->id]=['name'=>$menu->name]+$this->qrCardDesigns($restaurant)['table'];
+            if ($includeMenuPreviews) {
+                $design = $menuDesigns['menu_'.$menu->id];
+                $layout = $design['orientations'][$design['preferred_orientation']];
+                $menuDesigns['menu_'.$menu->id]['qr'] = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $layout));
+            }
         }
         $this->selectedMenu=$original;
         $this->sharedMenuContext=$originalContext;
@@ -40,7 +45,7 @@ class TableController extends Controller
 
     public function index(Request $request)
     {
-        $restaurant = $this->restaurant($request);
+        $restaurant = $this->restaurant($request, ! $request->filled('print') && ! $request->filled('preview_card'));
         if ($request->query('print') === 'shared-cards') {
             $options = $request->validate([
                 'print_cards'=>['required','array','min:1','max:100'],

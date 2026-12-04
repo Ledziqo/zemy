@@ -48,7 +48,9 @@
 @php($designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design')
 <form method="post" action="{{ $designSaveUrl }}" id="qr-design-form" class="qr-studio-body" enctype="multipart/form-data">
 @csrf @method('PATCH')
-@if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))<input type="hidden" name="menu_id" value="{{ $selectedMenu->id }}">@endif
+@if(isset($selectedMenu))
+<input type="hidden" name="menu_id" value="{{ $restaurant->isMenuOnly() || request()->filled('menu_id') ? $selectedMenu->id : '' }}">
+@endif
 <input type="hidden" name="design_type" id="qr-design-type-value" value="{{ $designType }}">
 <input type="hidden" name="qr_background_color" value="{{ old('qr_background_color',$sticker['qr_background_color']) }}">
 <div class="qr-studio-toolbar"><label for="qr-preview-type">Card</label><select id="qr-preview-type" aria-label="Choose card type to edit">
@@ -153,7 +155,7 @@
 <div style="display:flex;gap:10px;margin-top:16px"><button type="button" class="qr-save" id="qr-sync-from-apply">Copy design</button><button type="button" class="qr-reset" id="qr-sync-from-cancel">Cancel</button></div>
 </dialog>
 <style>#qr-preview-type,#qr-preview-type option{background:#fff!important;color:#171717!important;color-scheme:light}.qr-headline-editor{display:grid;gap:6px;width:100%;max-width:480px;font:600 14px Arial,sans-serif;color:#171717}.qr-headline-editor input{background:#fff!important;color:#171717!important;border:1px solid #90959c;border-radius:8px;padding:11px 12px;width:100%;font:400 16px Arial,sans-serif}</style>
-@php($fallbackQr = collect($previewCards)->pluck('qr')->filter()->first())
+@php($fallbackQr = collect($previewCards)->pluck('qr')->filter()->first() ?? collect($qrMenuDesigns ?? [])->pluck('qr')->filter()->first())
 @if($fallbackQr)
 <div class="qr-preview-workspace" @if(empty($previewCards[$designType]['qr'])) hidden @endif>
 @include('restaurant.tables.card',['sticker'=>$sticker,'qrImage'=>$previewCards[$designType]['qr'] ?? $fallbackQr,'scanText'=>$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'],'locationLabel'=>$previewCards[$designType]['label']])
@@ -178,7 +180,7 @@
  });
  const form=document.getElementById('qr-design-form'),card=form.querySelector('.signature-card'),preview=form.querySelector('.qr-preview'),type=document.getElementById('qr-preview-type'),typeValue=document.getElementById('qr-design-type-value'),status=document.getElementById('qr-design-status'),logoInput=form.elements.namedItem('qr_logo'),logoWrap=card?.querySelector('.signature-logo-wrap'),logoSizeInput=form.elements.namedItem('logo_size'),logoWidthInput=form.elements.namedItem('logo_width');
  const menuOnly=@json($restaurant->isMenuOnly() || request()->filled('menu_id'));
- const designName=()=>type.value==='review'?'review':type.value==='information'?'information':(menuOnly?'menu':type.value);
+ const designName=()=>type.value.startsWith('menu_')?'menu':type.value==='review'?'review':type.value==='information'?'information':(menuOnly?'menu':type.value);
  const designs=@json($qrCardDesigns),previewCards=@json($previewCards),fileDrafts={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},fileDraftIds={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},qrFileRegistry=new Map(),dirty=new Set();
  let activeOrientation=field('orientation').value;
  let logo=card?.querySelector('.signature-logo');
@@ -216,7 +218,7 @@
  function renderLocation(label){
  const el=card.querySelector('.signature-location'),parts=label.trim().split(/\s+(?=\S+$)/u);
  if(!el)return;
- el.style.display=['information','review'].includes(type.value)?'none':'';
+ el.style.display=!label||['information','review'].includes(type.value)?'none':'';
  el.replaceChildren();const name=document.createElement('span');name.textContent=parts[0];el.append(name);
  if(parts[1]){const number=document.createElement('strong');number.textContent=parts[1];el.append(number);}
  }
@@ -242,20 +244,29 @@
   preview?.classList.toggle('is-landscape',orientation==='landscape');
   const artwork=card?.querySelector('.signature-art');
   if(artwork){artwork.setAttribute('viewBox',orientation==='landscape'?'0 0 560 297':'0 0 297 560');card.querySelector('.signature-artwork-landscape')?.style.setProperty('display',orientation==='landscape'?'':'none');card.querySelector('.signature-artwork-portrait')?.style.setProperty('display',orientation==='portrait'?'':'none');}
-  form.querySelectorAll('[data-studio-action]').forEach(link => { link.hidden = link.dataset.studioAction !== type.value; });
+  form.querySelectorAll('[data-studio-action]').forEach(link => { { const alternate = type.value.startsWith('menu_') && link.dataset.studioAction === 'table'; link.hidden = !alternate && link.dataset.studioAction !== type.value; if(alternate) link.href=activeDesign().menu_url; else if(link.dataset.studioAction==='table'&&activeDesign().menu_url) link.href=activeDesign().menu_url; } });
   const hasQr = Boolean(previewCards[type.value]?.qr);
   const workspace = form.querySelector('.qr-preview-workspace');
   if(workspace) workspace.hidden = !hasQr;
   form.querySelector('#qr-preview-empty').hidden = hasQr;
-  if(card && hasQr){card.dataset.purpose=type.value==='table'&&/room service/i.test(activeDesign().menu_name||'')?'room':type.value;card.classList.toggle('is-review',type.value==='review');card.querySelector('.signature-hint').textContent=field('hint_text').value;card.querySelector('.signature-kicker-text').textContent=field('kicker_text').value;card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
+  if(card && hasQr){card.dataset.purpose=/room service/i.test(activeDesign().menu_name||'')?'room':typeValue.value;card.classList.toggle('is-review',type.value==='review');card.querySelector('.signature-hint').textContent=field('hint_text').value;card.querySelector('.signature-kicker-text').textContent=field('kicker_text').value;card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
   if(markDirty){designs[type.value].orientations[activeOrientation]=capture();dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
  const menuDesigns=@json($qrMenuDesigns ?? []);
+ const originalMenuId=field('menu_id')?.value||'';
+ let activeCard=type.value;
+ for (const [key, menu] of Object.entries(menuDesigns)) {
+  if (!menu.qr || !Array.from(type.options).some(option=>option.value===key)) continue;
+  designs[key]=menu;
+  previewCards[key]={qr:menu.qr,label:''};
+  fileDrafts[key]={portrait:null,landscape:null};
+  fileDraftIds[key]={portrait:null,landscape:null};
+ }
  const syncDialog=document.getElementById('qr-sync-from-dialog'),syncSource=document.getElementById('qr-sync-source'),syncOrientation=document.getElementById('qr-sync-source-orientation');
  document.getElementById('qr-sync-from').addEventListener('click',()=>{
   syncSource.replaceChildren();
-  [...type.options].filter(option=>option.value!==type.value&&previewCards[option.value]).forEach(option=>{const item=document.createElement('option');item.value=option.value;item.textContent=option.textContent.replace(' design & preview','');syncSource.append(item)});
-  Object.entries(menuDesigns).forEach(([key,design])=>{if(key===@json('menu_'.($selectedMenu->id ?? ''))&&type.value==='table')return;const item=document.createElement('option');item.value=key;item.textContent=design.name;syncSource.append(item)});
+  [...type.options].filter(option=>option.value!==type.value&&!option.value.startsWith('menu_')&&previewCards[option.value]).forEach(option=>{const item=document.createElement('option');item.value=option.value;item.textContent=option.textContent.replace(' design & preview','');syncSource.append(item)});
+  Object.entries(menuDesigns).forEach(([key,design])=>{if(key===type.value || (key===@json('menu_'.($selectedMenu->id ?? ''))&&type.value==='table'))return;const item=document.createElement('option');item.value=key;item.textContent=design.name;syncSource.append(item)});
   syncOrientation.value=activeOrientation;document.getElementById('qr-sync-from-apply').disabled=!syncSource.options.length;syncDialog.showModal();
  });
  document.getElementById('qr-sync-from-cancel').addEventListener('click',()=>syncDialog.close());
@@ -267,13 +278,25 @@
   applyDesign(next);update();form.refreshQrEditor?.();syncDialog.close();
   status.textContent='Design copied. Your texts and QR destination are kept. Save to apply it to printouts.';
  });
- type.addEventListener('change',()=>{const previous=typeValue.value;
-  if(type.selectedOptions[0]?.dataset.menuUrl && type.value !== 'table'){
-   const destination=type.selectedOptions[0].dataset.menuUrl;
-   if(dirty.size&&!confirm('You have unsaved design changes. Switch menus without saving?')){type.value=previous;return;}
+ type.addEventListener('change',()=>{
+  const next=type.value;
+  if(!designs[next]){
+   const destination=type.selectedOptions[0]?.dataset.menuUrl;
+   if(!destination || (dirty.size&&!confirm('You have unsaved design changes. Leave this editor?'))){type.value=activeCard;return;}
    window.location.assign(destination);return;
   }
-designs[previous].orientations[activeOrientation]=capture(previous);if(logoInput?.files?.[0])fileDrafts[previous][activeOrientation]=logoInput.files[0];typeValue.value=type.value;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing ${activeOrientation} ${designName()} cards.`});
+  designs[activeCard].orientations[activeOrientation]=capture(activeCard);
+  if(logoInput?.files?.[0])fileDrafts[activeCard][activeOrientation]=logoInput.files[0];
+  activeCard=next;
+  const menuCard=next.startsWith('menu_');
+  typeValue.value=menuCard?'table':next;
+  if(field('menu_id')) field('menu_id').value=menuCard?next.slice(5):originalMenuId;
+  activeOrientation=designs[next].preferred_orientation;
+  applyDesign(designs[next].orientations[activeOrientation]);
+  clearUndo();
+  document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;
+  status.textContent=`Editing ${activeOrientation} ${designName()} cards.`;
+ });
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());
