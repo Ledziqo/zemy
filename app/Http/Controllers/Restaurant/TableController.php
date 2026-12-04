@@ -241,7 +241,7 @@ class TableController extends Controller
             $data['kicker_text'] = (string) ($data['kicker_text'] ?? '');
             $data['kicker_text_customized'] = true;
         }
-        $data['qr_background_color'] = '#FFFFFF';
+        $data['qr_background_color'] = $data['background_color'];
         // These controls are request-only; never store the UploadedFile or the
         // checkbox itself inside the JSON settings column.
         $applyColorsToAll = $request->boolean('apply_colors_to_all');
@@ -601,7 +601,7 @@ class TableController extends Controller
             'text_color' => '#39251B',
             'accent_color' => '#41291D',
             'qr_color' => '#111111',
-            'qr_background_color' => '#FFFFFF',
+            'qr_background_color' => '#F8F2E6',
             'design' => 'classic',
             'orientation' => 'portrait',
             'card_size' => 'large',
@@ -640,6 +640,38 @@ class TableController extends Controller
     {
         $this->selectedMenu=$menu; $this->sharedMenuContext=true;
         return $this->qrCardDesigns($restaurant)['table'];
+    }
+
+    public function publishDefaultDesign(Request $request, Restaurant $restaurant)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate(['menu_id' => ['nullable', 'integer']]);
+        if (! empty($data['menu_id'])) {
+            $this->selectedMenu = $restaurant->menus()->findOrFail($data['menu_id']);
+            $this->sharedMenuContext = true;
+        }
+
+        $keys = array_fill_keys([
+            'background_color', 'border_color', 'text_color', 'accent_color', 'qr_color',
+            'logo_size', 'logo_width', 'logo_x', 'logo_y', 'heading_x', 'heading_y',
+            'kicker_x', 'kicker_y', 'title_x', 'title_y', 'location_x', 'location_y',
+            'scan_x', 'scan_y', 'frame_x', 'frame_y', 'hint_x', 'hint_y', 'footer_x', 'footer_y',
+            'text_size', 'qr_size', 'detail_size', 'footer_size', 'art_opacity', 'card_size', 'elements',
+            'kicker_text', 'kicker_text_customized',
+        ], true);
+        $designs = $this->qrCardDesigns($restaurant);
+        foreach ($designs as &$design) {
+            $design['orientations'] = array_map(
+                fn (array $layout) => array_intersect_key($layout, $keys),
+                $design['orientations'],
+            );
+        }
+        unset($design);
+
+        $path = storage_path('app/default-qr-design.json');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($path));
+        \Illuminate\Support\Facades\File::replace($path, json_encode(['designs' => $designs], JSON_THROW_ON_ERROR));
+        return back()->with('success', 'QR design published as the default for new accounts.');
     }
 
     private function qrCardDesigns($restaurant): array
@@ -681,7 +713,7 @@ class TableController extends Controller
                 if (! in_array($design['card_size'] ?? null, ['small', 'medium', 'large'], true)) {
                     $design['card_size'] = 'large';
                 }
-                $design['qr_background_color'] = '#FFFFFF';
+                $design['qr_background_color'] = $design['background_color'];
                 $design['table_scan_text'] = $design['table_scan_text'] ?? $defaults['table_scan_text'];
                 if (empty($design['headline_customized']) && $restaurant->isMenuOnly() && in_array(strtoupper(trim($design['table_scan_text'])), ['SCAN TO ORDER', 'SCAN TO VIEW MENU'], true)) {
                     $design['table_scan_text'] = 'SCAN FOR MENU';

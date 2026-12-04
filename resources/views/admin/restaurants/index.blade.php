@@ -67,6 +67,22 @@
                 <a href="{{ route('menu.show', [$restaurant->slug, 1]) }}" target="_blank" class="rounded-md border border-zem-border px-4 py-2 text-sm font-bold">View menu</a>
             </div>
             <details class="mt-3 rounded-md border border-zem-border bg-zem-bg p-3">
+                <summary class="cursor-pointer text-sm font-bold text-zem-cream">QR design</summary>
+                <form method="post" action="{{ route('admin.restaurants.qr-design.default', $restaurant) }}" class="mt-3 space-y-3">
+                    @csrf
+                    <p class="text-sm text-zem-muted">Use this account's saved portrait and landscape layouts for future accounts.</p>
+                    <label class="block text-sm">Menu card source
+                        <select name="menu_id" class="rounded-md border border-zem-border bg-zem-card px-3 py-2">
+                            <option value="">Account design</option>
+                            @foreach($restaurant->menus as $menu)
+                                <option value="{{ $menu->id }}">{{ $menu->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <button class="rounded-md bg-zem-gold px-4 py-2 text-sm font-bold text-white">Make default for new accounts</button>
+                </form>
+            </details>
+            <details class="mt-3 rounded-md border border-zem-border bg-zem-bg p-3">
                 <summary class="cursor-pointer text-sm font-bold text-zem-cream">Edit account</summary>
                 <form method="post" action="{{ route('admin.restaurants.update', $restaurant) }}" class="mt-3 grid gap-3 md:grid-cols-6">
                     @csrf @method('PATCH')

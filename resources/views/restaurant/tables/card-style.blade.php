@@ -107,8 +107,8 @@
 .signature-card[data-purpose="table"] [data-icon="table"],.signature-card[data-purpose="room"] [data-icon="room"],.signature-card[data-purpose="review"] [data-icon="review"],.signature-card[data-purpose="information"] [data-icon="information"]{display:inline}
 .signature-heading .signature-hint,.signature-card.is-review .signature-heading .signature-hint{font-family:'Segoe UI',sans-serif;font-style:normal;color:var(--card-text);margin:1.3mm 0 0;letter-spacing:.07em}
 .signature-scan{top:88mm}
-.signature-frame,.signature-card.is-landscape .signature-frame{background:white;box-shadow:0 0 0 .25mm var(--card-border);border-radius:2.5mm;padding:1mm}
-.signature-footer{padding:.6mm 1.3mm;border:0;box-shadow:none;background:#fff8ed}
+.signature-frame,.signature-card.is-landscape .signature-frame{background:var(--card-bg);box-shadow:0 0 0 .25mm var(--card-border);border-radius:2.5mm;padding:1mm}
+.signature-footer{padding:.6mm 1.3mm;border:0;box-shadow:none;background:var(--card-bg)}
 .signature-footer img{filter:none}
 .signature-card.is-landscape .signature-logo{left:calc(var(--logo-x) + 7mm);top:calc(var(--logo-y) + 1mm)}
 .signature-card.is-landscape .signature-heading{left:3mm;top:30mm;width:82mm;transform:translate(var(--heading-x),var(--heading-y))}
