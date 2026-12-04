@@ -34,11 +34,8 @@
     </div>
     <div class="signature-heading">
         <p class="signature-kicker"><span class="signature-kicker-cross" data-layer="cross" style="{{ $elementStyle('cross') }}" aria-hidden="true">＋</span><span class="signature-kicker-line" data-layer="line_left" style="{{ $elementStyle('line_left') }}" aria-hidden="true"></span><span class="signature-kicker-text" data-layer="kicker_text" style="{{ $elementStyle('kicker_text') }}">{{ array_key_exists('kicker_text', $sticker) ? $sticker['kicker_text'] : ($sticker['menu_name'] ?? 'AT YOUR SERVICE') }}</span><span class="signature-kicker-line" data-layer="line_right" style="{{ $elementStyle('line_right') }}" aria-hidden="true"></span></p>
-        <svg class="signature-purpose-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path data-icon="table" d="M6 3v8q0 5 4 5t4-5V3M10 3v26M24 29V3q-6 4-6 13h6"/>
-            <path data-icon="room" d="M4 24h24M6 21a10 10 0 0 1 20 0ZM16 8v3m0-6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3"/>
-            <path data-icon="information" d="M16 15v8m0-14v1"/><circle data-icon="information" cx="16" cy="16" r="12"/>
-            <path data-layer="stars" style="{{ $elementStyle('stars') }}" data-icon="review" d="m16 3 4 8 9 1-6.5 6.5L24 28l-8-4.5L8 28l1.5-9.5L3 12l9-1Z"/>
+        <svg class="signature-purpose-icon" viewBox="0 0 32 32" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+            @include('restaurant.tables.reference-icons')
         </svg>
         <p class="signature-title" data-layer="title" style="{{ $elementStyle('title') }}">{{ $scanText }}</p>
         <p class="signature-hint" data-layer="hint" style="{{ $elementStyle('hint') }}">{{ $sticker['hint_text'] ?? '' }}</p>

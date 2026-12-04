@@ -112,6 +112,17 @@
 .signature-card.is-landscape .signature-logo{left:calc(var(--logo-x) + 7mm);top:calc(var(--logo-y) + 1mm)}
 .signature-card.is-landscape .signature-heading{left:3mm;top:30mm;width:82mm;transform:translate(var(--heading-x),var(--heading-y))}
 .signature-card.is-landscape .signature-purpose-icon{margin:3mm auto 1.6mm}
+.signature-card:not(.is-landscape) .signature-heading{top:35mm}
+.signature-card:not(.is-landscape) .signature-footer{bottom:2mm}
+.signature-title,.signature-card.is-landscape .signature-title{font-size:calc(var(--text-size) * 1.3)}
+.signature-card:not(.is-landscape)[data-purpose="room"] .signature-title,.signature-card:not(.is-landscape)[data-purpose="review"] .signature-title{max-width:58mm}
+.signature-card.is-landscape .signature-hint,.signature-heading .signature-hint{font-size:calc(var(--detail-size) + 2.5pt)}
+.signature-card.is-landscape .signature-footer img,.signature-footer img{height:5.8mm}
+.signature-heading .signature-kicker-text{font-weight:700}
+
+.signature-heading .signature-kicker{width:min(100%, 57mm);grid-template-columns:minmax(0,11mm) minmax(0,auto) minmax(0,11mm);justify-content:center}
+.signature-heading .signature-kicker-text{white-space:normal;overflow-wrap:anywhere}
+.signature-heading .signature-kicker:has(.signature-kicker-text:empty){visibility:hidden}
 .signature-card.is-landscape .signature-scan{right:5mm;top:19mm;width:45mm}
 .signature-card.is-landscape .signature-footer{left:calc(100% - 27.5mm);right:auto;bottom:6mm;transform:translateX(-50%) translate(var(--footer-x),var(--footer-y)) scale(var(--footer-scale))}
 .signature-card:not(.is-landscape) .signature-location,.signature-card.is-landscape .signature-location{left:3mm;top:2mm;width:auto;height:auto;max-width:25%;display:block;color:var(--card-border);text-align:left;line-height:1}

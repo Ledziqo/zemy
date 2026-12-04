@@ -700,19 +700,28 @@ class TableController extends Controller
                         $design['scan_text']=$design['table_scan_text']='SCAN FOR MENU';
                     }
                 }
-                if (empty($design['headline_customized'])) {
+                $legacyHeading = in_array(strtoupper(trim($design['scan_text'])), [
+                    'SCAN FOR MENU', 'SCAN TO VIEW MENU', 'SCAN TO ORDER', 'SCAN FOR ROOM SERVICE',
+                    'SCAN FOR ROOM SERVICE MENU', 'SCAN FOR INFORMATION', 'SCAN TO REVIEW',
+                ], true);
+                if (empty($design['headline_customized']) || $legacyHeading) {
                     $design['scan_text'] = $design[$type.'_scan_text'] = match ($type) {
                         'review' => 'Share Your Experience',
                         'information' => 'Hotel Information',
                         'room' => 'Room Service Menu',
-                        default => $design['menu_name'] ?? 'Restaurant Menu',
+                        default => match (strtolower(trim($design['menu_name'] ?? ''))) {
+                            '', 'main menu' => 'Restaurant Menu',
+                            'room service', 'room service menu' => 'Room Service Menu',
+                            default => $design['menu_name'],
+                        },
                     };
                 }
-                if (! isset($orientationDesigns[$orientation]['hint_text']) && ! isset($root['hint_text'])) {
+                if ((! isset($orientationDesigns[$orientation]['hint_text']) && ! isset($root['hint_text']))
+                    || in_array(strtolower(trim($design['hint_text'])), ['scan. tap. enjoy.', 'how was your experience?', 'scan to view and order'], true)) {
                     $design['hint_text'] = match ($type) {
                         'review' => 'Scan to leave a review',
                         'information' => 'Scan for hotel details',
-                        default => $restaurant->isMenuOnly() ? 'Scan to view the menu' : 'Scan to view and order',
+                        default => 'Scan to view the menu',
                     };
                 }
                 $design['kicker_text'] = !empty($design['kicker_text_customized']) ? (string) ($design['kicker_text'] ?? '') : 'AT YOUR SERVICE';
