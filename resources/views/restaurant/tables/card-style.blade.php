@@ -102,6 +102,7 @@
 .signature-heading{left:50%;top:29mm;width:88%;transform:translateX(-50%) translate(var(--heading-x),var(--heading-y))}
 .signature-title,.signature-card.is-landscape .signature-title{font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:var(--text-size)}
 .signature-purpose-icon{display:block;width:10mm;height:10mm;margin:4mm auto 1.8mm;color:var(--card-border);overflow:visible}
+.signature-card[data-purpose="review"] .signature-purpose-icon svg{transform:scale(1.7);transform-origin:center}
 .signature-purpose-icon svg{display:block;width:100%;height:100%;overflow:visible}
 .signature-purpose-icon [data-icon]{display:none}
 .signature-card[data-purpose="table"] [data-icon="table"],.signature-card[data-purpose="room"] [data-icon="room"],.signature-card[data-purpose="review"] [data-icon="review"],.signature-card[data-purpose="information"] [data-icon="information"]{display:inline}

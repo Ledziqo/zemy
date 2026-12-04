@@ -1,6 +1,5 @@
 @extends('layouts.dashboard', ['heading' => 'Menus'])
 @section('content')
-<div class="workspace-intro"><div><h2>A menu for every occasion.</h2><p>Create separate menus for your restaurant, rooms or drinks. Each has its own QR that stays the same when you update it.</p></div><div class="workspace-shortcuts"><a href="{{ route('restaurant.tables.index') }}"><x-ui-icon name="qr" />Print QR cards</a></div></div>
 <form method="post" action="{{ route('restaurant.menus.store') }}" class="mb-6 flex flex-wrap items-end gap-3 rounded-xl border border-zem-border bg-zem-card p-5">
     @csrf
     <label class="grid flex-1 gap-2 text-sm font-bold">New menu name<input name="name" required maxlength="100" placeholder="e.g. All Day, Room Service or Drinks" class="rounded-lg border border-zem-border bg-zem-bg px-4 py-3"></label>
