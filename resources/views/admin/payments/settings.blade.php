@@ -37,7 +37,7 @@
         <label class="grid gap-2">
             <span class="text-sm font-bold text-zem-muted">Telegram handle</span>
             <input name="telegram" value="{{ $settings['telegram'] }}" class="rounded-md border border-zem-border bg-zem-bg px-4 py-3">
-            <span class="text-xs text-zem-muted">Restaurants send their payment screenshot with their restaurant name to this Telegram.</span>
+            <span class="text-xs text-zem-muted">Customers send their payment screenshot with their restaurant or hotel name to this Telegram.</span>
         </label>
 
         <button class="rounded-md bg-zem-gold px-5 py-3 font-bold text-white">Save payment settings</button>

@@ -40,7 +40,7 @@
 @include('restaurant.subscription-payment-methods')
             <p>Telegram: <strong class="text-zem-cream">{{ \App\Support\SubscriptionPaymentSettings::telegram() }}</strong></p>
         </div>
-        <p class="mt-3 text-xs text-zem-muted">After paying, send your payment screenshot with your restaurant name to {{ \App\Support\SubscriptionPaymentSettings::telegram() }} on Telegram. Access is restored immediately after payment is verified.</p>
+        <p class="mt-3 text-xs text-zem-muted">After paying, send your payment screenshot with your restaurant or hotel name to {{ \App\Support\SubscriptionPaymentSettings::telegram() }} on Telegram. Access is restored immediately after payment is verified.</p>
     </div>
     @endif
 

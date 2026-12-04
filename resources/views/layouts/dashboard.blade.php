@@ -212,7 +212,7 @@
                 <div class="mt-3 grid gap-2 rounded-md border border-zem-gold/30 bg-zem-card/60 p-3 text-zem-muted sm:grid-cols-2">
 @include('restaurant.subscription-payment-methods')
                 </div>
-                <p class="mt-3 text-zem-muted">After paying, send your payment screenshot with your restaurant name to Telegram: <strong class="text-zem-cream">{{ \App\Support\SubscriptionPaymentSettings::telegram() }}</strong></p>
+                <p class="mt-3 text-zem-muted">After paying, send your payment screenshot with your restaurant or hotel name to Telegram: <strong class="text-zem-cream">{{ \App\Support\SubscriptionPaymentSettings::telegram() }}</strong></p>
                 </details>
                 @endif
             </div>
