@@ -51,21 +51,53 @@ window.initQrEditor = function (form, card) {
         select.add(option); apply(key);
     });
     select.addEventListener('change',()=>choose(select.value));
-    form.querySelectorAll('[data-nudge]').forEach(button=>button.addEventListener('click',()=>{
-        const key=selected||select.value;
-        if (!key) return;
-        const step=.25, s=state(key);
-        if(button.dataset.nudge==='left')s.x-=step;
-        if(button.dataset.nudge==='right')s.x+=step;
-        if(button.dataset.nudge==='up')s.y-=step;
-        if(button.dataset.nudge==='down')s.y+=step;
-        selected=key;
-        form.dispatchEvent(new CustomEvent('qr-editor-action-start'));
-        field(key,'x').value=clamp(s.x,-1000,1000).toFixed(3);
-        field(key,'y').value=clamp(s.y,-1000,1000).toFixed(3);
+    function nudge(key, direction) {
+        const s = state(key), step = .25;
+        if (direction === 'left') s.x -= step;
+        if (direction === 'right') s.x += step;
+        if (direction === 'up') s.y -= step;
+        if (direction === 'down') s.y += step;
+        selected = key;
+        field(key,'x').value = clamp(s.x,-1000,1000).toFixed(3);
+        field(key,'y').value = clamp(s.y,-1000,1000).toFixed(3);
         changed();
-        form.dispatchEvent(new CustomEvent('qr-editor-action-end'));
-    }));
+    }
+    const nudgeStart = () => form.dispatchEvent(new CustomEvent('qr-editor-action-start'));
+    const nudgeEnd = () => form.dispatchEvent(new CustomEvent('qr-editor-action-end'));
+    form.querySelectorAll('[data-nudge]').forEach(button => {
+        let delay, repeat, didRepeat = false, pointerId;
+        function stop(event) {
+            if (event?.pointerId != null && event.pointerId !== pointerId) return;
+            clearTimeout(delay);
+            clearInterval(repeat);
+            if (pointerId != null && didRepeat) nudgeEnd();
+            pointerId = undefined;
+        }
+        button.addEventListener('pointerdown', event => {
+            const key = selected || select.value;
+            if (!key || !event.isPrimary || event.button !== 0) return;
+            didRepeat = false;
+            pointerId = event.pointerId;
+            button.setPointerCapture(pointerId);
+            delay = setTimeout(() => {
+                didRepeat = true;
+                nudgeStart();
+                const move = () => nudge(key, button.dataset.nudge);
+                move();
+                repeat = setInterval(move, 45);
+            }, 300);
+        });
+        ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, stop));
+        window.addEventListener('blur', () => stop());
+        button.addEventListener('click', event => {
+            if (event.detail && didRepeat) return;
+            const key = selected || select.value;
+            if (!key) return;
+            nudgeStart();
+            nudge(key, button.dataset.nudge);
+            nudgeEnd();
+        });
+    });
     card.addEventListener('keydown',event=>{
         if (!selected || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
         if (event.target.matches('input,textarea,select,button,[contenteditable="true"]')) return;
