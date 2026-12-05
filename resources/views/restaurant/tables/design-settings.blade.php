@@ -225,7 +225,7 @@
 <p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr'])) hidden @endif>Add an active table or room to preview this card.</p>
 </aside>
 </form></section>
-<script src="{{ asset('assets/qr-editor.js') }}?v=12"></script>
+<script src="{{ asset('assets/qr-editor.js') }}?v=13"></script>
 <script>
 (() => {
  window.addEventListener('pageshow', event => {
@@ -266,15 +266,33 @@
    if (!spaceHeld && event.button !== 1 && event.target.closest('[data-layer],[data-axis],[data-rotate]')) return;
    event.preventDefault();
    event.stopPropagation();
-   gesture = {id: event.pointerId, x: event.clientX - panX, y: event.clientY - panY};
+   gesture = {
+    id: event.pointerId,
+    x: event.clientX - panX,
+    y: event.clientY - panY,
+    initialX: event.clientX,
+    initialY: event.clientY,
+    moved: false,
+    clearsSelection: !spaceHeld && event.button === 0,
+   };
    preview.setPointerCapture(gesture.id);
    preview.classList.add('is-panning');
   }, true);
   preview.addEventListener('pointermove', event => {
    if (event.pointerId !== gesture?.id) return;
+   if (!gesture.moved && Math.hypot(event.clientX - gesture.initialX, event.clientY - gesture.initialY) < 4) return;
+   gesture.moved = true;
    panX = event.clientX - gesture.x;
    panY = event.clientY - gesture.y;
    paintView();
+  });
+  preview.addEventListener('pointerup', event => {
+   if (event.pointerId === gesture?.id && !gesture.moved && gesture.clearsSelection) form.clearQrSelection?.();
+  });
+  preview.addEventListener('click', event => {
+   if (event.pointerType === 'touch' && !event.target.closest('[data-layer],button,a,input,select,textarea')) {
+    form.clearQrSelection?.();
+   }
   });
   preview.addEventListener('lostpointercapture', event => {
    if (event.pointerId !== gesture?.id) return;

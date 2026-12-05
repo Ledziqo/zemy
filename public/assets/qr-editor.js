@@ -29,13 +29,23 @@ window.initQrEditor = function (form, card) {
         Object.assign(box.style,{left:(r.left-c.left-card.clientLeft)+'px',top:(r.top-c.top-card.clientTop)+'px',width:Math.max(28,r.width)+'px',height:Math.max(28,r.height)+'px'});
     }
     function choose(key) {
-        selected = key;
-        select.value = key;
+        selected = element(key) ? key : null;
+        select.value = selected ?? '';
+        const inactive = selected === null;
+        [width, height, rotation, form.querySelector('#qr-layer-reset'), ...form.querySelectorAll('[data-nudge]')].forEach(control => {
+            control.disabled = inactive;
+        });
+        if (inactive) {
+            width.value = height.value = rotation.value = '';
+            outline();
+            return;
+        }
         width.value = Math.round(state(key).sx*100);
         height.value = Math.round(state(key).sy*100);
         rotation.value = Math.round(state(key).r);
         outline();
     }
+    form.clearQrSelection = () => choose(null);
     form.selectQrLayer = key => { if (element(key)) choose(key); };
     form.refreshQrEditor = function() {
         Object.keys(names).forEach(apply);
@@ -46,10 +56,12 @@ window.initQrEditor = function (form, card) {
         apply(selected); outline();
         status.textContent = 'Unsaved changes — click Save QR design.';
     }
+    select.add(new Option('Select an element', ''));
     Object.entries(names).forEach(([key,label]) => {
         const option = new Option(label,key);
         select.add(option); apply(key);
     });
+    choose(null);
     select.addEventListener('change',()=>choose(select.value));
     function nudge(key, direction) {
         const s = state(key), step = .25;
