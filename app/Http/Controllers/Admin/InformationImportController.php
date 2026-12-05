@@ -28,6 +28,7 @@ class InformationImportController extends Controller
             'format' => ['required', Rule::in(['zemtab-information'])],
             'version' => ['required', 'integer', Rule::in([1])],
             'title' => ['required', 'string', 'max:120'],
+            'tagline' => ['sometimes', 'string', 'max:120'],
             'logo_data' => ['nullable', 'string', 'max:1500000'],
             'sections' => ['required', 'array', 'min:1', 'max:100'],
             'sections.*' => ['required', 'array:title,body'],

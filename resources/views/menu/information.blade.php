@@ -19,8 +19,17 @@
 </style>
 <main class="hotel-guide" x-data="{ search: '', matches(title, body) { const q = this.search.trim().toLowerCase(); return !q || (title + ' ' + body).toLowerCase().includes(q); } }">
     <header class="guide-hero"><div class="guide-shell guide-brand">
-        @if($logoUrl)<img src="{{ $logoUrl }}" alt="{{ $restaurant->name }} logo" class="guide-logo" style="--guide-logo-width:{{ $logoWidth }}px">@endif
-        <div><div class="guide-eyebrow">{{ $restaurant->name }}</div><h1>{{ $board['title'] ?? 'Hotel Guide' }}</h1><p>Everything you need for a comfortable stay. Explore hotel services, useful contacts and guest information.</p></div>
+        @if($logoUrl)
+            <div class="guide-brand-mark" style="text-align:center">
+                <img src="{{ $logoUrl }}" alt="{{ $restaurant->name }} logo" class="guide-logo" style="--guide-logo-width:{{ $logoWidth }}px">
+                @if(!empty($board['tagline']))<div class="guide-eyebrow" style="margin:10px 0 0">{{ $board['tagline'] }}</div>@endif
+            </div>
+        @endif
+        <div>
+            @if(!$logoUrl || empty($board['tagline']))<div class="guide-eyebrow">{{ $restaurant->name }}</div>@endif
+            <h1>{{ $board['title'] ?? 'Hotel Guide' }}</h1>
+            <p>{{ !$logoUrl && !empty($board['tagline']) ? $board['tagline'] : 'Everything you need for a comfortable stay. Explore hotel services, useful contacts and guest information.' }}</p>
+        </div>
     </div></header>
     <div class="guide-shell">
     @if($board)
