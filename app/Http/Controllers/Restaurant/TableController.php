@@ -550,7 +550,7 @@ class TableController extends Controller
     {
         $type = $table->isRoomServicePoint() ? 'room' : 'table';
         $sticker ??= $this->qrCardDesigns($restaurant)[$type]['orientations'][$type === 'room' ? 'landscape' : 'portrait'];
-        $signature = sha1(route('menu.show', [$restaurant->slug, $table->table_number]).'|'.$sticker['qr_color'].'|'.$sticker['qr_background_color'].'|zemtab-center-mark-v3|'.json_encode(array_intersect_key($sticker, array_flip(['qr_module_shape', 'qr_corner_shape', 'qr_corner_ring', 'qr_corner_center']))));
+        $signature = sha1(route('menu.show', [$restaurant->slug, $table->table_number]).'|'.$sticker['qr_color'].'|'.$sticker['qr_background_color'].'|zemtab-center-mark-v4|'.json_encode(array_intersect_key($sticker, array_flip(['qr_module_shape', 'qr_corner_shape', 'qr_corner_ring', 'qr_corner_center']))));
         $relativePath = 'uploads/qr-codes/'.$restaurant->id.'/'.$table->id.'-'.$signature.'.svg';
         $absolutePath = public_path($relativePath);
 
@@ -608,16 +608,28 @@ class TableController extends Controller
             default => 0,
         };
         $svg->defs->rect->addAttribute('rx', (string) $moduleRadius);
+        // Draw each finder once so rounded corners cannot expose the underlying modules.
+        $lastFinder = $matrix->getBlockCount() - 7;
+        foreach ($svg->xpath('/*/*[local-name()="use"]') as $module) {
+            $column = (int) round(((float) $module['x'] - $start) / $block);
+            $row = (int) round(((float) $module['y'] - $start) / $block);
+            if (($row < 7 && ($column < 7 || $column >= $lastFinder))
+                || ($column < 7 && $row >= $lastFinder)) {
+                $node = dom_import_simplexml($module);
+                $node->parentNode->removeChild($node);
+            }
+        }
+
         foreach ([[$start, $start], [$end, $start], [$start, $end]] as [$x, $y]) {
-            foreach (['paper' => [0, 7], 'ring' => [0, 7], 'gap' => [1, 5], 'center' => [2, 3]] as $part => [$inset, $width]) {
+            foreach (['ring' => [0, 7], 'gap' => [1, 5], 'center' => [2, 3]] as $part => [$inset, $width]) {
                 $rect = $svg->addChild('rect');
                 $rect['data-qr-part'] = $part;
                 $rect['x'] = $x + $inset * $block;
                 $rect['y'] = $y + $inset * $block;
                 $rect['width'] = $rect['height'] = $width * $block;
-                $rect['rx'] = $part === 'paper' ? 0 : $width * $block * $cornerRadius;
+                $rect['rx'] = $width * $block * $cornerRadius;
                 $color = $sticker['qr_corner_'.$part] ?? 'match';
-                $rect['fill'] = in_array($part, ['paper', 'gap'], true)
+                $rect['fill'] = $part === 'gap'
                     ? $sticker['qr_background_color']
                     : ($color === 'match' ? $sticker['qr_color'] : $color);
             }
