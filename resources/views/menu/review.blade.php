@@ -8,7 +8,7 @@
 <p class="review-venue-name">{{ $restaurant->name }}</p>
 @endunless
 @if($restaurant->location)<p class="review-venue-location">{{ $restaurant->location }}</p>@endif
-@if($tagline = data_get($restaurant->settings, 'review_form_schema.tagline'))<p>{{ $tagline }}</p>@endif
+@if($tagline = data_get($restaurant->settings, 'review_form_schema.tagline'))<p class="review-tagline">{{ $tagline }}</p>@endif
 </header>
 <h1 class="review-heading">{{ $restaurant->settings['review_form_schema']['title'] ?? 'How was your experience?' }}</h1>
 @if(session('review_sent'))
@@ -33,6 +33,7 @@
 <p class="review-credit">Powered by <a href="{{ url('/') }}"><img src="{{ asset('logo/zemtab-pantone-1795-c-icon-text-transparent.png') }}" alt="ZemTab"></a></p>
 </section></main>
 <style>
+.review-venue .review-tagline{margin:10px 0 0;font-family:"Segoe UI",Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#927742}
 .review-page{min-height:100vh;padding:40px 20px;background:linear-gradient(180deg,#faf8f4,#f3f4f6);color:#20252d;font-family:Arial,Helvetica,sans-serif}
 .review-panel{box-sizing:border-box;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e7e5e1;border-radius:24px;padding:32px;box-shadow:0 16px 50px #25231b08}
 .review-venue{text-align:center;padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid #eeece8}
