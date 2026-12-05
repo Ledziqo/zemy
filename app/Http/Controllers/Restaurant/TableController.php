@@ -236,6 +236,11 @@ class TableController extends Controller
         foreach (['logo_size' => [1, 200], 'logo_width' => [1, 200], 'logo_x' => [-200, 300], 'logo_y' => [-200, 400], 'heading_x' => [-300, 300], 'heading_y' => [-300, 400], 'kicker_x' => [-300, 300], 'kicker_y' => [-300, 400], 'title_x' => [-300, 300], 'title_y' => [-300, 400], 'location_x' => [-300, 300], 'location_y' => [-300, 400], 'scan_x' => [-300, 300], 'scan_y' => [-300, 400], 'frame_x' => [-300, 300], 'frame_y' => [-300, 400], 'hint_x' => [-300, 300], 'hint_y' => [-300, 400], 'footer_x' => [-300, 300], 'footer_y' => [-300, 400], 'text_size' => [14, 22], 'qr_size' => [38, 50], 'detail_size' => [6, 9], 'footer_size' => [50, 200], 'art_opacity' => [10, 100]] as $key => [$min, $max]) {
             $rules[$key] = ['required', 'integer', "between:$min,$max"];
         }
+        $rules['qr_module_shape'] = ['sometimes', 'in:square,rounded,dots'];
+        $rules['qr_corner_shape'] = ['sometimes', 'in:square,rounded,circle'];
+        foreach (['qr_corner_ring', 'qr_corner_center'] as $key) {
+            $rules[$key] = ['sometimes', 'regex:/^(match|#[0-9a-fA-F]{6})$/'];
+        }
         $rules['design_type'] = ['required', 'in:table,room,information,review'];
         $rules['scan_text'] = ['required', 'string', 'max:40'];
         $rules['kicker_text'] = ['sometimes', 'nullable', 'string', 'max:100'];
@@ -545,7 +550,7 @@ class TableController extends Controller
     {
         $type = $table->isRoomServicePoint() ? 'room' : 'table';
         $sticker ??= $this->qrCardDesigns($restaurant)[$type]['orientations'][$type === 'room' ? 'landscape' : 'portrait'];
-        $signature = sha1(route('menu.show', [$restaurant->slug, $table->table_number]).'|'.$sticker['qr_color'].'|'.$sticker['qr_background_color'].'|zemtab-center-mark-v2');
+        $signature = sha1(route('menu.show', [$restaurant->slug, $table->table_number]).'|'.$sticker['qr_color'].'|'.$sticker['qr_background_color'].'|zemtab-center-mark-v3|'.json_encode(array_intersect_key($sticker, array_flip(['qr_module_shape', 'qr_corner_shape', 'qr_corner_ring', 'qr_corner_center']))));
         $relativePath = 'uploads/qr-codes/'.$restaurant->id.'/'.$table->id.'-'.$signature.'.svg';
         $absolutePath = public_path($relativePath);
 
@@ -574,6 +579,7 @@ class TableController extends Controller
 
         $result = (new Builder(
             writer: new SvgWriter(),
+            writerOptions: [SvgWriter::WRITER_OPTION_COMPACT => false],
             data: ($sticker['card_purpose'] ?? null) === 'review' ? route('reviews.show', $restaurant->slug) : (($sticker['card_purpose'] ?? null) === 'information' ? PublicMenuCache::informationUrl($restaurant) : ($table ? route('menu.show', [$restaurant->slug, $table->table_number]) : ($sticker['menu_url'] ?? PublicMenuCache::catalogUrl($restaurant)))),
             errorCorrectionLevel: ErrorCorrectionLevel::High,
             size: 500,
@@ -587,6 +593,36 @@ class TableController extends Controller
         // High error correction and the modest central knockout preserve scanability.
         $svg = simplexml_load_string($result->getString());
         abort_unless($svg instanceof \SimpleXMLElement, 500, 'Could not prepare branded QR code.');
+        $matrix = $result->getMatrix();
+        $block = $matrix->getBlockSize();
+        $start = $matrix->getMarginLeft();
+        $end = $start + ($matrix->getBlockCount() - 7) * $block;
+        $moduleRadius = match ($sticker['qr_module_shape'] ?? 'square') {
+            'rounded' => .22 * $block,
+            'dots' => .5 * $block,
+            default => 0,
+        };
+        $cornerRadius = match ($sticker['qr_corner_shape'] ?? 'square') {
+            'rounded' => .14,
+            'circle' => .5,
+            default => 0,
+        };
+        $svg->defs->rect->addAttribute('rx', (string) $moduleRadius);
+        foreach ([[$start, $start], [$end, $start], [$start, $end]] as [$x, $y]) {
+            foreach (['paper' => [0, 7], 'ring' => [0, 7], 'gap' => [1, 5], 'center' => [2, 3]] as $part => [$inset, $width]) {
+                $rect = $svg->addChild('rect');
+                $rect['data-qr-part'] = $part;
+                $rect['x'] = $x + $inset * $block;
+                $rect['y'] = $y + $inset * $block;
+                $rect['width'] = $rect['height'] = $width * $block;
+                $rect['rx'] = $part === 'paper' ? 0 : $width * $block * $cornerRadius;
+                $color = $sticker['qr_corner_'.$part] ?? 'match';
+                $rect['fill'] = in_array($part, ['paper', 'gap'], true)
+                    ? $sticker['qr_background_color']
+                    : ($color === 'match' ? $sticker['qr_color'] : $color);
+            }
+        }
+
         $logoPath = public_path('logo/zemtab-pantone-1795-c-icon-transparent.png');
         $logoBytes = @file_get_contents($logoPath);
         abort_unless(is_string($logoBytes), 500, 'The ZemTab QR logo is unavailable.');
@@ -639,6 +675,10 @@ class TableController extends Controller
             'accent_color' => '#41291D',
             'qr_color' => '#111111',
             'qr_background_color' => '#F8F2E6',
+            'qr_module_shape' => 'square',
+            'qr_corner_shape' => 'square',
+            'qr_corner_ring' => 'match',
+            'qr_corner_center' => 'match',
             'design' => 'classic',
             'orientation' => 'portrait',
             'card_size' => 'large',
