@@ -43,6 +43,23 @@
 #qr-sync-from-dialog p{color:#454b55;font-size:14px;text-align:left}
 #qr-sync-from-dialog .qr-reset{background:#fff;color:#171717;border-color:#8b929c}
 #qr-sync-from-dialog::backdrop{background:rgb(0 0 0 / .55)}
+
+.qr-studio{background:#fff;color:#20232b;border-color:#e1e4ea;box-shadow:0 8px 32px #20232b08}
+.qr-studio-body{grid-template-columns:minmax(0,1fr) 340px;gap:0;padding:0}
+.qr-studio-toolbar{padding:18px 22px;background:#fff;border-bottom:1px solid #e5e7eb}
+.qr-studio-links{margin-left:auto}.qr-studio-links a{color:#ac1030;text-decoration:none;font-size:13px}
+.qr-studio-inspector{grid-column:2;grid-row:2;padding:22px;border-left:1px solid #e5e7eb;max-height:calc(100vh - 150px);overflow:auto;position:sticky;top:20px}
+.qr-studio-inspector>h3{font-size:20px;font-weight:800;margin:0 0 20px}
+.qr-preview,.qr-preview.is-landscape{grid-column:1;grid-row:2;min-height:650px;width:100%;border-radius:0;padding:28px 18px;align-items:center;background:#f4f5f7 radial-gradient(#cfd3db 1px,transparent 1px);background-size:18px 18px}
+.qr-preview-workspace{width:100%;gap:20px}
+.qr-preview .qr-nudge{background:#fff;border:1px solid #dfe2e8}
+.qr-studio .qr-advanced{background:#fff;border:1px solid #e1e4ea;border-radius:12px;padding:14px}
+.qr-studio label{line-height:1.5}.qr-studio-inspector>label{margin-bottom:15px}
+.qr-studio input[type=text],.qr-studio input[type=number],.qr-studio select{background:#fff;color:#20232b;border:1px solid #d6d9e0;border-radius:8px;padding:10px;max-width:100%}
+.qr-studio .qr-save{background:#bd082c;border-radius:9px}.qr-studio .qr-reset{background:#fff;color:#303541;border-color:#d6d9e0}
+.qr-orientation label:has(input:checked){background:#fff0f3;border-color:#bd082c;color:#a30828}
+.qr-studio .qr-notice{line-height:1.6;color:#626a78;opacity:1}
+@media(max-width:800px){.qr-studio-body{display:flex;flex-direction:column}.qr-studio-toolbar{width:100%}.qr-preview{order:1;min-height:360px}.qr-studio-inspector{order:2;width:100%;position:static;max-height:none;border:0}.qr-studio-links{margin-left:0}}
 </style>
 <section class="qr-studio">
 @php($designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design')
@@ -84,7 +101,20 @@
 @endif
 </div>
 </div>
-<div>
+<div class="qr-studio-inspector"><h3>Card settings</h3><details class="qr-editor-controls qr-advanced"><summary>Element controls</summary>
+<label>Selected element<select id="qr-layer"></select></label>
+<button type="button" id="qr-find-zemtab-pill" class="qr-reset">Find / restore ZemTab pill</button>
+<p>If the pill was moved off the card, restore brings it back and selects it so you can position it.</p>
+<div class="qr-controls">
+<label>Width %<input id="qr-layer-width" type="number" min="2" max="2000" step="1"></label>
+<label>Height %<input id="qr-layer-height" type="number" min="2" max="2000" step="1"></label>
+</div>
+<label>Rotation °<input id="qr-layer-rotation" type="number" min="-360" max="360" step="1" value="0"></label>
+<button type="button" id="qr-layer-undo" class="qr-reset" disabled>Undo</button>
+<button type="button" id="qr-layer-reset" class="qr-reset">Reset selected element</button>
+
+<p>Drag an element to move it. Use the top handle or rotation control to turn it. Side handles resize width or height; the corner keeps the proportions.</p>
+</details>
 @if($errors->any())<p role="alert" class="mb-4 text-red-500">{{ $errors->first() }}</p>@endif
 <fieldset><legend>Orientation</legend>
 <div class="qr-orientation" role="radiogroup" aria-label="Card orientation">
@@ -128,20 +158,7 @@
 <p id="qr-design-status" class="qr-notice" role="status">Preview of saved settings.</p>
 </div>
 <aside class="qr-preview">
-<details class="qr-editor-controls qr-advanced"><summary>Element controls</summary>
-<label>Selected element<select id="qr-layer"></select></label>
-<button type="button" id="qr-find-zemtab-pill" class="qr-reset">Find / restore ZemTab pill</button>
-<p>If the pill was moved off the card, restore brings it back and selects it so you can position it.</p>
-<div class="qr-controls">
-<label>Width %<input id="qr-layer-width" type="number" min="2" max="2000" step="1"></label>
-<label>Height %<input id="qr-layer-height" type="number" min="2" max="2000" step="1"></label>
-</div>
-<label>Rotation °<input id="qr-layer-rotation" type="number" min="-360" max="360" step="1" value="0"></label>
-<button type="button" id="qr-layer-undo" class="qr-reset" disabled>Undo</button>
-<button type="button" id="qr-layer-reset" class="qr-reset">Reset selected element</button>
 
-<p>Drag an element to move it. Use the top handle or rotation control to turn it. Side handles resize width or height; the corner keeps the proportions.</p>
-</details>
 @foreach(['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','art'] as $element)
 @foreach(['x'=>0,'y'=>0,'sx'=>1,'sy'=>1,'r'=>0] as $dimension=>$default)
 <input type="hidden" name="elements[{{ $element }}][{{ $dimension }}]" value="{{ old('elements.'.$element.'.'.$dimension,$sticker['elements'][$element][$dimension] ?? $default) }}">
