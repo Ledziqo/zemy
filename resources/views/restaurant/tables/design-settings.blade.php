@@ -60,6 +60,11 @@
 .qr-orientation label:has(input:checked){background:#fff0f3;border-color:#bd082c;color:#a30828}
 .qr-studio .qr-notice{line-height:1.6;color:#626a78;opacity:1}
 @media(max-width:800px){.qr-studio-body{display:flex;flex-direction:column}.qr-studio-toolbar{width:100%}.qr-preview{order:1;min-height:360px}.qr-studio-inspector{order:2;width:100%;position:static;max-height:none;border:0}.qr-studio-links{margin-left:0}}
+.qr-card-picker{display:flex;flex:1 0 100%;gap:8px;overflow-x:auto;border-bottom:1px solid #e5e7eb}
+.qr-card-picker[hidden],.qr-studio-toolbar [hidden]{display:none}
+.qr-card-picker button{flex:none;display:flex;align-items:center;gap:9px;padding:12px 16px;margin-bottom:4px;border:0;border-radius:8px;background:#fff;color:#20232b;font-weight:700;cursor:pointer}
+.qr-card-picker button[aria-pressed=true]{background:#fff0f3;color:#ad0b2e;box-shadow:inset 0 -3px #bd082c}
+.qr-card-picker button:focus-visible{outline:2px solid #bd082c;outline-offset:-3px}
 </style>
 <section class="qr-studio">
 @php($designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design')
@@ -90,6 +95,7 @@
 @endif
 @if($restaurant->informationBoardEnabled())<option value="information" @selected($designType === 'information')>Hotel information</option>@endif
 @if($restaurant->reviewsEnabled())<option value="review" @selected($designType === 'review')>Guest reviews</option>@endif</select>
+<div class="qr-card-picker" role="group" aria-label="Choose card type to edit" hidden></div>
 <button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button>
 <button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button><div class="qr-studio-links">
 @if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))
@@ -314,6 +320,33 @@
   document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;
   status.textContent=`Editing ${activeOrientation} ${designName()} cards.`;
  });
+ const cardPicker = form.querySelector('.qr-card-picker');
+ const updateCardPicker = () => {
+  cardPicker.querySelectorAll('button').forEach(button => {
+   button.setAttribute('aria-pressed', String(button.value === type.value));
+  });
+ };
+ const cardIcons = { information: 'ⓘ', review: '☆', studio_room: '♨', room: '♨' };
+ for (const option of type.options) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.value = option.value;
+  const icon = document.createElement('span');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = cardIcons[option.value] || (/room service/i.test(option.textContent) ? '♨' : '▦');
+  button.append(icon, option.textContent.trim());
+  button.addEventListener('click', () => {
+   if (type.value === option.value) return;
+   type.value = option.value;
+   type.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  cardPicker.append(button);
+ }
+ type.addEventListener('change', updateCardPicker);
+ updateCardPicker();
+ type.hidden = true;
+ form.querySelector('label[for="qr-preview-type"]').hidden = true;
+ cardPicker.hidden = false;
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());
