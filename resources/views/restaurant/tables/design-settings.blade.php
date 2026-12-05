@@ -151,10 +151,13 @@
 @endforeach
 <label>Pattern color<input type="color" name="qr_color" value="{{ old('qr_color', $sticker['qr_color']) }}"></label>
 @foreach(['qr_corner_ring' => 'Corner ring color', 'qr_corner_center' => 'Corner center color'] as $key => $label)
-<label>{{ $label }}<input type="text" name="{{ $key }}" value="{{ old($key, $sticker[$key] ?? 'match') }}" required maxlength="7" pattern="match|#[0-9a-fA-F]{6}"><input type="color" data-qr-color-for="{{ $key }}" aria-label="Pick {{ strtolower($label) }}"></label>
+<div>
+<label>{{ $label }}<input type="color" data-qr-color-for="{{ $key }}"></label>
+<input type="hidden" name="{{ $key }}" value="{{ old($key, $sticker[$key] ?? 'match') }}">
+<label><input type="checkbox" data-qr-match-for="{{ $key }}" @checked(old($key, $sticker[$key] ?? 'match') === 'match')> Match pattern color</label>
+</div>
 @endforeach
 </div>
-<p class="qr-notice">Enter a hex color or keep “match” to use the pattern color.</p>
 </details>
 <details class="qr-advanced"><summary>Appearance and logo</summary>
 <fieldset><legend>Colors</legend>
@@ -270,7 +273,10 @@
  const paper = field('qr_background_color').value;
  form.querySelectorAll('[data-qr-color-for]').forEach(picker => {
   const value = field(picker.dataset.qrColorFor).value;
+  const matches = value === 'match';
   picker.value = /^#[0-9a-f]{6}$/i.test(value) ? value : ink;
+  picker.disabled = matches;
+  form.querySelector(`[data-qr-match-for="${picker.dataset.qrColorFor}"]`).checked = matches;
  });
  const module = svg.querySelector('defs rect');
  module.setAttribute('fill', ink);
@@ -392,6 +398,10 @@
  form.addEventListener('input', event => {
   const colorField = event.target.dataset.qrColorFor;
   if (colorField) field(colorField).value = event.target.value;
+  const matchField = event.target.dataset.qrMatchFor;
+  if (matchField) {
+   field(matchField).value = event.target.checked ? 'match' : field('qr_color').value;
+  }
   if (event.target !== type && event.target.name !== 'orientation') update();
  });
  field('card_size').addEventListener('change',()=>update());
