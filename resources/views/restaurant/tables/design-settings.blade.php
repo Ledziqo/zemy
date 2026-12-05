@@ -51,7 +51,11 @@
 .qr-studio-inspector{grid-column:2;grid-row:2;padding:22px;border-left:1px solid #e5e7eb;max-height:calc(100vh - 150px);overflow:auto;position:sticky;top:20px}
 .qr-studio-inspector>h3{font-size:20px;font-weight:800;margin:0 0 20px}
 .qr-preview,.qr-preview.is-landscape{grid-column:1;grid-row:2;min-height:650px;width:100%;border-radius:0;padding:28px 18px;align-items:center;background:#f4f5f7 radial-gradient(#cfd3db 1px,transparent 1px);background-size:18px 18px}
-.qr-preview-workspace{width:100%;gap:20px}
+.qr-preview-workspace{width:100%;gap:20px;transform-origin:0 0}
+.qr-preview.is-navigable{overflow:hidden;cursor:grab;touch-action:pan-y}
+.qr-preview.is-panning{cursor:grabbing;user-select:none}
+.qr-view-controls[hidden]{display:none}
+.qr-view-controls{align-self:center;z-index:2;display:flex;align-items:center;gap:8px;background:#f4f5f7;padding:4px;border-radius:8px;cursor:default}
 .qr-preview .qr-nudge{background:#fff;border:1px solid #dfe2e8}
 .qr-studio .qr-advanced{background:#fff;border:1px solid #e1e4ea;border-radius:12px;padding:14px}
 .qr-studio label{line-height:1.5}.qr-studio-inspector>label{margin-bottom:15px}
@@ -185,7 +189,11 @@
 @endforeach
 <p id="qr-design-status" class="qr-notice" role="status">Preview of saved settings.</p>
 </div>
-<aside class="qr-preview">
+<aside class="qr-preview" tabindex="0" aria-label="Card preview">
+<div class="qr-view-controls" hidden>
+<button type="button" class="qr-reset" data-view-reset title="Drag the background or hold Space and drag. Scroll to zoom.">Reset view</button>
+<output data-view-zoom aria-label="Zoom level">100%</output>
+</div>
 
 @foreach(['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','art'] as $element)
 @foreach(['x'=>0,'y'=>0,'sx'=>1,'sy'=>1,'r'=>0] as $dimension=>$default)
@@ -225,6 +233,66 @@
  });
  const form=document.getElementById('qr-design-form'),card=form.querySelector('.signature-card'),preview=form.querySelector('.qr-preview'),type=document.getElementById('qr-preview-type'),typeValue=document.getElementById('qr-design-type-value'),status=document.getElementById('qr-design-status'),logoInput=form.elements.namedItem('qr_logo'),logoWrap=card?.querySelector('.signature-logo-wrap'),logoSizeInput=form.elements.namedItem('logo_size'),logoWidthInput=form.elements.namedItem('logo_width');
  const menuOnly=@json($restaurant->isMenuOnly() || request()->filled('menu_id'));
+ const workspace = preview.querySelector('.qr-preview-workspace');
+ const viewControls = preview.querySelector('.qr-view-controls');
+ if (workspace) {
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let gesture = null;
+  let spaceHeld = false;
+  const paintView = () => {
+   workspace.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+   viewControls.querySelector('[data-view-zoom]').textContent = `${Math.round(zoom * 100)}%`;
+  };
+  preview.classList.add('is-navigable');
+  viewControls.hidden = false;
+  viewControls.querySelector('[data-view-reset]').addEventListener('click', () => {
+   zoom = 1;
+   panX = panY = 0;
+   paintView();
+  });
+  window.addEventListener('keydown', event => {
+   if (event.code !== 'Space' || event.target.closest?.('input,select,textarea,button,a,[contenteditable]')) return;
+   if (!preview.matches(':hover') && !preview.contains(document.activeElement)) return;
+   event.preventDefault();
+   spaceHeld = true;
+  });
+  window.addEventListener('keyup', event => { if (event.code === 'Space') spaceHeld = false; });
+  window.addEventListener('blur', () => { spaceHeld = false; });
+  preview.addEventListener('pointerdown', event => {
+   if (gesture || workspace.hidden || event.pointerType === 'touch' || (event.button !== 0 && event.button !== 1)) return;
+   if (event.target.closest('button,a,input,select,textarea')) return;
+   if (!spaceHeld && event.button !== 1 && event.target.closest('[data-layer],[data-axis],[data-rotate]')) return;
+   event.preventDefault();
+   event.stopPropagation();
+   gesture = {id: event.pointerId, x: event.clientX - panX, y: event.clientY - panY};
+   preview.setPointerCapture(gesture.id);
+   preview.classList.add('is-panning');
+  }, true);
+  preview.addEventListener('pointermove', event => {
+   if (event.pointerId !== gesture?.id) return;
+   panX = event.clientX - gesture.x;
+   panY = event.clientY - gesture.y;
+   paintView();
+  });
+  preview.addEventListener('lostpointercapture', event => {
+   if (event.pointerId !== gesture?.id) return;
+   gesture = null;
+   preview.classList.remove('is-panning');
+  });
+  preview.addEventListener('wheel', event => {
+   if (workspace.hidden || event.target.closest('button,a,input,select,textarea')) return;
+   event.preventDefault();
+   if (gesture || !event.deltaY) return;
+   const next = Math.min(3, Math.max(.35, zoom * (event.deltaY < 0 ? 1.12 : 1 / 1.12)));
+   const bounds = workspace.getBoundingClientRect();
+   panX += (event.clientX - bounds.left) * (1 - next / zoom);
+   panY += (event.clientY - bounds.top) * (1 - next / zoom);
+   zoom = next;
+   paintView();
+  }, {passive: false});
+ }
  const designName=()=>type.value.startsWith('menu_')?'menu':type.value==='review'?'review':type.value==='information'?'information':(menuOnly?'menu':type.value);
  const designs=@json($qrCardDesigns),previewCards=@json($previewCards),fileDrafts={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},fileDraftIds={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},qrFileRegistry=new Map(),dirty=new Set();
  let activeOrientation=field('orientation').value;
