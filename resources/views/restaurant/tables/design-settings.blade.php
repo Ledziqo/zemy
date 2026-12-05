@@ -395,37 +395,6 @@
  }if(event.submitter?.name==='sync_to_all')return;const current=`${type.value}:${activeOrientation}`,others=[...dirty].filter(key=>key!==current);if(others.length&&!confirm(`Only the ${activeOrientation} ${designName()} layout will be saved. Other unsaved card layouts will be discarded. Continue?`)){event.preventDefault();return}dirty.delete(current)});
  form.querySelectorAll('[data-palette]').forEach(button=>button.addEventListener('click',()=>{keys.forEach((key,index)=>field(key).value=palettes[button.dataset.palette][index]);update()}));
  document.getElementById('qr-design-reset').addEventListener('click',()=>{keys.forEach((key,index)=>field(key).value=palettes.signature[index]);Object.entries({orientation:activeOrientation,card_size:'large',qr_module_shape:'square',qr_corner_shape:'square',qr_corner_ring:'match',qr_corner_center:'match',qr_color:'#111111',qr_background_color:palettes.signature[0],logo_size:24,logo_width:53,logo_x:37,logo_y:18,heading_x:0,heading_y:0,kicker_x:0,kicker_y:0,title_x:0,title_y:0,location_x:0,location_y:0,scan_x:0,scan_y:-3,frame_x:0,frame_y:0,hint_x:0,hint_y:0,footer_x:0,footer_y:0,text_size:18,qr_size:activeOrientation==='portrait'?50:46,detail_size:7,footer_size:100,art_opacity:100,hint_text:type.value==='review'?'Scan to leave a review':type.value==='information'?'Scan for hotel details':'Scan to view the menu',scan_text:type.value==='review'?'Share Your Experience':type.value==='information'?'Hotel Information':type.value==='room'?'Room Service Menu':(/^(main menu)?$/i.test(activeDesign().menu_name||'')?'Restaurant Menu':/^room service(?: menu)?$/i.test(activeDesign().menu_name)?'Room Service Menu':activeDesign().menu_name)}).forEach(([key,value])=>field(key).value=value);fileDrafts[type.value][activeOrientation]=null;fileDraftIds[type.value][activeOrientation]=null;restoreFileInput(null);field('remove_qr_logo').checked=false;logoWrap?.classList.remove('is-selected');update()});
- {
-  form.querySelectorAll('input[type="color"]').forEach(picker => {
-   const sample = document.createElement('button');
-   sample.type = 'button';
-   sample.className = 'qr-reset';
-   sample.textContent = 'Eyedropper';
-   sample.setAttribute('aria-label', 'Pick a color from the card preview');
-   sample.addEventListener('click', async () => {
-    if (typeof window.EyeDropper !== 'function') {
-     const message = 'This browser cannot sample the card preview. Open QR Studio in Chrome or Edge over HTTPS to use the eyedropper.';
-     status.textContent = message;
-     window.alert(message);
-     return;
-    }
-    try {
-     const {sRGBHex} = await new EyeDropper().open();
-     const matchField = picker.dataset.qrColorFor;
-     if (matchField) {
-      form.querySelector(`[data-qr-match-for="${matchField}"]`).checked = false;
-      picker.disabled = false;
-     }
-     picker.value = sRGBHex;
-     picker.dispatchEvent(new Event('input', {bubbles: true}));
-    } catch (error) {
-     if (error.name !== 'AbortError') status.textContent = 'Could not pick a color. Use the color picker to set it.';
-    }
-   });
-   const label = picker.closest('label');
-   (label ?? picker).insertAdjacentElement('afterend', sample);
-  });
- }
  form.addEventListener('input', event => {
   const colorField = event.target.dataset.qrColorFor;
   if (colorField) field(colorField).value = event.target.value;
