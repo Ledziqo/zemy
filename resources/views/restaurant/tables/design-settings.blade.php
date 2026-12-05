@@ -162,6 +162,8 @@
 </div>
 @endforeach
 </div>
+<button type="submit" name="apply_qr_appearance_to_all" value="1" formnovalidate class="qr-reset mt-4">Sync QR appearance to all</button>
+<p class="qr-notice">Applies the QR pattern and corner settings to every card in both orientations.</p>
 </details>
 <details class="qr-advanced"><summary>Appearance and logo</summary>
 <fieldset><legend>Colors</legend>
@@ -475,7 +477,12 @@
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());
- form.addEventListener('submit',event=>{if(event.submitter?.name==='apply_colors_to_all'){
+ form.addEventListener('submit',event=>{
+ if(event.submitter?.name==='apply_qr_appearance_to_all'){
+  if(dirty.size&&!confirm('Sync QR appearance to every card? Other unsaved edits will be discarded.'))event.preventDefault();
+  return;
+ }
+ if(event.submitter?.name==='apply_colors_to_all'){
   if(dirty.size&&!confirm('Apply these colors to all cards? Only color changes will be saved.'))event.preventDefault();
   return;
  }if(event.submitter?.name==='sync_to_all')return;const current=`${type.value}:${activeOrientation}`,others=[...dirty].filter(key=>key!==current);if(others.length&&!confirm(`Only the ${activeOrientation} ${designName()} layout will be saved. Other unsaved card layouts will be discarded. Continue?`)){event.preventDefault();return}dirty.delete(current)});
