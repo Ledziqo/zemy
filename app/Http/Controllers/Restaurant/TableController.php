@@ -231,6 +231,14 @@ class TableController extends Controller
             'qr_corner_ring' => ['sometimes', 'regex:/^(match|#[0-9a-fA-F]{6})$/'],
             'qr_corner_center' => ['sometimes', 'regex:/^(match|#[0-9a-fA-F]{6})$/'],
         ];
+        if ($request->boolean('apply_kicker_to_all')) {
+            $text = $request->validate(['kicker_text' => ['present', 'nullable', 'string', 'max:100']]);
+
+            return $this->saveCardSettingsToAll($request, [
+                'kicker_text' => (string) ($text['kicker_text'] ?? ''),
+                'kicker_text_customized' => true,
+            ], 'Small text synced to every QR card and both orientations.');
+        }
         if ($request->boolean('apply_qr_appearance_to_all')) {
             $appearance = $request->validate(array_map(
                 static fn (array $rule) => ['required', $rule[1]],

@@ -160,6 +160,7 @@
 <option value="large" @selected(($sticker['card_size'] ?? 'large') === 'large')>Large · 75 × 140 mm (current)</option>
 </select></label><p class="qr-notice">Landscape cards use the same sizes rotated. Large keeps the current print size, including the existing landscape enlargement.</p></fieldset>
 <label class="qr-headline-editor">Small text above headline (optional)<input type="text" name="kicker_text" maxlength="100" value="{{ old('kicker_text', array_key_exists('kicker_text', $sticker) ? $sticker['kicker_text'] : ($sticker['menu_name'] ?? 'AT YOUR SERVICE')) }}" placeholder="Leave blank to hide this text"></label>
+<button type="submit" name="apply_kicker_to_all" value="1" formnovalidate class="qr-reset text-xs mb-3" aria-label="Sync small text to all card layouts">Sync to all</button>
 <label class="qr-headline-editor">Card headline<input type="text" name="scan_text" required maxlength="40" value="{{ old('scan_text',$sticker['scan_text'] ?? $sticker[$designType.'_scan_text'] ?? '') }}" placeholder="e.g. SCAN FOR MENU"></label>
 <label>Supporting text<input type="text" name="hint_text" required maxlength="80" value="{{ old('hint_text', $sticker['hint_text'] ?? ($designType === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.')) }}"></label>
 <button class="qr-save" id="qr-design-save">Save {{ $designOrientation }} {{ $designType === 'information' ? 'information' : ($restaurant->isMenuOnly() ? 'menu' : $designType) }} card design</button> <button type="button" class="qr-reset" id="qr-design-reset">Reset this layout</button>
@@ -489,6 +490,10 @@
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());
  form.addEventListener('submit',event=>{
+ if(event.submitter?.name==='apply_kicker_to_all'){
+  if(dirty.size&&!confirm('Sync the small text to every card? Other unsaved edits will be discarded.'))event.preventDefault();
+  return;
+ }
  if(event.submitter?.name==='apply_qr_appearance_to_all'){
   if(dirty.size&&!confirm('Sync QR appearance to every card? Other unsaved edits will be discarded.'))event.preventDefault();
   return;
