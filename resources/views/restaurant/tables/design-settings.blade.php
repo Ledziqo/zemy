@@ -71,7 +71,9 @@
 .qr-card-picker a:focus-visible{outline:2px solid #bd082c;outline-offset:-3px}
 </style>
 <section class="qr-studio">
-@php($designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design')
+@php
+    $designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design';
+@endphp
 <form method="post" action="{{ $designSaveUrl }}" id="qr-design-form" class="qr-studio-body" enctype="multipart/form-data">
 @csrf @method('PATCH')
 @if(isset($selectedMenu))
