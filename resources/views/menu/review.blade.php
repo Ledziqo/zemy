@@ -4,13 +4,17 @@
 <main class="review-page"><section class="review-panel{{ $restaurant->hotelFeedbackEnabled() ? ' is-hotel-feedback' : '' }}">
 <header class="review-venue">
 @if($venueLogo)<img class="review-venue-logo" src="{{ $venueLogo }}" alt="{{ $restaurant->name }} logo" width="160" height="96">@else<div class="review-venue-initial" aria-hidden="true">{{ mb_substr($restaurant->name,0,1) }}</div>@endif
+@unless($venueLogo && data_get($restaurant->settings, 'review_form_schema.hide_venue_name_with_logo'))
 <p class="review-venue-name">{{ $restaurant->name }}</p>
+@endunless
 @if($restaurant->location)<p class="review-venue-location">{{ $restaurant->location }}</p>@endif
+@if($tagline = data_get($restaurant->settings, 'review_form_schema.tagline'))<p>{{ $tagline }}</p>@endif
 </header>
 <h1 class="review-heading">{{ $restaurant->settings['review_form_schema']['title'] ?? 'How was your experience?' }}</h1>
 @if(session('review_sent'))
 <div role="status" class="mt-6"><h2 class="text-xl font-bold">Thank you for your feedback!</h2><p class="mt-2 text-neutral-600">Your review has been sent to {{ $restaurant->name }}.</p></div>
 @else
+@if($introduction = data_get($restaurant->settings, 'review_form_schema.introduction'))<p class="review-intro" style="white-space:pre-line">{{ $introduction }}</p>@endif
 <p class="review-intro">We’d love to hear from you. Your feedback is shared privately with the venue. No name or email required.</p>
 @if($errors->any())<p role="alert" class="mt-4 text-red-700">{{ $errors->first() }}</p>@endif
 <form method="post" action="{{ route('reviews.store',$restaurant->slug) }}" class="review-form">@csrf

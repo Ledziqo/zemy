@@ -3,7 +3,10 @@
 <h2>About your stay <span>(optional)</span></h2>
 <p>You can leave all of these details blank. If provided, they are shared privately with the hotel along with your feedback.</p>
 <div class="hotel-detail-grid">
-@foreach(['guest_name'=>['Guest name','text',120], 'guest_email'=>['Email address','email',254], 'room_number'=>['Room number','text',30], 'period_of_stay'=>['Period of stay','text',100]] as $key=>[$label,$inputType,$limit])
+@php($guestFieldOptions = ['guest_name'=>['Guest name','text',120], 'guest_email'=>['Email address','email',254], 'room_number'=>['Room number','text',30], 'period_of_stay'=>['Period of stay','text',100], 'nationality'=>['Nationality','text',100], 'check_in_date'=>['Check-in date','date',10], 'check_out_date'=>['Check-out date','date',10]])
+@foreach($restaurant->reviewGuestFields() as $key)
+@continue(!isset($guestFieldOptions[$key]))
+@php([$label,$inputType,$limit] = $guestFieldOptions[$key])
 @if(in_array($key,$restaurant->reviewGuestFields(),true))
 <label for="feedback-{{ $key }}">{{ $label }}<input id="feedback-{{ $key }}" name="{{ $key }}" type="{{ $inputType }}" maxlength="{{ $limit }}" value="{{ old($key) }}" autocomplete="{{ $key==='guest_email'?'email':($key==='guest_name'?'name':'off') }}"></label>
 @endif

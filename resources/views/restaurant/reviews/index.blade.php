@@ -5,7 +5,7 @@
 @if(!empty($departments))<div class="mb-6 grid gap-3 sm:grid-cols-2">@foreach($departments as $group=>$stats)<div class="rounded-xl border border-zem-border bg-zem-card p-4"><strong>{{ $group }}</strong><p>{{ number_format($stats['sum']/$stats['count'],1) }} / 5 <span class="text-sm text-zem-muted">· {{ $stats['count'] }} service ratings</span></p></div>@endforeach</div>@endif
 @forelse($reviews as $review)<article class="mb-4 rounded-xl border border-zem-border bg-zem-card p-5"><p class="font-bold">{{ str_repeat('★',$review->rating) }} <span class="text-sm text-zem-muted">{{ $review->rating }}/5 · {{ $review->created_at->format('M j, Y H:i') }}</span></p>@if($review->comment)<p class="mt-3 whitespace-pre-wrap break-words">{{ $review->comment }}</p>@endif
 @if($review->guest_details || $review->scores)<details class="mt-4"><summary class="cursor-pointer font-bold">View hotel feedback</summary>
-@if($review->guest_details)<dl class="my-4 grid gap-2">@foreach(['guest_name'=>'Guest name','guest_email'=>'Email','room_number'=>'Room','period_of_stay'=>'Period of stay'] as $key=>$label)
+@if($review->guest_details)<dl class="my-4 grid gap-2">@foreach(['guest_name'=>'Guest name','guest_email'=>'Email','room_number'=>'Room','period_of_stay'=>'Period of stay','nationality'=>'Nationality','check_in_date'=>'Check-in date','check_out_date'=>'Check-out date'] as $key=>$label)
 @if(!empty($review->guest_details[$key]))<div><dt class="text-sm text-zem-muted">{{ $label }}</dt><dd class="break-words">{{ $review->guest_details[$key] }}</dd></div>@endif
 @endforeach</dl>@endif
 @foreach(\App\Support\HotelFeedback::groups($review->form_schema) as $group=>$questions)

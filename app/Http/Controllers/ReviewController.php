@@ -23,10 +23,13 @@ class ReviewController extends Controller {
    $rules['guest_email']=['nullable','email:rfc','max:254'];
    $rules['room_number']=['nullable','string','max:30'];
    $rules['period_of_stay']=['nullable','string','max:100'];
+   $rules['nationality']=['nullable','string','max:100'];
+   $rules['check_in_date']=['nullable','date_format:Y-m-d'];
+   $rules['check_out_date']=['nullable','date_format:Y-m-d'];
   }
-  foreach(['guest_name','guest_email','room_number','period_of_stay'] as $key) if(!$restaurant->hotelFeedbackEnabled() || !in_array($key,$restaurant->reviewGuestFields(),true))unset($rules[$key]);
+  foreach(['guest_name','guest_email','room_number','period_of_stay','nationality','check_in_date','check_out_date'] as $key) if(!$restaurant->hotelFeedbackEnabled() || !in_array($key,$restaurant->reviewGuestFields(),true))unset($rules[$key]);
   $data=$request->validate($rules);
-  $details=array_filter(array_intersect_key($data,array_flip(['guest_name','guest_email','room_number','period_of_stay'])),fn($value)=>$value!==null && $value!=='');
+  $details=array_filter(array_intersect_key($data,array_flip(['guest_name','guest_email','room_number','period_of_stay','nationality','check_in_date','check_out_date'])),fn($value)=>$value!==null && $value!=='');
   $scores=array_filter($data['scores']??[],fn($value)=>$value!==null && $value!=='');
   GuestReview::create(['restaurant_id'=>$restaurant->id,'rating'=>$data['rating'],'comment'=>$data['comment']??null,
    'form_schema'=>$restaurant->hotelFeedbackEnabled()?($restaurant->settings['review_form_schema']??null):null,

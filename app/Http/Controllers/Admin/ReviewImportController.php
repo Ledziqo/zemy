@@ -17,7 +17,9 @@ class ReviewImportController extends Controller
   $validator=Validator::make($form,[
    'format'=>['required',Rule::in(['zemtab-review'])], 'version'=>['required','integer',Rule::in([1])],
    'title'=>['required','string','max:120'],
-   'guest_fields'=>['present','array','max:4'], 'guest_fields.*'=>['string','distinct',Rule::in(['guest_name','guest_email','room_number','period_of_stay'])],
+   'hide_venue_name_with_logo'=>['sometimes','boolean'],
+   'tagline'=>['sometimes','string','max:120'], 'introduction'=>['sometimes','string','max:1500'],
+   'guest_fields'=>['present','array','max:7'], 'guest_fields.*'=>['string','distinct',Rule::in(['guest_name','guest_email','room_number','period_of_stay','nationality','check_in_date','check_out_date'])],
    'sections'=>['required','array','min:1','max:20'], 'sections.*'=>['array:title,questions'],
    'sections.*.title'=>['required','string','max:80','distinct'],
    'sections.*.questions'=>['required','array','min:1','max:30'], 'sections.*.questions.*'=>['array:id,label'],
