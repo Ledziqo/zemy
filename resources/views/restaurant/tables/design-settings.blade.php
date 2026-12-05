@@ -66,9 +66,9 @@
 @media(max-width:800px){.qr-studio-body{display:flex;flex-direction:column}.qr-studio-toolbar{width:100%}.qr-preview{order:1;min-height:360px}.qr-studio-inspector{order:2;width:100%;position:static;max-height:none;border:0}.qr-studio-links{margin-left:0}}
 .qr-card-picker{display:flex;flex:1 0 100%;gap:8px;overflow-x:auto;border-bottom:1px solid #e5e7eb}
 .qr-card-picker[hidden],.qr-studio-toolbar [hidden]{display:none}
-.qr-card-picker button{flex:none;display:flex;align-items:center;gap:9px;padding:12px 16px;margin-bottom:4px;border:0;border-radius:8px;background:#fff;color:#20232b;font-weight:700;cursor:pointer}
-.qr-card-picker button[aria-pressed=true]{background:#fff0f3;color:#ad0b2e;box-shadow:inset 0 -3px #bd082c}
-.qr-card-picker button:focus-visible{outline:2px solid #bd082c;outline-offset:-3px}
+.qr-card-picker a{flex:none;display:flex;align-items:center;gap:9px;padding:12px 16px;margin-bottom:4px;border:0;border-radius:8px;background:#fff;color:#20232b;font-weight:700;cursor:pointer}
+.qr-card-picker a[aria-current=true]{background:#fff0f3;color:#ad0b2e;box-shadow:inset 0 -3px #bd082c}
+.qr-card-picker a:focus-visible{outline:2px solid #bd082c;outline-offset:-3px}
 </style>
 <section class="qr-studio">
 @php($designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design')
@@ -79,27 +79,47 @@
 @endif
 <input type="hidden" name="design_type" id="qr-design-type-value" value="{{ $designType }}">
 <input type="hidden" name="qr_background_color" value="{{ old('qr_background_color',$sticker['qr_background_color']) }}">
-<div class="qr-studio-toolbar"><label for="qr-preview-type">Card</label><select id="qr-preview-type" aria-label="Choose card type to edit">
-@if($restaurant->isMenuOnly() || request()->filled('menu_id'))
-@foreach($restaurant->menus()->get() as $cardMenu)
-<option value="{{ isset($selectedMenu) && $selectedMenu->id === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id }}" data-menu-url="{{ route('restaurant.tables.index', ['menu_id'=>$cardMenu->id]) }}" @selected(isset($selectedMenu) && $selectedMenu->id === $cardMenu->id && $designType === 'table')>{{ $cardMenu->name }}</option>
+@php
+    $studioCards = [];
+    $menuContext = $restaurant->isMenuOnly() || request()->filled('menu_id');
+    $addStudioCard = function ($value, $label, $query = [], $icon = '▦') use (&$studioCards) {
+        $studioCards[$value] = ['label' => $label, 'url' => route('restaurant.tables.index', $query), 'icon' => $icon];
+    };
+    if (!$menuContext) {
+        $addStudioCard('table', 'Table cards');
+        $addStudioCard('room', 'Room cards', ['card' => 'room'], '♨');
+    }
+    if ($menuContext || isset($selectedMenu)) {
+        foreach ($restaurant->menus()->get() as $cardMenu) {
+            $key = $menuContext && ($selectedMenu->id ?? null) === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id;
+            $addStudioCard($key, $cardMenu->name.($menuContext ? '' : ' · Menu'), ['menu_id' => $cardMenu->id], stripos($cardMenu->name, 'room service') !== false ? '♨' : '▦');
+        }
+    }
+    if (!$restaurant->isMenuOnly() && request()->filled('menu_id')) {
+        $addStudioCard('studio_table', 'Table cards');
+        $addStudioCard('studio_room', 'Room cards', ['card' => 'room'], '♨');
+    }
+    $cardContext = $menuContext && isset($selectedMenu) ? ['menu_id' => $selectedMenu->id] : [];
+    if ($restaurant->informationBoardEnabled()) {
+        $addStudioCard('information', 'Hotel information', $cardContext + ['card' => 'information'], 'ⓘ');
+    }
+    if ($restaurant->reviewsEnabled()) {
+        $addStudioCard('review', 'Guest reviews', $cardContext + ['card' => 'review'], '☆');
+    }
+@endphp
+<div class="qr-studio-toolbar">
+<select id="qr-preview-type" aria-label="Choose card type to edit" hidden>
+@foreach($studioCards as $value => $studioCard)
+<option value="{{ $value }}" data-menu-url="{{ $studioCard['url'] }}" @selected($designType === $value)>{{ $studioCard['label'] }}</option>
 @endforeach
-@else
-<option value="table" @selected($designType === 'table')>Table cards</option>
-<option value="room" @selected($designType === 'room')>Room cards</option>
-@if(isset($selectedMenu))
-@foreach($restaurant->menus()->get() as $cardMenu)
-<option value="menu_{{ $cardMenu->id }}" data-menu-url="{{ route('restaurant.tables.index', ['menu_id'=>$cardMenu->id]) }}">{{ $cardMenu->name }} · Menu</option>
+</select>
+<nav class="qr-card-picker" aria-label="Choose card type to edit">
+@foreach($studioCards as $value => $studioCard)
+<a href="{{ $studioCard['url'] }}" data-card-value="{{ $value }}" @if($designType === $value) aria-current="true" @endif>
+<span aria-hidden="true">{{ $studioCard['icon'] }}</span>{{ $studioCard['label'] }}
+</a>
 @endforeach
-@endif
-@endif
-@if(!$restaurant->isMenuOnly() && request()->filled('menu_id'))
-<option value="studio_table" data-menu-url="{{ route('restaurant.tables.index') }}">Table cards</option>
-<option value="studio_room" data-menu-url="{{ route('restaurant.tables.index', ['card'=>'room']) }}">Room cards</option>
-@endif
-@if($restaurant->informationBoardEnabled())<option value="information" @selected($designType === 'information')>Hotel information</option>@endif
-@if($restaurant->reviewsEnabled())<option value="review" @selected($designType === 'review')>Guest reviews</option>@endif</select>
-<div class="qr-card-picker" role="group" aria-label="Choose card type to edit" hidden></div>
+</nav>
 <button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button>
 <button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button><div class="qr-studio-links">
 @if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))
@@ -447,33 +467,22 @@
   document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;
   status.textContent=`Editing ${activeOrientation} ${designName()} cards.`;
  });
- const cardPicker = form.querySelector('.qr-card-picker');
+ const cardLinks = form.querySelectorAll('[data-card-value]');
  const updateCardPicker = () => {
-  cardPicker.querySelectorAll('button').forEach(button => {
-   button.setAttribute('aria-pressed', String(button.value === type.value));
+  cardLinks.forEach(link => {
+   if (link.dataset.cardValue === type.value) link.setAttribute('aria-current', 'true');
+   else link.removeAttribute('aria-current');
   });
  };
- const cardIcons = { information: 'ⓘ', review: '☆', studio_room: '♨', room: '♨' };
- for (const option of type.options) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.value = option.value;
-  const icon = document.createElement('span');
-  icon.setAttribute('aria-hidden', 'true');
-  icon.textContent = cardIcons[option.value] || (/room service/i.test(option.textContent) ? '♨' : '▦');
-  button.append(icon, option.textContent.trim());
-  button.addEventListener('click', () => {
-   if (type.value === option.value) return;
-   type.value = option.value;
-   type.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  cardPicker.append(button);
- }
+ cardLinks.forEach(link => link.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (type.value === link.dataset.cardValue) return;
+  type.value = link.dataset.cardValue;
+  type.dispatchEvent(new Event('change', { bubbles: true }));
+ }));
  type.addEventListener('change', updateCardPicker);
  updateCardPicker();
- type.hidden = true;
- form.querySelector('label[for="qr-preview-type"]').hidden = true;
- cardPicker.hidden = false;
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
  logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());
