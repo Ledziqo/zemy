@@ -13,32 +13,36 @@
             <span class="text-xs text-zem-muted">{{ __('No sign-up. No real orders or payments.') }}</span>
         </div>
         <p role="status" aria-live="polite" class="px-4 pt-4 text-sm text-zem-muted sm:px-6" x-text="message || 'Try it: add an item, send your order, then manage it as staff.'"></p>
-        <div x-show="view === 'guest'" class="demo-guest grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,1fr)]">
-            <div>
-                <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold"><span x-text="place"></span></p><h3 class="mt-1 text-2xl font-bold" x-text="venue === 'hotel' ? 'Demo Hotel' : 'Demo Café'"></h3></div><a href="#demo-cart" class="demo-cart-link" x-text="'Cart ' + count"></a></div>
+        <div x-show="view === 'guest'" class="demo-guest-shell">
+        <div class="demo-guest grid gap-6 p-4 sm:p-6">
+            <div class="demo-menu-panel">
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold"><span x-text="place"></span></p><h3 class="mt-1 text-2xl font-bold" x-text="venue === 'hotel' ? 'Demo Hotel' : 'Demo Café'"></h3></div><button type="button" @click="$refs.cartDialog.showModal()" class="demo-cart-link" x-text="'Cart ' + count"></button></div>
                 <input type="search" x-model="search" aria-label="Search demo menu" placeholder="Search the menu…" class="demo-search">
                 <div class="mb-4 flex gap-2" aria-label="Menu categories">@foreach(['all' => 'All', 'food' => 'Food', 'drinks' => 'Drinks'] as $value => $label)<button type="button" @click="category = '{{ $value }}'" :aria-pressed="category === '{{ $value }}'" :class="category === '{{ $value }}' ? 'bg-zem-cream text-white' : 'bg-zem-soft text-zem-muted'" class="rounded-full px-4 py-2 text-sm font-semibold">{{ __($label) }}</button>@endforeach</div>
+                <div class="demo-menu-scroll" tabindex="0" role="region" aria-label="Scrollable demo menu">
                 <p x-show="!visibleMenu.length" class="py-5 text-sm text-zem-muted">No matching menu items.</p>
                 <div class="demo-menu-grid">
 <template x-for="item in visibleMenu" :key="item.id"><article class="overflow-hidden rounded-2xl border border-zem-border bg-white"><img :src="@js(asset('assets')).concat('/', item.image)" :alt="item.name" loading="lazy" width="360" height="180" class="h-32 w-full bg-zem-soft object-cover"><div class="p-4"><h4 class="font-semibold" x-text="item.name"></h4><p class="mt-1 min-h-[40px] text-xs leading-5 text-zem-muted" x-text="item.description"></p><div class="mt-3 flex items-center justify-between gap-2"><span class="text-sm font-bold" x-text="money(item.price)"></span><button type="button" @click="selectedItem = item; $nextTick(() => $refs.itemDialog.showModal())" :disabled="!!order" :aria-label="'View and add ' + item.name" class="rounded-lg bg-zem-gold px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{ __('View & add') }}</button></div></div></article></template>
                 </div>
+                </div>
             </div>
-            <aside id="demo-cart" class="self-start rounded-2xl border border-zem-border bg-zem-bg p-5">
+            <dialog x-ref="cartDialog" class="demo-detail demo-payment-sheet" aria-label="Cart"><section class="p-5">
                 <h3 class="font-semibold">{{ __('Cart') }} <span class="text-zem-muted" x-text="count"></span></h3>
                 <div x-show="!order">
                     <p x-show="cart.length === 0" class="py-8 text-center text-sm leading-6 text-zem-muted">{{ __('Something delicious starts here. Add an item from the menu.') }}</p>
                     <div class="mt-4 space-y-4"><template x-for="item in cart" :key="item.id"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-sm font-semibold" x-text="item.name"></p><p class="mt-1 text-xs text-zem-muted" x-text="money(item.price * item.quantity)"></p></div><div class="flex items-center gap-2"><button type="button" @click="remove(item.id)" :aria-label="'Remove one ' + item.name" class="h-9 w-9 rounded-lg border border-zem-border bg-white">−</button><span class="text-sm" x-text="item.quantity"></span><button type="button" @click="add(item.id)" :disabled="item.quantity >= 10" :aria-label="'Add one ' + item.name" class="h-9 w-9 rounded-lg border border-zem-border bg-white disabled:opacity-40">+</button></div></div></template></div>
                     <label x-show="cart.length" class="mt-5 block text-xs font-semibold">{{ __('Order note (optional)') }}<input x-model="note" maxlength="160" placeholder="e.g. No sugar in my coffee" class="mt-2 w-full rounded-lg border border-zem-border bg-white px-3 py-2 text-sm"></label>
                     <div class="mt-5 flex justify-between border-t border-zem-border pt-4 font-semibold"><span>{{ __('Total') }}</span><span x-text="money(total)"></span></div><p class="mt-2 text-xs text-zem-muted">{{ __('Illustrative menu and prices. No extra charges in this demo.') }}</p>
-                    <button type="button" @click="submit()" :disabled="!cart.length" class="mt-5 w-full rounded-xl bg-zem-gold px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{{ __('Send demo order') }} →</button>
+                    <button type="button" @click="$refs.cartDialog.close(); submit()" :disabled="!cart.length" class="mt-5 w-full rounded-xl bg-zem-gold px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{{ __('Send demo order') }} →</button>
                 </div>
-                <div x-show="order" class="mt-4"><span class="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800" x-text="statusLabel"></span><p class="mt-4 text-sm text-zem-muted">{{ __('Your sample order is on the staff board. Switch views to follow its progress.') }}</p><button type="button" @click="view = 'staff'" class="mt-4 text-sm font-semibold text-zem-gold">{{ __('Open staff view') }} →</button></div>
-            </aside>
+                <div x-show="order" class="mt-4"><span class="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800" x-text="statusLabel"></span><p class="mt-4 text-sm text-zem-muted">{{ __('Your sample order is on the staff board. Switch views to follow its progress.') }}</p><button type="button" @click="$refs.cartDialog.close(); view = 'staff'" class="mt-4 text-sm font-semibold text-zem-gold">{{ __('Open staff view') }} →</button></div>
+            </section><form method="dialog"><button>Close</button></form></dialog>
         </div>
-        <div x-show="view === 'guest'" class="demo-service-bar" aria-label="Guest services">
-            <button type="button" @click="callStaff()" :disabled="!!request" x-text="venue === 'hotel' ? 'Call Staff' : 'Call Waiter'"></button>
-            <button type="button" @click="requestBill()" :disabled="!!request">Request Bill</button>
-            <button type="button" @click="$refs.paymentDialog.showModal()">Payment</button>
+        <nav class="demo-service-bar" aria-label="Guest services">
+            <button type="button" @click="callStaff()" :disabled="!!request"><x-ui-icon name="bell"/><span x-text="venue === 'hotel' ? 'Call Staff' : 'Call Waiter'"></span></button>
+            <button type="button" @click="requestBill()" :disabled="!!request"><x-ui-icon name="receipt"/><span>Request Bill</span></button>
+            <button type="button" @click="selectedPayment = null; $refs.paymentDialog.showModal()"><x-ui-icon name="wallet"/><span>Payment</span></button>
+        </nav>
         </div>
         <dialog x-ref="itemDialog" class="demo-detail" aria-label="Menu item details">
             <template x-if="selectedItem"><article>
@@ -48,8 +52,26 @@
             </article></template>
             <form method="dialog"><button>Close</button></form>
         </dialog>
-        <dialog x-ref="paymentDialog" class="demo-detail" aria-label="Payment information">
-            <div><h3>Payment</h3><p>Ask staff about payment options. No real payment is taken in this demo.</p></div>
+        <dialog x-ref="paymentDialog" class="demo-detail demo-payment-sheet" aria-label="Payment methods">
+            <div>
+                <h3>Payment methods</h3>
+                <p>Sample details only. Do not send money.</p>
+                <template x-if="!selectedPayment">
+                    <section class="demo-payment-options" aria-label="Choose a payment method">
+                        <template x-for="method in paymentMethods" :key="method.name">
+                            <button type="button" @click="selectedPayment = method"><x-ui-icon name="wallet"/><span x-text="method.name"></span><span aria-hidden="true">›</span></button>
+                        </template>
+                    </section>
+                </template>
+                <template x-if="selectedPayment">
+                    <section class="demo-payment-account">
+                        <button type="button" @click="selectedPayment = null">← All methods</button>
+                        <h4 x-text="selectedPayment.name"></h4>
+                        <p x-text="selectedPayment.details"></p>
+                        <p x-show="selectedPayment.account">Account name: <strong>Demo Venue</strong><br>Sample number: <strong x-text="selectedPayment.account"></strong></p>
+                    </section>
+                </template>
+            </div>
             <form method="dialog"><button>Close</button></form>
         </dialog>
         <div x-show="view === 'staff'" class="demo-workboard p-4 sm:p-6">
@@ -97,10 +119,22 @@
 .zemtab-demo .demo-empty-requests{background:#fff;border:1px solid #dfe3eb;border-radius:10px;padding:16px;font-size:14px;color:#525f73}
 .zemtab-demo .demo-cart-link{display:inline-block;border-radius:10px;background:#181c24;color:#fff;padding:10px 15px;text-decoration:none;font-weight:700}
 .zemtab-demo .demo-service-bar{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #dfe3eb;background:#fff}
-.zemtab-demo .demo-service-bar button{padding:14px 5px;font-size:13px;font-weight:700}.zemtab-demo .demo-service-bar button:last-child{color:#c91132}
+.zemtab-demo .demo-menu-panel{min-width:0}
+.zemtab-demo .demo-menu-scroll{max-height:clamp(210px,45dvh,520px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;padding:2px 5px 8px}
+.zemtab-demo .demo-service-bar{position:sticky;bottom:0;z-index:1;box-shadow:0 -4px 14px #20232b0c}
+.zemtab-demo .demo-service-bar button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 5px;font-size:12px;font-weight:700}
+.zemtab-demo .demo-service-bar svg,.zemtab-demo .demo-payment-options svg{width:20px;height:20px}
+.zemtab-demo .demo-service-bar button:disabled{opacity:.55}
+.zemtab-demo .demo-payment-sheet{margin:auto auto 0;border-radius:22px 22px 0 0;width:min(100%,540px)}
+.zemtab-demo .demo-payment-options{display:grid;gap:8px}
+.zemtab-demo .demo-payment-options button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px;border:1px solid #dfe3eb;border-radius:10px;text-align:left;font-weight:700}
+.zemtab-demo .demo-payment-account{padding:12px;background:#f5f6f8;border-radius:10px}
+.zemtab-demo .demo-payment-account h4{margin-top:10px;font-weight:700}
+.zemtab-demo .demo-payment-sheet form button{border:1px solid #dfe3eb;border-radius:8px;padding:8px 14px}
+.zemtab-demo .demo-service-bar button:last-child{color:#c91132}
 .zemtab-demo .demo-detail{margin:auto;width:min(90vw,390px);max-height:86vh;overflow:auto;border:1px solid #dfe3eb;border-radius:16px;background:#fff;color:#181c24}
 .zemtab-demo .demo-detail::backdrop{background:#0008}.zemtab-demo .demo-detail img{width:100%;aspect-ratio:1.55;object-fit:cover}
-.zemtab-demo .demo-detail div,.zemtab-demo .demo-detail form{padding:14px}.zemtab-demo .demo-detail h3{font-size:20px;font-weight:700}.zemtab-demo .demo-detail p{margin:8px 0}.zemtab-demo .demo-detail .demo-cart-link{display:block;margin-top:12px}
+.zemtab-demo .demo-detail article>div,.zemtab-demo .demo-detail>div,.zemtab-demo .demo-detail>form{padding:14px}.zemtab-demo .demo-detail h3{font-size:20px;font-weight:700}.zemtab-demo .demo-detail p{margin:8px 0}.zemtab-demo .demo-detail .demo-cart-link{display:block;margin-top:12px}
 .zemtab-demo .demo-staff-shell{display:grid;gap:14px}.zemtab-demo .demo-staff-main{min-width:0}
 .zemtab-demo .demo-staff-nav{background:#fff;border:1px solid #dfe3eb;border-radius:10px;padding:14px;font-size:13px;align-self:start}
 .zemtab-demo .demo-staff-nav span{display:block;color:#525f73}.zemtab-demo .demo-staff-nav div{margin-top:14px;background:#ffeef0;color:#a80d28;border-radius:6px;padding:8px}
