@@ -3,12 +3,42 @@ function zemtabDemo() {
     return {
         venue: 'restaurant', view: 'guest', category: 'all', search: '', cart: [], order: null,
         selectedItem: null, request: '', message: '', note: '',
+        sampleOrders: [], sampleRequests: [],
+        init() { this.seedBoard(); },
         menu: [
             { id: 1, name: 'House pizza', description: 'Tomato, mozzarella and fresh basil.', price: 420, category: 'food', image: 'tulip-pizza.webp' },
             { id: 2, name: 'Banana cake', description: 'A soft slice, baked for a sweet break.', price: 160, category: 'food', image: 'tulip-banana-cake.webp' },
             { id: 3, name: 'Ethiopian coffee', description: 'Freshly brewed, served hot.', price: 80, category: 'drinks', image: 'tulip-traditional-coffee.webp' },
             { id: 4, name: 'Avocado juice', description: 'Smooth, refreshing and made to order.', price: 150, category: 'drinks', image: 'tulip-avocado-juice.webp' },
+            { id: 5, name: 'Margherita pizza', description: 'Tomato sauce, mozzarella and basil.', price: 390, category: 'food', image: '../uploads/menu-items/optimized/tulip-margarita-pizza.webp' },
+            { id: 6, name: 'Four seasons pizza', description: 'Four toppings on a crisp, oven-baked crust.', price: 520, category: 'food', image: '../uploads/menu-items/optimized/tulip-four-season-pizza.webp' },
+            { id: 7, name: 'Vegetarian pizza', description: 'Roasted vegetables and melted mozzarella.', price: 450, category: 'food', image: '../uploads/menu-items/optimized/tulip-vegetarian-pizza.webp' },
+            { id: 8, name: 'Carrot cake', description: 'Spiced carrot cake with a soft crumb.', price: 180, category: 'food', image: '../uploads/menu-items/optimized/tulip-carrot-cake.webp' },
+            { id: 9, name: 'Cookies', description: 'A plate of freshly baked cookies.', price: 120, category: 'food', image: '../uploads/menu-items/optimized/tulip-cookies.webp' },
+            { id: 10, name: 'Torta cake', description: 'A slice of layered cake.', price: 200, category: 'food', image: '../uploads/menu-items/optimized/tulip-torta-cake.webp' },
+            { id: 11, name: 'Cappuccino', description: 'Espresso with milk and a thick layer of foam.', price: 125, category: 'drinks', image: '../uploads/menu-items/optimized/tulip-cappuccino.webp' },
+            { id: 12, name: 'Café latte', description: 'Espresso and steamed milk.', price: 130, category: 'drinks', image: '../uploads/menu-items/optimized/tulip-cafe-latte.webp' },
+            { id: 13, name: 'Double espresso', description: 'Two shots of espresso.', price: 110, category: 'drinks', image: '../uploads/menu-items/optimized/tulip-double-espresso.webp' },
+            { id: 14, name: 'Tea with honey', description: 'Hot tea served with honey.', price: 95, category: 'drinks', image: '../uploads/menu-items/optimized/tulip-tea-with-honey.webp' },
         ],
+        seedBoard() {
+            const places = this.venue === 'hotel' ? ['Room 307', 'Room 105', 'Room 412'] : ['Table 3', 'Table 2', 'Table 5'];
+            this.sampleOrders = [
+                { id: 1041, place: places[0], status: 'preparing', age: '2 min ago', items: [[5, 1], [11, 2]] },
+                { id: 1040, place: places[1], status: 'new', age: '4 min ago', items: [[8, 2], [3, 2]] },
+                { id: 1039, place: places[2], status: 'paid', age: '9 min ago', items: [[7, 1], [4, 1]] },
+            ].map(order => ({
+                ...order, items: order.items.map(([id, quantity]) => ({...this.menu.find(item => item.id === id), quantity})),
+            }));
+            this.sampleRequests = [
+                { id: 1, place: places[0], label: this.venue === 'hotel' ? 'Call Staff' : 'Call Waiter' },
+                { id: 2, place: places[2], label: 'Request Bill' },
+            ];
+        },
+        get activeCount() { return this.sampleOrders.filter(order => order.status !== 'paid').length + Number(!!this.order && this.order.status !== 'paid'); },
+        get completedCount() { return this.sampleOrders.filter(order => order.status === 'paid').length + Number(this.order?.status === 'paid'); },
+        sampleTotal(order) { return order.items.reduce((sum, item) => sum + item.quantity * item.price, 0); },
+        advanceSample(order) { order.status = ({new: 'preparing', preparing: 'paid'})[order.status] || order.status; },
         get place() { return this.venue === 'hotel' ? 'Room 204' : 'Table 7'; },
         get visibleMenu() { const query = this.search.trim().toLowerCase();
             return this.menu.filter(item => (this.category === 'all' || item.category === this.category)
@@ -52,7 +82,7 @@ function zemtabDemo() {
             this.message = 'Demo bill request sent. Open Staff view to see it.';
         },
         completeRequest() { this.request = ''; this.message = 'Demo service request completed.'; },
-        reset(venue = this.venue) { this.venue = venue; this.view = 'guest'; this.category = 'all'; this.search = ''; this.selectedItem = null; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.message = 'Demo reset. Add an item to begin.'; },
+        reset(venue = this.venue) { this.venue = venue; this.view = 'guest'; this.category = 'all'; this.search = ''; this.selectedItem = null; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.seedBoard(); this.message = 'Demo reset. Add an item to begin.'; },
     };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = zemtabDemo;

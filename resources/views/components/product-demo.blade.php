@@ -57,13 +57,20 @@
             <aside class="demo-staff-nav"><strong x-text="venue === 'hotel' ? 'Demo Hotel' : 'Demo Café'"></strong><span>Owner / Manager</span><div aria-current="page">Work Board</div></aside>
             <div class="demo-staff-main">
             <header class="demo-board-header"><p>Live orders</p><h3>Work Board</h3></header>
-            <div class="demo-board-counts"><span x-text="'Active orders: ' + (order && order.status !== 'paid' ? 1 : 0)"></span><span x-text="'Completed today: ' + (order?.status === 'paid' ? 1 : 0)"></span><span x-text="'Active requests: ' + (request ? 1 : 0)"></span></div>
+            <div class="demo-board-counts"><span x-text="'Active orders: ' + activeCount"></span><span x-text="'Completed today: ' + completedCount"></span><span x-text="'Active requests: ' + (sampleRequests.length + Number(!!request))"></span></div>
             <div class="demo-board-grid"><section><h4>Orders</h4>
-            <div x-show="!order" class="rounded-2xl border border-dashed border-zem-border py-12 text-center"><p class="font-semibold">{{ __('Ready for your first order') }}</p><p class="mt-2 text-sm text-zem-muted">{{ __('Add something from the guest menu to see it arrive here.') }}</p><button type="button" @click="view = 'guest'" class="mt-5 rounded-xl bg-zem-gold px-5 py-3 text-sm font-semibold text-white">{{ __('Open guest menu') }}</button></div>
             <template x-if="order"><article class="rounded-2xl border border-zem-border bg-zem-bg p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><h4 class="font-semibold" x-text="'Order #' + order.id + ' · ' + order.place"></h4><p class="mt-1 text-xs text-zem-muted">{{ __('Sample order · just now') }}</p></div><span class="rounded-full border border-zem-border bg-white px-3 py-1 text-xs font-semibold" x-text="statusLabel"></span></div><div class="my-5 space-y-3"><template x-for="item in order.items" :key="item.id"><p class="flex justify-between gap-3 text-sm"><span x-text="item.quantity + ' × ' + item.name"></span><span x-text="money(item.quantity * item.price)"></span></p></template><p x-show="order.note" class="text-sm text-zem-muted" x-text="'Note: ' + order.note"></p></div><div class="flex flex-wrap items-center justify-between gap-3 border-t border-zem-border pt-4"><strong x-text="money(order.total)"></strong><button type="button" x-show="nextAction" @click="advance()" class="rounded-xl bg-zem-gold px-5 py-3 text-sm font-semibold text-white" x-text="nextAction"></button><button type="button" x-show="order.status === 'paid'" @click="reset()" class="rounded-xl border border-zem-border bg-white px-5 py-3 text-sm font-semibold">{{ __('Try again') }}</button></div></article></template>
+            <template x-for="sample in sampleOrders" :key="sample.id">
+                <article class="demo-seeded-order">
+                    <div class="flex items-start justify-between gap-2"><div><strong x-text="'Order #' + sample.id"></strong><p x-text="sample.place + ' · ' + sample.age"></p></div><span class="demo-order-status" x-text="({new: 'New', preparing: 'Preparing', paid: 'Completed'})[sample.status]"></span></div>
+                    <template x-for="item in sample.items" :key="item.id"><div class="demo-order-item"><span x-text="item.quantity + ' × ' + item.name"></span><span x-text="money(item.quantity * item.price)"></span></div></template>
+                    <div class="flex items-center justify-between gap-2 pt-3"><strong x-text="money(sampleTotal(sample))"></strong><button x-show="sample.status !== 'paid'" type="button" class="demo-order-action" @click="advanceSample(sample)" x-text="sample.status === 'new' ? 'Confirm order' : 'Mark as completed'"></button></div>
+                </article>
+            </template>
             </section><section><h4>Service Requests</h4>
-            <p x-show="!request" class="demo-empty-requests">No pending requests.</p>
+            <p x-show="!request && !sampleRequests.length" class="demo-empty-requests">No pending requests.</p>
             <div x-show="request" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5"><p class="text-sm font-semibold" x-text="request"></p><button type="button" @click="completeRequest()" class="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold">{{ __('Mark as completed') }}</button></div>
+            <template x-for="sample in sampleRequests" :key="sample.id"><article class="demo-seeded-order"><strong x-text="sample.place"></strong><p x-text="sample.label"></p><button type="button" class="demo-order-action mt-3" @click="sampleRequests = sampleRequests.filter(item => item.id !== sample.id)">Mark as completed</button></article></template>
             </section></div>
             </div></div>
         </div>
@@ -76,6 +83,11 @@
 .zemtab-demo .demo-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .zemtab-demo .demo-menu-grid img{height:auto;aspect-ratio:1;object-fit:cover}
 .zemtab-demo .demo-menu-grid article button{padding:8px 10px;background:#222733}
+.zemtab-demo .demo-seeded-order{margin-top:10px;border:1px solid #dfe3eb;border-radius:10px;background:#fff;padding:14px;font-size:14px}
+.zemtab-demo .demo-seeded-order p{color:#525f73;font-size:12px}
+.zemtab-demo .demo-order-item{margin-top:8px;padding:8px;background:#f5f6f8;border-radius:6px;display:flex;justify-content:space-between;gap:8px}
+.zemtab-demo .demo-order-status{color:#654700;background:#fff1c3;border-radius:999px;padding:3px 8px;font-size:11px}
+.zemtab-demo .demo-order-action{background:#16713f;color:white;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:700}
 .zemtab-demo .demo-board-header{padding:16px 20px;background:#fff;border:1px solid #dfe3eb;border-radius:12px}
 .zemtab-demo .demo-board-header p{font-size:12px;color:#525f73}
 .zemtab-demo .demo-board-header h3{font-size:26px;line-height:1.3;font-weight:750}
