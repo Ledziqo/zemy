@@ -4,9 +4,9 @@ function zemtabDemo() {
         venue: 'restaurant', view: 'guest', category: 'all', search: '', cart: [], order: null,
         selectedItem: null, selectedPayment: null,
         paymentMethods: [
-            { name: 'Telebirr', account: '09XX XXX XXX', details: 'Mobile wallet transfer' },
-            { name: 'CBE', account: '1000 XXXX XXXX', details: 'Commercial Bank of Ethiopia transfer' },
-            { name: 'Awash Bank', account: 'XXXX XXXX XXXX', details: 'Bank transfer' },
+            { name: 'Telebirr', logo: 'telebirr.png', account: '09XX XXX XXX', details: 'Mobile wallet transfer' },
+            { name: 'CBE', logo: 'cbe.png', account: '1000 XXXX XXXX', details: 'Commercial Bank of Ethiopia transfer' },
+            { name: 'Awash Bank', logo: 'awash.jpg', account: 'XXXX XXXX XXXX', details: 'Bank transfer' },
             { name: 'Cash', account: null, details: 'In a live venue, pay cash to a staff member.' },
         ],
         request: '', message: '', note: '',

@@ -59,13 +59,17 @@
                 <template x-if="!selectedPayment">
                     <section class="demo-payment-options" aria-label="Choose a payment method">
                         <template x-for="method in paymentMethods" :key="method.name">
-                            <button type="button" @click="selectedPayment = method"><x-ui-icon name="wallet"/><span x-text="method.name"></span><span aria-hidden="true">›</span></button>
+                            <button type="button" @click="selectedPayment = method"><span class="demo-payment-icon" aria-hidden="true">
+                                <template x-if="method.logo"><img :src="@js(asset('bank-logos')).concat('/', method.logo)" alt=""></template>
+                                <template x-if="!method.logo"><span><x-ui-icon name="cash"/></span></template>
+                            </span><span x-text="method.name"></span><span aria-hidden="true">›</span></button>
                         </template>
                     </section>
                 </template>
                 <template x-if="selectedPayment">
                     <section class="demo-payment-account">
                         <button type="button" @click="selectedPayment = null">← All methods</button>
+                        <template x-if="selectedPayment.logo"><img class="demo-payment-brand" :src="@js(asset('bank-logos')).concat('/', selectedPayment.logo)" alt=""></template>
                         <h4 x-text="selectedPayment.name"></h4>
                         <p x-text="selectedPayment.details"></p>
                         <p x-show="selectedPayment.account">Account name: <strong>Demo Venue</strong><br>Sample number: <strong x-text="selectedPayment.account"></strong></p>
@@ -126,6 +130,9 @@
 .zemtab-demo .demo-service-bar svg,.zemtab-demo .demo-payment-options svg{width:20px;height:20px}
 .zemtab-demo .demo-service-bar button:disabled{opacity:.55}
 .zemtab-demo .demo-payment-sheet{margin:auto auto 0;border-radius:22px 22px 0 0;width:min(100%,540px)}
+.zemtab-demo .demo-payment-icon{display:grid;place-items:center;width:42px;height:34px}
+.zemtab-demo .demo-payment-icon img,.zemtab-demo .demo-payment-brand{width:42px;height:34px;object-fit:contain}
+.zemtab-demo .demo-payment-brand{width:72px;height:46px;margin-top:10px}
 .zemtab-demo .demo-payment-options{display:grid;gap:8px}
 .zemtab-demo .demo-payment-options button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px;border:1px solid #dfe3eb;border-radius:10px;text-align:left;font-weight:700}
 .zemtab-demo .demo-payment-account{padding:12px;background:#f5f6f8;border-radius:10px}
