@@ -1,4 +1,4 @@
-<div x-data="zemtabDemo()" class="overflow-hidden rounded-3xl border border-zem-border bg-white shadow-xl shadow-black/5">
+<div x-data="zemtabDemo()" class="zemtab-demo overflow-hidden rounded-3xl border border-zem-border bg-white shadow-xl shadow-black/5">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zem-border bg-zem-bg px-4 py-4 sm:px-6">
         <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-zem-green" aria-hidden="true"></span><span class="text-sm font-semibold">{{ __('Interactive demo') }}</span><span class="rounded-md border border-zem-border px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zem-muted">{{ __('Sample venue') }}</span></div>
         <div class="flex items-center gap-3"><label class="sr-only" for="demo-venue">{{ __('Venue type') }}</label><select id="demo-venue" x-model="venue" @change="reset(venue)" class="rounded-lg border border-zem-border bg-white px-3 py-2 text-sm"><option value="restaurant">{{ __('Restaurant') }}</option><option value="hotel">{{ __('Hotel') }}</option></select><button type="button" @click="reset()" class="text-sm font-semibold text-zem-muted hover:text-zem-gold">{{ __('Reset') }}</button></div>
@@ -13,16 +13,18 @@
             <span class="text-xs text-zem-muted">{{ __('No sign-up. No real orders or payments.') }}</span>
         </div>
         <p role="status" aria-live="polite" class="px-4 pt-4 text-sm text-zem-muted sm:px-6" x-text="message || 'Try it: add an item, send your order, then manage it as staff.'"></p>
-        <div x-show="view === 'guest'" class="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,1fr)]">
+        <div x-show="view === 'guest'" class="demo-guest grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,1fr)]">
             <div>
-                <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold">ZemTab demo cafe</p><h3 class="mt-1 font-display text-2xl font-bold" x-text="place"></h3></div><button type="button" @click="callStaff()" :disabled="!!request" class="rounded-lg border border-zem-border px-3 py-2 text-sm font-semibold disabled:opacity-50" x-text="request ? 'Request sent' : (venue === 'hotel' ? 'Call staff' : 'Call waiter')"></button></div>
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold"><span x-text="place"></span></p><h3 class="mt-1 text-2xl font-bold" x-text="venue === 'hotel' ? 'Demo Hotel' : 'Demo Café'"></h3></div><a href="#demo-cart" class="demo-cart-link" x-text="'Cart ' + count"></a></div>
+                <input type="search" x-model="search" aria-label="Search demo menu" placeholder="Search the menu…" class="demo-search">
                 <div class="mb-4 flex gap-2" aria-label="Menu categories">@foreach(['all' => 'All', 'food' => 'Food', 'drinks' => 'Drinks'] as $value => $label)<button type="button" @click="category = '{{ $value }}'" :aria-pressed="category === '{{ $value }}'" :class="category === '{{ $value }}' ? 'bg-zem-cream text-white' : 'bg-zem-soft text-zem-muted'" class="rounded-full px-4 py-2 text-sm font-semibold">{{ __($label) }}</button>@endforeach</div>
-                <div class="grid gap-3 sm:grid-cols-2">
-<template x-for="item in visibleMenu" :key="item.id"><article class="overflow-hidden rounded-2xl border border-zem-border bg-white"><img :src="@js(asset('assets')).concat('/', item.image)" :alt="item.name" loading="lazy" width="360" height="180" class="h-32 w-full bg-zem-soft object-cover"><div class="p-4"><h4 class="font-semibold" x-text="item.name"></h4><p class="mt-1 min-h-[40px] text-xs leading-5 text-zem-muted" x-text="item.description"></p><div class="mt-3 flex items-center justify-between gap-2"><span class="text-sm font-bold" x-text="money(item.price)"></span><button type="button" @click="add(item.id)" :disabled="!!order || quantity(item.id) >= 10" :aria-label="'Add ' + item.name" class="rounded-lg bg-zem-gold px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{ __('Add') }} +</button></div></div></article></template>
+                <p x-show="!visibleMenu.length" class="py-5 text-sm text-zem-muted">No matching menu items.</p>
+                <div class="demo-menu-grid">
+<template x-for="item in visibleMenu" :key="item.id"><article class="overflow-hidden rounded-2xl border border-zem-border bg-white"><img :src="@js(asset('assets')).concat('/', item.image)" :alt="item.name" loading="lazy" width="360" height="180" class="h-32 w-full bg-zem-soft object-cover"><div class="p-4"><h4 class="font-semibold" x-text="item.name"></h4><p class="mt-1 min-h-[40px] text-xs leading-5 text-zem-muted" x-text="item.description"></p><div class="mt-3 flex items-center justify-between gap-2"><span class="text-sm font-bold" x-text="money(item.price)"></span><button type="button" @click="selectedItem = item; $nextTick(() => $refs.itemDialog.showModal())" :disabled="!!order" :aria-label="'View and add ' + item.name" class="rounded-lg bg-zem-gold px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{ __('View & add') }}</button></div></div></article></template>
                 </div>
             </div>
-            <aside class="self-start rounded-2xl border border-zem-border bg-zem-bg p-5">
-                <h3 class="font-semibold">{{ __('Your order') }}</h3>
+            <aside id="demo-cart" class="self-start rounded-2xl border border-zem-border bg-zem-bg p-5">
+                <h3 class="font-semibold">{{ __('Cart') }} <span class="text-zem-muted" x-text="count"></span></h3>
                 <div x-show="!order">
                     <p x-show="cart.length === 0" class="py-8 text-center text-sm leading-6 text-zem-muted">{{ __('Something delicious starts here. Add an item from the menu.') }}</p>
                     <div class="mt-4 space-y-4"><template x-for="item in cart" :key="item.id"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-sm font-semibold" x-text="item.name"></p><p class="mt-1 text-xs text-zem-muted" x-text="money(item.price * item.quantity)"></p></div><div class="flex items-center gap-2"><button type="button" @click="remove(item.id)" :aria-label="'Remove one ' + item.name" class="h-9 w-9 rounded-lg border border-zem-border bg-white">−</button><span class="text-sm" x-text="item.quantity"></span><button type="button" @click="add(item.id)" :disabled="item.quantity >= 10" :aria-label="'Add one ' + item.name" class="h-9 w-9 rounded-lg border border-zem-border bg-white disabled:opacity-40">+</button></div></div></template></div>
@@ -33,12 +35,64 @@
                 <div x-show="order" class="mt-4"><span class="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800" x-text="statusLabel"></span><p class="mt-4 text-sm text-zem-muted">{{ __('Your sample order is on the staff board. Switch views to follow its progress.') }}</p><button type="button" @click="view = 'staff'" class="mt-4 text-sm font-semibold text-zem-gold">{{ __('Open staff view') }} →</button></div>
             </aside>
         </div>
-        <div x-show="view === 'staff'" class="p-4 sm:p-6">
-            <div class="mb-5"><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold">{{ __('Behind the counter') }}</p><h3 class="mt-1 font-display text-2xl font-bold">{{ __('The work board') }}</h3><p class="mt-2 text-sm text-zem-muted">{{ __('In the real app, cashiers confirm orders, kitchen staff prepare them, and cashiers record payment.') }}</p></div>
-            <div x-show="!order && !request" class="rounded-2xl border border-dashed border-zem-border py-12 text-center"><p class="font-semibold">{{ __('Ready for your first order') }}</p><p class="mt-2 text-sm text-zem-muted">{{ __('Add something from the guest menu to see it arrive here.') }}</p><button type="button" @click="view = 'guest'" class="mt-5 rounded-xl bg-zem-gold px-5 py-3 text-sm font-semibold text-white">{{ __('Open guest menu') }}</button></div>
+        <div x-show="view === 'guest'" class="demo-service-bar" aria-label="Guest services">
+            <button type="button" @click="callStaff()" :disabled="!!request" x-text="venue === 'hotel' ? 'Call Staff' : 'Call Waiter'"></button>
+            <button type="button" @click="requestBill()" :disabled="!!request">Request Bill</button>
+            <button type="button" @click="$refs.paymentDialog.showModal()">Payment</button>
+        </div>
+        <dialog x-ref="itemDialog" class="demo-detail" aria-label="Menu item details">
+            <template x-if="selectedItem"><article>
+                <img :src="@js(asset('assets')).concat('/', selectedItem.image)" :alt="selectedItem.name">
+                <div><h3 x-text="selectedItem.name"></h3><p x-text="selectedItem.description"></p><strong x-text="money(selectedItem.price)"></strong>
+                <button type="button" class="demo-cart-link" :disabled="quantity(selectedItem.id) >= 10" @click="add(selectedItem.id); $refs.itemDialog.close()">Add to cart</button></div>
+            </article></template>
+            <form method="dialog"><button>Close</button></form>
+        </dialog>
+        <dialog x-ref="paymentDialog" class="demo-detail" aria-label="Payment information">
+            <div><h3>Payment</h3><p>Ask staff about payment options. No real payment is taken in this demo.</p></div>
+            <form method="dialog"><button>Close</button></form>
+        </dialog>
+        <div x-show="view === 'staff'" class="demo-workboard p-4 sm:p-6">
+            <div class="demo-staff-shell">
+            <aside class="demo-staff-nav"><strong x-text="venue === 'hotel' ? 'Demo Hotel' : 'Demo Café'"></strong><span>Owner / Manager</span><div aria-current="page">Work Board</div></aside>
+            <div class="demo-staff-main">
+            <header class="demo-board-header"><p>Live orders</p><h3>Work Board</h3></header>
+            <div class="demo-board-counts"><span x-text="'Active orders: ' + (order && order.status !== 'paid' ? 1 : 0)"></span><span x-text="'Completed today: ' + (order?.status === 'paid' ? 1 : 0)"></span><span x-text="'Active requests: ' + (request ? 1 : 0)"></span></div>
+            <div class="demo-board-grid"><section><h4>Orders</h4>
+            <div x-show="!order" class="rounded-2xl border border-dashed border-zem-border py-12 text-center"><p class="font-semibold">{{ __('Ready for your first order') }}</p><p class="mt-2 text-sm text-zem-muted">{{ __('Add something from the guest menu to see it arrive here.') }}</p><button type="button" @click="view = 'guest'" class="mt-5 rounded-xl bg-zem-gold px-5 py-3 text-sm font-semibold text-white">{{ __('Open guest menu') }}</button></div>
             <template x-if="order"><article class="rounded-2xl border border-zem-border bg-zem-bg p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><h4 class="font-semibold" x-text="'Order #' + order.id + ' · ' + order.place"></h4><p class="mt-1 text-xs text-zem-muted">{{ __('Sample order · just now') }}</p></div><span class="rounded-full border border-zem-border bg-white px-3 py-1 text-xs font-semibold" x-text="statusLabel"></span></div><div class="my-5 space-y-3"><template x-for="item in order.items" :key="item.id"><p class="flex justify-between gap-3 text-sm"><span x-text="item.quantity + ' × ' + item.name"></span><span x-text="money(item.quantity * item.price)"></span></p></template><p x-show="order.note" class="text-sm text-zem-muted" x-text="'Note: ' + order.note"></p></div><div class="flex flex-wrap items-center justify-between gap-3 border-t border-zem-border pt-4"><strong x-text="money(order.total)"></strong><button type="button" x-show="nextAction" @click="advance()" class="rounded-xl bg-zem-gold px-5 py-3 text-sm font-semibold text-white" x-text="nextAction"></button><button type="button" x-show="order.status === 'paid'" @click="reset()" class="rounded-xl border border-zem-border bg-white px-5 py-3 text-sm font-semibold">{{ __('Try again') }}</button></div></article></template>
-            <div x-show="request" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5"><p class="text-sm font-semibold" x-text="request"></p><button type="button" @click="completeRequest()" class="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold">{{ __('Complete request') }}</button></div>
+            </section><section><h4>Service Requests</h4>
+            <p x-show="!request" class="demo-empty-requests">No pending requests.</p>
+            <div x-show="request" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5"><p class="text-sm font-semibold" x-text="request"></p><button type="button" @click="completeRequest()" class="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold">{{ __('Mark as completed') }}</button></div>
+            </section></div>
+            </div></div>
         </div>
     </div>
 </div>
-@once<script src="{{ asset('assets/product-demo.js') }}?v={{ substr(hash_file('sha256', public_path('assets/product-demo.js')), 0, 12) }}"></script>@endonce
+@once
+<style>
+.zemtab-demo .demo-guest,.zemtab-demo .demo-workboard{background:#f5f6f8;color:#181c24}
+.zemtab-demo .demo-search{width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid #dadfe7;border-radius:10px;background:#fff}
+.zemtab-demo .demo-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.zemtab-demo .demo-menu-grid img{height:auto;aspect-ratio:1;object-fit:cover}
+.zemtab-demo .demo-menu-grid article button{padding:8px 10px;background:#222733}
+.zemtab-demo .demo-board-header{padding:16px 20px;background:#fff;border:1px solid #dfe3eb;border-radius:12px}
+.zemtab-demo .demo-board-header p{font-size:12px;color:#525f73}
+.zemtab-demo .demo-board-header h3{font-size:26px;line-height:1.3;font-weight:750}
+.zemtab-demo .demo-board-counts{display:flex;flex-wrap:wrap;gap:12px 22px;padding:14px 16px;margin:14px 0;background:#fff;border:1px solid #dfe3eb;border-radius:10px;font-size:13px}
+.zemtab-demo .demo-board-grid{display:grid;gap:16px}
+.zemtab-demo .demo-board-grid section>h4{font-size:17px;font-weight:700;margin-bottom:8px}
+.zemtab-demo .demo-empty-requests{background:#fff;border:1px solid #dfe3eb;border-radius:10px;padding:16px;font-size:14px;color:#525f73}
+.zemtab-demo .demo-cart-link{display:inline-block;border-radius:10px;background:#181c24;color:#fff;padding:10px 15px;text-decoration:none;font-weight:700}
+.zemtab-demo .demo-service-bar{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #dfe3eb;background:#fff}
+.zemtab-demo .demo-service-bar button{padding:14px 5px;font-size:13px;font-weight:700}.zemtab-demo .demo-service-bar button:last-child{color:#c91132}
+.zemtab-demo .demo-detail{margin:auto;width:min(90vw,390px);max-height:86vh;overflow:auto;border:1px solid #dfe3eb;border-radius:16px;background:#fff;color:#181c24}
+.zemtab-demo .demo-detail::backdrop{background:#0008}.zemtab-demo .demo-detail img{width:100%;aspect-ratio:1.55;object-fit:cover}
+.zemtab-demo .demo-detail div,.zemtab-demo .demo-detail form{padding:14px}.zemtab-demo .demo-detail h3{font-size:20px;font-weight:700}.zemtab-demo .demo-detail p{margin:8px 0}.zemtab-demo .demo-detail .demo-cart-link{display:block;margin-top:12px}
+.zemtab-demo .demo-staff-shell{display:grid;gap:14px}.zemtab-demo .demo-staff-main{min-width:0}
+.zemtab-demo .demo-staff-nav{background:#fff;border:1px solid #dfe3eb;border-radius:10px;padding:14px;font-size:13px;align-self:start}
+.zemtab-demo .demo-staff-nav span{display:block;color:#525f73}.zemtab-demo .demo-staff-nav div{margin-top:14px;background:#ffeef0;color:#a80d28;border-radius:6px;padding:8px}
+@media(min-width:1024px){.zemtab-demo .demo-staff-shell{grid-template-columns:150px minmax(0,1fr)}}
+@media(min-width:768px){.zemtab-demo .demo-board-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+</style>
+<script src="{{ asset('assets/product-demo.js') }}?v={{ substr(hash_file('sha256', public_path('assets/product-demo.js')), 0, 12) }}"></script>@endonce

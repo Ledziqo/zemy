@@ -1,8 +1,8 @@
 /* A browser-only product walkthrough. No accounts, API calls, payments or real orders. */
 function zemtabDemo() {
     return {
-        venue: 'restaurant', view: 'guest', category: 'all', cart: [], order: null,
-        request: '', message: '', note: '',
+        venue: 'restaurant', view: 'guest', category: 'all', search: '', cart: [], order: null,
+        selectedItem: null, request: '', message: '', note: '',
         menu: [
             { id: 1, name: 'House pizza', description: 'Tomato, mozzarella and fresh basil.', price: 420, category: 'food', image: 'tulip-pizza.webp' },
             { id: 2, name: 'Banana cake', description: 'A soft slice, baked for a sweet break.', price: 160, category: 'food', image: 'tulip-banana-cake.webp' },
@@ -10,7 +10,9 @@ function zemtabDemo() {
             { id: 4, name: 'Avocado juice', description: 'Smooth, refreshing and made to order.', price: 150, category: 'drinks', image: 'tulip-avocado-juice.webp' },
         ],
         get place() { return this.venue === 'hotel' ? 'Room 204' : 'Table 7'; },
-        get visibleMenu() { return this.menu.filter(item => this.category === 'all' || item.category === this.category); },
+        get visibleMenu() { const query = this.search.trim().toLowerCase();
+            return this.menu.filter(item => (this.category === 'all' || item.category === this.category)
+                && (item.name + ' ' + item.description).toLowerCase().includes(query)); },
         get count() { return this.cart.reduce((sum, item) => sum + item.quantity, 0); },
         get total() { return this.cart.reduce((sum, item) => sum + item.price * item.quantity, 0); },
         get nextAction() { return ({new: 'Confirm order', confirmed: 'Start preparing', preparing: 'Mark served', served: 'Record cash payment'})[this.order?.status] || ''; },
@@ -45,8 +47,12 @@ function zemtabDemo() {
             this.message = next === 'paid' ? 'Demo complete. No payment was taken.' : 'Demo order updated: ' + this.statusLabel + '.';
         },
         callStaff() { this.request = this.place + ' · ' + (this.venue === 'hotel' ? 'Guest requests assistance' : 'Guest called the waiter'); this.message = 'Demo request sent. Open Staff view to see it.'; },
+        requestBill() {
+            this.request = this.place + ' · Requested the bill';
+            this.message = 'Demo bill request sent. Open Staff view to see it.';
+        },
         completeRequest() { this.request = ''; this.message = 'Demo service request completed.'; },
-        reset(venue = this.venue) { this.venue = venue; this.view = 'guest'; this.category = 'all'; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.message = 'Demo reset. Add an item to begin.'; },
+        reset(venue = this.venue) { this.venue = venue; this.view = 'guest'; this.category = 'all'; this.search = ''; this.selectedItem = null; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.message = 'Demo reset. Add an item to begin.'; },
     };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = zemtabDemo;
