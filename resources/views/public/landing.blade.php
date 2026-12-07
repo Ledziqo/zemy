@@ -95,8 +95,9 @@
                 <p class="mt-5 max-w-2xl text-base leading-7 text-zem-muted sm:text-xl sm:leading-8">{{ __('A QR ordering system for restaurants, cafes, lounges, and hotels. Guests scan from a table or room, order from their phone, request service, and pay at the end.') }}</p>
                 <div class="mt-6 grid grid-cols-2 gap-3 sm:mt-9 sm:flex sm:flex-wrap">
                     <a href="#demo" class="rounded-lg bg-zem-gold px-4 py-3 text-center text-sm font-extrabold text-white shadow-xl shadow-zem-gold/20 transition hover:bg-zem-redDark sm:px-6 sm:text-base">{{ __('Request Demo') }}</a>
+                    <a href="{{ route('demo') }}" class="rounded-lg border border-zem-gold bg-white px-4 py-3 text-center text-sm font-extrabold text-zem-gold transition hover:bg-zem-gold/10 sm:px-6 sm:text-base">{{ __('Explore demo menu') }}</a>
                     <a href="{{ route('login') }}" class="rounded-lg border border-zem-gold bg-zem-gold/10 px-4 py-3 text-center text-sm font-extrabold text-zem-gold transition hover:bg-zem-gold hover:text-white sm:px-6 sm:text-base">{{ __('Login') }}</a>
-                    <a href="#features" class="col-span-2 rounded-lg border border-zem-border bg-white px-4 py-3 text-center text-sm font-extrabold text-zem-cream transition hover:border-zem-gold hover:bg-zem-gold/10 sm:col-span-1 sm:px-6 sm:text-base">{{ __('See Features') }}</a>
+                    <a href="#features" class="rounded-lg border border-zem-border bg-white px-4 py-3 text-center text-sm font-extrabold text-zem-cream transition hover:border-zem-gold hover:bg-zem-gold/10 sm:col-span-1 sm:px-6 sm:text-base">{{ __('See Features') }}</a>
                 </div>
                 <div class="mt-6 grid max-w-3xl gap-3 sm:grid-cols-2">
                     @foreach([
