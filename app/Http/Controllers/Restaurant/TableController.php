@@ -46,8 +46,15 @@ class TableController extends Controller
     public function index(Request $request)
     {
         $restaurant = $this->restaurant($request, ! $request->filled('print') && ! $request->filled('preview_card'));
-        if ($request->query('print') === 'shared-cards') {
-            $options = $request->validate([
+        $sample = $request->query('print') === 'sample';
+        if ($sample || $request->query('print') === 'shared-cards') {
+            if ($sample) {
+                $this->sharedMenuContext = true;
+                $cards = $restaurant->menus()->where('is_active', true)->pluck('id')->map(fn ($id) => 'menu_'.$id)->all();
+                if ($restaurant->informationBoardEnabled()) $cards[] = 'information';
+                if ($restaurant->reviewsEnabled()) $cards[] = 'review';
+            }
+            $options = $sample ? ['print_cards' => $cards] : $request->validate([
                 'print_cards'=>['required','array','min:1','max:100'],
                 'print_cards.*'=>['required','string','distinct'],
                 'print_options'=>['sometimes','array'],
@@ -70,6 +77,17 @@ class TableController extends Controller
                 abort_unless(match($purpose) {'menu'=>true, 'information'=>$restaurant->informationBoardEnabled(), 'review'=>$restaurant->reviewsEnabled()},403);
                 $designs=$this->qrCardDesigns($restaurant);
                 $type=$purpose==='menu'?'table':$purpose;
+                if ($sample) {
+                    foreach (['landscape', 'portrait'] as $orientation) {
+                        $sticker = $designs[$type]['orientations'][$orientation];
+                        $qrImage = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $sticker));
+                        foreach (['small', 'medium', 'large'] as $size) {
+                            $printCards[] = ['sticker' => array_replace($sticker, ['card_size' => $size]), 'qrImage' => $qrImage];
+                        }
+                    }
+                    $this->selectedMenu = $originalMenu;
+                    continue;
+                }
                 $settings=$options['print_options'][$key]??[];
                 $a4 = (bool) ($settings['a4'] ?? false);
                 $orientation=$a4 ? 'portrait' : ($settings['orientation']??$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation']);
@@ -81,7 +99,7 @@ class TableController extends Controller
                 }
                 $this->selectedMenu=$originalMenu;
             }
-            return view('restaurant.tables.menu-print',compact('restaurant','printCards'));
+            return view('restaurant.tables.menu-print',compact('restaurant','printCards','sample'));
         }
         if ($request->query('card') === 'review') {
             abort_unless($restaurant->reviewsEnabled(), 403);

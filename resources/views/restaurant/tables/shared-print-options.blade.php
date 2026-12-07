@@ -7,7 +7,10 @@
 </style>
 <dialog class="shared-print-dialog" id="shared-print-dialog" aria-labelledby="shared-print-title">
 <form method="get" action="{{ route('restaurant.tables.index') }}" target="_blank" id="shared-print-form">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
 <h2 id="shared-print-title">Print QR cards</h2>
+<a class="qr-save" href="{{ route('restaurant.tables.index', ['print' => 'sample']) }}" target="_blank" rel="noopener">Print sample</a>
+</div>
 <input type="hidden" name="print" value="shared-cards">
 
 <p>Select the cards to include. Each has its own layout and size.</p>

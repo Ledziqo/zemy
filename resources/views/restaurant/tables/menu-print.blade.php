@@ -1,11 +1,25 @@
 @php
-    $preview = request()->boolean('preview');
+    $sample = $sample ?? false;
+    $preview = !$sample && request()->boolean('preview');
     $regular = array_filter($printCards, fn ($card) => empty($card['a4']));
     $regularIndices = array_keys($regular);
-    $layout = !$preview && $regular ? \App\Support\QrPrintLayout::pack($regular) : null;
+    $layout = $sample ? ['paperWidth' => 297, 'paperHeight' => 420] : (!$preview && $regular ? \App\Support\QrPrintLayout::pack($regular) : null);
     $pages = [];
     if ($preview) {
         $pages[] = array_map(fn ($index) => ['index' => $index], array_keys($printCards));
+    } elseif ($sample) {
+        foreach (['landscape', 'portrait'] as $orientation) {
+            foreach (['small', 'medium', 'large'] as $size) {
+                $group = array_filter($regular, fn ($card) => $card['sticker']['orientation'] === $orientation && $card['sticker']['card_size'] === $size);
+                $indices = array_keys($group);
+                foreach (\App\Support\QrPrintLayout::pack($group, true)['pages'] as $placements) {
+                    $pages[] = array_map(function ($placement) use ($indices) {
+                        $placement['index'] = $indices[$placement['index']];
+                        return $placement;
+                    }, $placements);
+                }
+            }
+        }
     } else {
         foreach ($layout['pages'] ?? [] as $placements) {
             $pages[] = array_map(function ($placement) use ($regularIndices) {

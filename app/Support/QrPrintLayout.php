@@ -31,7 +31,7 @@ final class QrPrintLayout
     }
 
     /** Try several MaxRects packing orders and both sheet orientations. */
-    public static function pack(array $cards): array
+    public static function pack(array $cards, bool $sample = false): array
     {
         $rectangles=[];
         foreach (array_values($cards) as $index=>$card) {
@@ -39,7 +39,7 @@ final class QrPrintLayout
             $rectangles[]=compact('index','width','height');
         }
         $best=null;
-        foreach (self::PAPER_SIZES as $orientation=>[$paperWidth,$paperHeight]) {
+        foreach (($sample ? ['portrait' => [297, 420]] : self::PAPER_SIZES) as $orientation=>[$paperWidth,$paperHeight]) {
             foreach (['area','long','height','width','small'] as $order) {
                 $sorted=$rectangles;
                 usort($sorted, function ($a,$b) use ($order) {
