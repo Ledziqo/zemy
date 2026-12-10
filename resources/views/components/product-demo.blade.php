@@ -1,28 +1,33 @@
 <div x-data="zemtabDemo()" class="zemtab-demo overflow-hidden rounded-3xl border border-zem-border bg-white shadow-xl shadow-black/5">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zem-border bg-zem-bg px-4 py-4 sm:px-6">
         <div class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-zem-green" aria-hidden="true"></span><span class="text-sm font-semibold">{{ __('Interactive demo') }}</span><span class="rounded-md border border-zem-border px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zem-muted">{{ __('Sample venue') }}</span></div>
-        <div class="flex items-center gap-3"><label class="sr-only" for="demo-venue">{{ __('Venue type') }}</label><select id="demo-venue" x-model="venue" @change="reset(venue)" class="rounded-lg border border-zem-border bg-white px-3 py-2 text-sm"><option value="restaurant">{{ __('Restaurant') }}</option><option value="hotel">{{ __('Hotel') }}</option></select><button type="button" @click="reset()" class="text-sm font-semibold text-zem-muted hover:text-zem-gold">{{ __('Reset') }}</button></div>
+        <button type="button" @click="reset()" class="text-sm font-semibold text-zem-muted hover:text-zem-gold">{{ __('Reset demo') }}</button>
     </div>
     <noscript><p class="p-6">Enable JavaScript to try the interactive demo. You can still request a guided demo below.</p></noscript>
     <div x-cloak>
         <div class="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-6">
-            <div class="flex rounded-xl bg-zem-soft p-1" aria-label="Demo views">
-                <button type="button" @click="view = 'guest'" :aria-pressed="view === 'guest'" :class="view === 'guest' ? 'bg-white shadow-sm text-zem-cream' : 'text-zem-muted'" class="rounded-lg px-4 py-2.5 text-sm font-semibold">{{ __('Guest menu') }}</button>
-                <button type="button" @click="view = 'staff'" :aria-pressed="view === 'staff'" :class="view === 'staff' ? 'bg-white shadow-sm text-zem-cream' : 'text-zem-muted'" class="rounded-lg px-4 py-2.5 text-sm font-semibold">{{ __('Staff view') }} <span x-show="order || request" class="ml-1 inline-block h-2 w-2 rounded-full bg-zem-gold" aria-label="Activity available"></span></button>
+            <div class="flex flex-wrap gap-1 rounded-xl bg-zem-soft p-1" aria-label="Demo views">
+                @foreach(['room'=>'Guest room', 'guest'=>'Room service menu', 'requests'=>'Guest Requests', 'staff'=>'Work Board'] as $panel => $label)
+                    <button type="button" @click="view = '{{ $panel }}'; message = ''" :aria-pressed="view === '{{ $panel }}'" :class="view === '{{ $panel }}' ? 'bg-white shadow-sm text-zem-cream' : 'text-zem-muted'" class="rounded-lg px-3 py-2.5 text-sm font-semibold">{{ __($label) }}</button>
+                @endforeach
             </div>
             <span class="text-xs text-zem-muted">{{ __('No sign-up. No real orders or payments.') }}</span>
         </div>
-        <p role="status" aria-live="polite" class="px-4 pt-4 text-sm text-zem-muted sm:px-6" x-text="message || 'Try it: add an item, send your order, then manage it as staff.'"></p>
+        <p role="status" aria-live="polite" class="px-4 pt-4 text-sm text-zem-muted sm:px-6" x-text="message || 'Ask for towels or place a room service order, then see where it arrives.'"></p>
+        @include('components.hotel-demo-services')
         <div x-show="view === 'guest'" class="demo-guest-shell">
         <div class="demo-guest grid gap-6 p-4 sm:p-6">
             <div class="demo-menu-panel">
-                <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold"><span x-text="place"></span></p><h3 class="mt-1 text-2xl font-bold" x-text="venue === 'hotel' ? 'Demo Hotel' : 'Demo Café'"></h3></div><button type="button" @click="$refs.cartDialog.showModal()" class="demo-cart-link" x-text="'Cart ' + count"></button></div>
+                <p x-show="!roomUnlocked" class="mb-3 rounded-lg border border-zem-border bg-white p-3 text-sm">
+                    <button type="button" @click="view = 'room'; message = ''" class="font-bold text-zem-red">{{ __('Enter room code to order') }}</button>
+                </p>
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold"><span x-text="place"></span></p><h3 class="mt-1 text-2xl font-bold" x-text="'ZemTab Demo Hotel'"></h3></div><button type="button" @click="$refs.cartDialog.showModal()" class="demo-cart-link" x-text="'Cart ' + count"></button></div>
                 <input type="search" x-model="search" aria-label="Search demo menu" placeholder="Search the menu…" class="demo-search">
                 <div class="mb-4 flex gap-2" aria-label="Menu categories">@foreach(['all' => 'All', 'food' => 'Food', 'drinks' => 'Drinks'] as $value => $label)<button type="button" @click="category = '{{ $value }}'" :aria-pressed="category === '{{ $value }}'" :class="category === '{{ $value }}' ? 'bg-zem-cream text-white' : 'bg-zem-soft text-zem-muted'" class="rounded-full px-4 py-2 text-sm font-semibold">{{ __($label) }}</button>@endforeach</div>
                 <div class="demo-menu-scroll" tabindex="0" role="region" aria-label="Scrollable demo menu">
                 <p x-show="!visibleMenu.length" class="py-5 text-sm text-zem-muted">No matching menu items.</p>
                 <div class="demo-menu-grid">
-<template x-for="item in visibleMenu" :key="item.id"><article class="overflow-hidden rounded-2xl border border-zem-border bg-white"><img :src="@js(asset('assets')).concat('/', item.image)" :alt="item.name" loading="lazy" width="360" height="180" class="h-32 w-full bg-zem-soft object-cover"><div class="p-4"><h4 class="font-semibold" x-text="item.name"></h4><p class="mt-1 min-h-[40px] text-xs leading-5 text-zem-muted" x-text="item.description"></p><div class="mt-3 flex items-center justify-between gap-2"><span class="text-sm font-bold" x-text="money(item.price)"></span><button type="button" @click="selectedItem = item; $nextTick(() => $refs.itemDialog.showModal())" :disabled="!!order" :aria-label="'View and add ' + item.name" class="rounded-lg bg-zem-gold px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{ __('View & add') }}</button></div></div></article></template>
+<template x-for="item in visibleMenu" :key="item.id"><article class="overflow-hidden rounded-2xl border border-zem-border bg-white"><img :src="@js(asset('assets')).concat('/', item.image)" :alt="item.name" loading="lazy" width="360" height="180" class="h-32 w-full bg-zem-soft object-cover"><div class="p-4"><h4 class="font-semibold" x-text="item.name"></h4><p class="mt-1 min-h-[40px] text-xs leading-5 text-zem-muted" x-text="item.description"></p><div class="mt-3 flex items-center justify-between gap-2"><span class="text-sm font-bold" x-text="money(item.price)"></span><button type="button" @click="selectedItem = item; $nextTick(() => $refs.itemDialog.showModal())" :disabled="!roomUnlocked || !!order" :aria-label="'View and add ' + item.name" class="rounded-lg bg-zem-gold px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{ __('View & add') }}</button></div></div></article></template>
                 </div>
                 </div>
             </div>
@@ -59,7 +64,7 @@
                 <template x-if="!selectedPayment">
                     <section class="demo-payment-options" aria-label="Choose a payment method">
                         <template x-for="method in paymentMethods" :key="method.name">
-                            <button type="button" @click="selectedPayment = method"><span class="demo-payment-icon" aria-hidden="true">
+                            <button type="button" @click="selectedPayment = method"><span class="demo-payment-icon" :class="{'demo-payment-icon-awash': method.logo === 'awash.jpg'}" aria-hidden="true">
                                 <template x-if="method.logo"><img :src="@js(asset('bank-logos')).concat('/', method.logo)" alt=""></template>
                                 <template x-if="!method.logo"><span><x-ui-icon name="cash"/></span></template>
                             </span><span x-text="method.name"></span><span aria-hidden="true">›</span></button>
@@ -80,7 +85,7 @@
         </dialog>
         <div x-show="view === 'staff'" class="demo-workboard p-4 sm:p-6">
             <div class="demo-staff-shell">
-            <aside class="demo-staff-nav"><strong x-text="venue === 'hotel' ? 'Demo Hotel' : 'Demo Café'"></strong><span>Owner / Manager</span><div aria-current="page">Work Board</div></aside>
+            <aside class="demo-staff-nav"><strong x-text="'ZemTab Demo Hotel'"></strong><span>Owner / Manager</span><div aria-current="page">Work Board</div></aside>
             <div class="demo-staff-main">
             <header class="demo-board-header"><p>Live orders</p><h3>Work Board</h3></header>
             <div class="demo-board-counts"><span x-text="'Active orders: ' + activeCount"></span><span x-text="'Completed today: ' + completedCount"></span><span x-text="'Active requests: ' + (sampleRequests.length + Number(!!request))"></span></div>
@@ -132,6 +137,8 @@
 .zemtab-demo .demo-payment-sheet{margin:auto auto 0;border-radius:22px 22px 0 0;width:min(100%,540px)}
 .zemtab-demo .demo-payment-icon{display:grid;place-items:center;width:42px;height:34px}
 .zemtab-demo .demo-payment-icon img,.zemtab-demo .demo-payment-brand{width:42px;height:34px;object-fit:contain}
+.zemtab-demo .demo-payment-icon-awash{position:relative;overflow:hidden}
+.zemtab-demo .demo-payment-icon-awash img{position:absolute;max-width:none;width:136px;height:auto;left:-44px;top:-14px}
 .zemtab-demo .demo-payment-brand{width:72px;height:46px;margin-top:10px}
 .zemtab-demo .demo-payment-options{display:grid;gap:8px}
 .zemtab-demo .demo-payment-options button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px;border:1px solid #dfe3eb;border-radius:10px;text-align:left;font-weight:700}

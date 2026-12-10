@@ -1,7 +1,24 @@
 /* A browser-only product walkthrough. No accounts, API calls, payments or real orders. */
 function zemtabDemo() {
     return {
-        venue: 'restaurant', view: 'guest', category: 'all', search: '', cart: [], order: null,
+        venue: 'hotel', view: 'room', category: 'all', search: '', cart: [], order: null,
+        roomUnlocked: false, roomCode: '', doNotDisturb: false,
+        guestRequests: [], selectedService: '', serviceNote: '', serviceQuantity: 1, preferredTime: '',
+        unlockRoom() {
+            this.roomUnlocked = this.roomCode.trim() === '20402040';
+            this.message = this.roomUnlocked ? 'Room 204 is unlocked.' : 'Use the sample room code shown below.';
+        },
+        sendGuestRequest() {
+            if (!this.roomUnlocked || !this.selectedService) return;
+            const department = this.selectedService === 'Report a problem' ? 'Maintenance' : 'Housekeeping';
+            const quantity = this.selectedService === 'Extra towels' ? String(Math.max(1, Math.min(10, Number(this.serviceQuantity) || 1))) : '';
+            this.guestRequests.unshift({
+                id: Date.now(), service: this.selectedService, department, quantity,
+                note: this.serviceNote.trim().slice(0, 250), preferredTime: this.preferredTime, completed: false,
+            });
+            this.selectedService = ''; this.serviceNote = ''; this.serviceQuantity = 1; this.preferredTime = '';
+            this.message = 'Request sent. Open Guest Requests to see it on the staff side.';
+        },
         selectedItem: null, selectedPayment: null,
         paymentMethods: [
             { name: 'Telebirr', logo: 'telebirr.png', account: '09XX XXX XXX', details: 'Mobile wallet transfer' },
@@ -71,7 +88,7 @@ function zemtabDemo() {
             this.cart = this.cart.filter(item => item.quantity > 0);
         },
         submit() {
-            if (!this.cart.length || this.order) return;
+            if (!this.roomUnlocked || !this.cart.length || this.order) return;
             this.order = { id: 1042, place: this.place, items: this.cart.map(item => ({...item})), total: this.total, note: this.note.trim().slice(0, 160), status: 'new' };
             this.cart = []; this.note = ''; this.view = 'staff';
             this.message = 'Demo order sent. You are now seeing the staff view. Confirm the order to continue.';
@@ -89,7 +106,7 @@ function zemtabDemo() {
             this.message = 'Demo bill request sent. Open Staff view to see it.';
         },
         completeRequest() { this.request = ''; this.message = 'Demo service request completed.'; },
-        reset(venue = this.venue) { this.venue = venue; this.view = 'guest'; this.category = 'all'; this.search = ''; this.selectedItem = null; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.seedBoard(); this.message = 'Demo reset. Add an item to begin.'; },
+        reset(venue = this.venue) { this.venue = venue; this.view = 'room'; this.roomUnlocked = false; this.roomCode = ''; this.doNotDisturb = false; this.guestRequests = []; this.selectedService = ''; this.serviceNote = ''; this.serviceQuantity = 1; this.preferredTime = ''; this.category = 'all'; this.search = ''; this.selectedItem = null; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.seedBoard(); this.message = 'Demo reset.'; },
     };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = zemtabDemo;

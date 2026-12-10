@@ -150,11 +150,7 @@ class Restaurant extends Model
 
     public function zemtabBrandBadge(): ?string
     {
-        return match ($this->business_type) {
-            'hotel' => 'for Hotels',
-            'both' => null,
-            default => 'for Restaurants',
-        };
+        return $this->isHotel() || $this->isBoth() ? 'for Hotels' : null;
     }
 
     public function locationLabel(bool $plural = false): string

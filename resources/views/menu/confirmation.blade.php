@@ -1,4 +1,6 @@
-@extends('layouts.app', ['title' => 'Your order | '.$restaurant->name, 'robots' => 'noindex, nofollow', 'accentColor' => $restaurant->primary_color, 'alpine' => true])
+@extends('layouts.app', [
+    'guestAppearance' => !empty($restaurant->settings['guest_appearance']) ? \App\Support\GuestAppearance::colors($restaurant) : null,
+'title' => 'Your order | '.$restaurant->name, 'robots' => 'noindex, nofollow', 'accentColor' => $restaurant->primary_color, 'alpine' => true])
 @section('content')
 <script src="{{ asset('assets/guest-experience.js') }}?v={{ filemtime(public_path('assets/guest-experience.js')) }}"></script>
 @php

@@ -1,4 +1,6 @@
-@extends('layouts.app', ['robots' => 'noindex, nofollow', 'title' => $hotel->name.' · Guest Services'])
+@extends('layouts.app', [
+    'guestAppearance' => !empty($hotel->settings['guest_appearance']) ? \App\Support\GuestAppearance::colors($hotel) : null,
+'robots' => 'noindex, nofollow', 'title' => $hotel->name.' · Guest Services'])
 
 @section('content')
 <main class="mx-auto max-w-2xl space-y-5 px-4 py-8">

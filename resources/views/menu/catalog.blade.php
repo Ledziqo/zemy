@@ -1,4 +1,6 @@
 @extends('layouts.app', [
+    'guestAppearance' => !empty($restaurant->settings['guest_appearance']) ? \App\Support\GuestAppearance::colors($restaurant) : null,
+
     'title' => $restaurant->name.' Digital Menu | ZemTab',
     'description' => 'Browse the current menu and prices at '.$restaurant->name.'.',
     'canonical' => $table ? route('menu.show', [$restaurant->slug, $table->table_number]) : (isset($menu) ? $menu->publicUrl() : \App\Support\PublicMenuCache::catalogUrl($restaurant)),

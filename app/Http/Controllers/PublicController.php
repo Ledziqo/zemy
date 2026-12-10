@@ -27,7 +27,7 @@ class PublicController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'restaurant_name' => ['required', 'string', 'max:255'],
-            'business_type' => ['required', Rule::in(['restaurant', 'hotel'])],
+            'business_type' => ['required', Rule::in(['hotel'])],
             'phone' => ['required', 'string', 'max:50'],
             'email' => EmailValidation::rules(false),
             'location' => ['nullable', 'string', 'max:255'],

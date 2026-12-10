@@ -33,6 +33,7 @@ class RestaurantController extends Controller
     {
         $this->ensureBusinessTypeColumn();
 
+        $request->merge(['business_type' => 'hotel']);
         $data = $this->validated($request);
         $data = $this->withMenuSettings($data);
         $path = storage_path('app/default-qr-design.json');

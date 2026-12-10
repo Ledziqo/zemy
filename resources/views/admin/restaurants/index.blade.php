@@ -9,11 +9,6 @@
         @csrf
         <input name="name" required placeholder="Name" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
         <input name="slug" required placeholder="slug" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
-        <select name="business_type" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2" @disabled(! $hasBusinessType)>
-            <option value="restaurant">Restaurant</option>
-            <option value="hotel" selected>Hotel</option>
-            <option value="both">Restaurant + Hotel</option>
-        </select>
         @include('admin.restaurants.menu-options', ['account' => null])
         <label class="flex items-center gap-2 rounded-md border border-zem-border px-3 py-2"><input name="kitchen_screen_enabled" type="checkbox" value="1" class="accent-zem-gold"> Kitchen screen enabled</label>
         <input name="phone" placeholder="Phone" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">

@@ -31,6 +31,8 @@ class SettingsController extends Controller
             'logo' => ['nullable', 'image', 'max:4096'],
             'cropped_logo' => ['nullable', 'string', 'max:5600000'],
             'cover_image_path' => ['nullable', 'string', 'max:255'],
+            'guest_appearance' => ['sometimes', 'array:background,surface,accent', 'required_array_keys:background,surface,accent'],
+            'guest_appearance.*' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'primary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'service_charge_percentage' => ['nullable', 'numeric', 'min:0'],
             'vat_percentage' => ['nullable', 'numeric', 'min:0'],
@@ -45,15 +47,6 @@ class SettingsController extends Controller
             'awash_qr' => ['nullable', 'image', 'max:4096'],
             'abyssinia_qr' => ['nullable', 'image', 'max:4096'],
             'kitchen_screen_enabled' => ['nullable', 'boolean'],
-            'sticker_background_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'sticker_border_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'sticker_text_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'sticker_accent_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'sticker_qr_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'sticker_qr_background_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'sticker_design' => ['required', 'in:classic,rounded,bold,abstract'],
-            'sticker_table_scan_text' => ['required', 'string', 'max:80'],
-            'sticker_room_scan_text' => ['required', 'string', 'max:80'],
         ]);
 
         $settings = $restaurant->settings ?? [];
@@ -72,17 +65,7 @@ class SettingsController extends Controller
                 };
             }
         }
-        $stickerSettings = [
-            'background_color' => $data['sticker_background_color'],
-            'border_color' => $data['sticker_border_color'],
-            'text_color' => $data['sticker_text_color'],
-            'accent_color' => $data['sticker_accent_color'],
-            'qr_color' => $data['sticker_qr_color'],
-            'qr_background_color' => $data['sticker_qr_background_color'],
-            'design' => $data['sticker_design'],
-            'table_scan_text' => $data['sticker_table_scan_text'],
-            'room_scan_text' => $data['sticker_room_scan_text'],
-        ];
+
         if ($request->filled('cropped_logo')) {
             $data['logo_path'] = ImageOptimizer::storeDataUrl((string) $request->input('cropped_logo'), 'restaurants', 2000, 95);
         } elseif ($request->hasFile('logo')) {
@@ -106,9 +89,9 @@ class SettingsController extends Controller
         }
 
         $restaurant->update([
-            ...collect($data)->except(['service_charge_percentage', 'vat_percentage', 'payment_methods', 'telebirr_number', 'cbe_account_number', 'awash_account_number', 'abyssinia_account_number', 'telebirr_qr', 'telebirr_qr_path', 'cbe_qr', 'cbe_qr_path', 'awash_qr', 'awash_qr_path', 'abyssinia_qr', 'abyssinia_qr_path', 'logo', 'cropped_logo', 'sticker_background_color', 'sticker_border_color', 'sticker_text_color', 'sticker_accent_color', 'sticker_qr_color', 'sticker_qr_background_color', 'sticker_design', 'sticker_table_scan_text', 'sticker_room_scan_text'])->all(),
+            ...collect($data)->except(['service_charge_percentage', 'vat_percentage', 'payment_methods', 'telebirr_number', 'cbe_account_number', 'awash_account_number', 'abyssinia_account_number', 'telebirr_qr', 'telebirr_qr_path', 'cbe_qr', 'cbe_qr_path', 'awash_qr', 'awash_qr_path', 'abyssinia_qr', 'abyssinia_qr_path', 'logo', 'cropped_logo', 'guest_appearance'])->all(),
             'settings' => array_merge($settings, [
-                'qr_sticker' => array_merge($settings['qr_sticker'] ?? [], $stickerSettings),
+                ...isset($data['guest_appearance']) ? ['guest_appearance' => $data['guest_appearance']] : [],
                 'service_charge_percentage' => $data['service_charge_percentage'] ?? 0,
                 'vat_percentage' => $data['vat_percentage'] ?? 0,
                 'payment_methods' => array_values($data['payment_methods'] ?? []),

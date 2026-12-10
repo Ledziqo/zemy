@@ -1,4 +1,6 @@
 @extends('layouts.app', [
+    'guestAppearance' => !empty($restaurant->settings['guest_appearance']) ? \App\Support\GuestAppearance::colors($restaurant) : null,
+
     'title' => $restaurant->name.' Menu - '.$table->displayLabel().' | ZemTab',
     'description' => 'View the digital QR menu for '.$restaurant->name.'. '.$table->displayLabel().'.',
     'keywords' => $restaurant->name.' menu, QR menu, '.$restaurant->locationLabel().' ordering, ZemTab',
