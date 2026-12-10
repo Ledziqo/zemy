@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 
 class MenuController extends Controller
 {
-    private const PUBLIC_MENU_CACHE_SECONDS = 43200;
+    private const PUBLIC_MENU_CACHE_SECONDS = 60;
 
     public function show(Request $request, string $restaurant_slug, string $table_number)
     {
@@ -44,18 +44,15 @@ class MenuController extends Controller
     public function catalog(Request $request, string $restaurant_slug)
     {
         $request->validate(['menu'=>['sometimes','nullable','uuid']]);
-        $restaurant = Restaurant::where('slug', $restaurant_slug)->where('is_active', true)
-            ->with(['categories' => fn ($query) => $query->where('is_active', true),
-                'categories.menuItems' => fn ($query) => $query->orderBy('sort_order')->orderBy('id')])
-            ->firstOrFail();
+        $restaurant = $this->cachedRestaurant($restaurant_slug);
         if ($request->boolean('information')) {
             abort_unless($restaurant->informationBoardEnabled(), 404);
             return response()->view('menu.information', ['restaurant' => $restaurant])->header('Cache-Control', 'no-store');
         }
         $menu = $request->filled('menu')
-            ? $restaurant->menus()->where('public_id', $request->query('menu'))->where('is_active', true)->firstOrFail()
+            ? $restaurant->menus->where('public_id', $request->query('menu'))->where('is_active', true)->first()
             : \App\Models\Menu::defaultFor($restaurant);
-        abort_unless($menu->is_active, 404);
+        abort_unless($menu && $menu->is_active, 404);
         if ($menu->content_settings !== null) $restaurant->settings = array_merge($restaurant->settings ?? [], $menu->content_settings);
         return response()->view('menu.catalog', [
             'restaurant' => $restaurant, 'menu'=>$menu, 'table' => null, 'categories' => $restaurant->categories->where('menu_id', $menu->id),
@@ -63,9 +60,9 @@ class MenuController extends Controller
             ->header('Vary', 'Cookie, Accept-Encoding');
     }
 
-    private function publicMenuPayload(string $restaurantSlug, string $tableNumber): array
+    private function cachedRestaurant(string $restaurantSlug): Restaurant
     {
-        $restaurant = Cache::store('file')->remember(
+        return Cache::store('file')->remember(
             PublicMenuCache::payloadKey($restaurantSlug),
             now()->addSeconds(self::PUBLIC_MENU_CACHE_SECONDS),
             fn () => Restaurant::where('slug', $restaurantSlug)->where('is_active', true)
@@ -74,10 +71,17 @@ class MenuController extends Controller
                     'categories.menuItems' => fn ($query) => $query
                         ->orderBy('sort_order')
                         ->orderBy('id'),
+                    'menus',
                     'tables' => fn ($query) => $query->where('is_active', true),
                 ])
                 ->firstOrFail()
         );
+
+    }
+
+    private function publicMenuPayload(string $restaurantSlug, string $tableNumber): array
+    {
+        $restaurant = $this->cachedRestaurant($restaurantSlug);
 
         $restaurantTable = $restaurant->tables->firstWhere('table_number', $tableNumber);
         abort_unless($restaurantTable, 404);

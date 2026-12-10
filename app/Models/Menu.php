@@ -29,6 +29,7 @@ class Menu extends Model
 
     public static function defaultFor(Restaurant $restaurant): self
     {
+        if ($restaurant->relationLoaded('menus') && ($menu = $restaurant->menus->firstWhere('is_default', true))) return $menu;
         if ($menu = $restaurant->menus()->where('is_default', true)->first()) return $menu;
         return DB::transaction(function () use ($restaurant) {
             Restaurant::whereKey($restaurant->id)->lockForUpdate()->firstOrFail();

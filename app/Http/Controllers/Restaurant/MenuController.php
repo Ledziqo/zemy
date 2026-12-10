@@ -26,6 +26,7 @@ class MenuController extends Controller
             'qr_design'=>(new TableController)->menuDesignTemplate($restaurant,$default),
             'content_settings'=>['menu_sections'=>[], 'menu_price_note'=>''],
         ]);
+        PublicMenuCache::bump($restaurant);
         return redirect()->route('restaurant.menu-items.index', ['menu_id'=>$menu->id])->with('success', 'Menu created. Add categories and items, then print its QR.');
     }
 

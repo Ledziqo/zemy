@@ -48,6 +48,7 @@ class InformationBoardController extends Controller
             ]);
             $locked->update(['settings' => $settings]);
         });
+        PublicMenuCache::bump($restaurant->fresh());
         return redirect()->route('restaurant.settings.edit', ['information_board' => 1])->with('success', 'Information board saved. Your information QR now shows these changes.');
     }
 }

@@ -161,7 +161,6 @@ Route::middleware(['auth', 'role:admin', 'locale'])->prefix('admin')->name('admi
     Route::get('/database/workboard-reset/preview', [Admin\WorkboardResetController::class, 'preview'])->middleware('throttle:10,1')->name('database.workboard-reset.preview');
     Route::post('/database/workboard-reset', [Admin\WorkboardResetController::class, 'reset'])->middleware('throttle:1,5')->name('database.workboard-reset');
     Route::post('/setup-run', [SetupController::class, 'run'])->name('setup.run');
-    Route::post('/database/menu-refresh', [SetupController::class, 'refreshTulipMenu'])->name('database.menu-refresh');
     Route::post('/review-import', [Admin\ReviewImportController::class, 'store'])->name('review-import.store');
     Route::post('/information-import', [Admin\InformationImportController::class, 'store'])->name('information-import.store');
     Route::post('/menu-import', [Admin\MenuImportController::class, 'store'])->name('menu-import.store');

@@ -167,30 +167,11 @@ class SetupController extends Controller
         $output[] = 'Stress test restaurants, users, orders, and related data removed.';
     }
 
+    // Retained only to fail safely while an older deployment still has cached routes.
     public function refreshTulipMenu(Request $request)
     {
         abort_unless($request->user()?->role === 'admin', 403);
-
-        $output = [];
-
-        try {
-            $this->applySubmittedDatabaseConfig($request, $output);
-
-            $output[] = 'Applying the Tulip Olympia menu update...';
-            Artisan::call('migrate', ['--force' => true]);
-            $output[] = Artisan::output();
-
-            // This migration can update menu rows directly, so discard cached
-            // public-menu snapshots and Work Board revisions without touching
-            // a possibly DB-backed default cache store.
-            Cache::store('file')->flush();
-
-            $this->rebuildRuntimeCaches($output);
-
-            return $this->adminMaintenanceResponse(trim(implode("\n", $output)), true);
-        } catch (Throwable $exception) {
-            return $this->adminMaintenanceResponse($this->friendlyError($exception), false);
-        }
+        abort(410, 'Use the standard database maintenance action.');
     }
 
     private function adminMaintenanceResponse(string $output, bool $success)

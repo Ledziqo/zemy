@@ -38,6 +38,6 @@ class PublicMenuCache
 
     public static function payloadKey(string $slug): string
     {
-        return "public_menu_payload:{$slug}";
+        return "public_menu_payload:v2:{$slug}";
     }
 }

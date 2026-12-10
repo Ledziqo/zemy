@@ -19,7 +19,7 @@
     @if($staffRole !== 'kitchen')<span>{{ __('Completed today') }}: <strong x-text="completedCount">{{ $completedCount }}</strong></span>@endif
     @if($staffRole !== 'kitchen')
         <span>{{ __('Active requests') }}: <strong x-text="activeRequests">{{ $activeRequests }}</strong></span>
-        <span class="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-amber-200">{{ __('Due credits') }}: <strong x-text="dueCreditCount">{{ $dueCreditCount }}</strong> · <strong x-text="money(dueCreditTotal)">{{ number_format($dueCreditTotal, 2) }} ETB</strong></span>
+        <span class="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-amber-800 dark:text-amber-200">{{ __('Due credits') }}: <strong x-text="dueCreditCount">{{ $dueCreditCount }}</strong> · <strong x-text="money(dueCreditTotal)">{{ number_format($dueCreditTotal, 2) }} ETB</strong></span>
     @endif
     <span class="text-zem-muted" x-text="pollError || nextPollLabel()"></span>
     <button type="button" @click="poll()" :disabled="polling" class="rounded-md border border-zem-border px-3 py-2 font-bold disabled:opacity-50">{{ __('Refresh') }}</button>
@@ -32,7 +32,7 @@
             <div class="flex gap-2">
                 <button @click="changeFilter('active')" :class="filter==='active'?'bg-zem-gold text-white':'border border-zem-border'" class="rounded-full px-4 py-2 text-sm font-bold">{{ __('Active') }}</button>
                 <button @click="changeFilter('completed')" :class="filter==='completed'?'bg-zem-gold text-white':'border border-zem-border'" class="rounded-full px-4 py-2 text-sm font-bold">{{ $staffRole === 'kitchen' ? __('Ready / done') : __('Completed') }}</button>
-                @if($staffRole !== 'kitchen')<button @click="changeFilter('credit')" :class="filter==='credit'?'bg-amber-500 text-white':'border border-amber-400/50 text-amber-200'" class="rounded-full px-4 py-2 text-sm font-bold">{{ __('Credit') }} <span x-text="'(' + dueCreditCount + ')'">({{ $dueCreditCount }})</span></button>@endif
+                @if($staffRole !== 'kitchen')<button @click="changeFilter('credit')" :class="filter==='credit'?'bg-amber-500 text-white':'border border-amber-400/50 text-amber-800 dark:text-amber-200'" class="rounded-full px-4 py-2 text-sm font-bold">{{ __('Credit') }} <span x-text="'(' + dueCreditCount + ')'">({{ $dueCreditCount }})</span></button>@endif
                 <button @click="changeFilter('all')" :class="filter==='all'?'bg-zem-gold text-white':'border border-zem-border'" class="rounded-full px-4 py-2 text-sm font-bold">{{ __('All') }}</button>
             </div>
         </div>

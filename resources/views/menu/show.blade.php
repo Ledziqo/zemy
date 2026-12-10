@@ -152,6 +152,13 @@
                                     <div class="rounded-xl border border-black/10 bg-neutral-50 p-4">
                                         <p class="text-xs font-extrabold uppercase tracking-widest text-zem-gold">{{ __('Account number') }}</p>
                                         <p class="mt-2 break-words text-lg font-extrabold">{{ $accountNumber ?? 'Ask staff for the account number.' }}</p>
+                                        @if(filled($accountNumber))
+                                            <div x-data="{ copied: false, failed: false }" class="mt-3">
+                                                <button type="button" class="rounded-lg border border-black/20 bg-white px-3 py-2 text-sm font-bold" @click="failed = false; try { await navigator.clipboard.writeText(@js((string) $accountNumber)); copied = true; setTimeout(() => copied = false, 2500); } catch (error) { failed = true; }" x-text="copied ? @js(__('Copied!')) : @js(__('Copy account number'))">{{ __('Copy account number') }}</button>
+                                                <p x-show="failed" x-cloak role="status" class="mt-2 text-sm text-neutral-600">{{ __('Could not copy. Press and hold the account number to copy it.') }}</p>
+                                                <span class="sr-only" role="status" x-text="copied ? @js(__('Account number copied')) : ''"></span>
+                                            </div>
+                                        @endif
                                         <p class="mt-3 text-sm text-neutral-600">Transfer to this {{ $meta['label'] }} account, then show your payment screenshot to staff for confirmation.</p>
                                     </div>
                                     <div class="rounded-xl border border-black/10 bg-neutral-50 p-4">
