@@ -14,20 +14,20 @@
             <span class="text-xs text-zem-muted">{{ __('No sign-up. No real orders or payments.') }}</span>
         </div>
         <p role="status" aria-live="polite" class="px-4 pt-4 text-sm text-zem-muted sm:px-6" x-text="message || 'Ask for towels or place a room service order, then see where it arrives.'"></p>
+        <div class="demo-device-stage" x-ref="deviceStage">
+            <div class="demo-device" :data-device="view === 'room' || view === 'guest' ? 'phone' : 'monitor'">
+                <div class="demo-device-screen" x-effect="view; $el.scrollTop = 0">
         @include('components.hotel-demo-services')
         <div x-show="view === 'guest'" class="demo-guest-shell">
         <div class="demo-guest grid gap-6 p-4 sm:p-6">
             <div class="demo-menu-panel">
-                <p x-show="!roomUnlocked" class="mb-3 rounded-lg border border-zem-border bg-white p-3 text-sm">
-                    <button type="button" @click="view = 'room'; message = ''" class="font-bold text-zem-red">{{ __('Enter room code to order') }}</button>
-                </p>
                 <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold"><span x-text="place"></span></p><h3 class="mt-1 text-2xl font-bold" x-text="'ZemTab Demo Hotel'"></h3></div><button type="button" @click="$refs.cartDialog.showModal()" class="demo-cart-link" x-text="'Cart ' + count"></button></div>
                 <input type="search" x-model="search" aria-label="Search demo menu" placeholder="Search the menu…" class="demo-search">
                 <div class="mb-4 flex gap-2" aria-label="Menu categories">@foreach(['all' => 'All', 'food' => 'Food', 'drinks' => 'Drinks'] as $value => $label)<button type="button" @click="category = '{{ $value }}'" :aria-pressed="category === '{{ $value }}'" :class="category === '{{ $value }}' ? 'bg-zem-cream text-white' : 'bg-zem-soft text-zem-muted'" class="rounded-full px-4 py-2 text-sm font-semibold">{{ __($label) }}</button>@endforeach</div>
                 <div class="demo-menu-scroll" tabindex="0" role="region" aria-label="Scrollable demo menu">
                 <p x-show="!visibleMenu.length" class="py-5 text-sm text-zem-muted">No matching menu items.</p>
                 <div class="demo-menu-grid">
-<template x-for="item in visibleMenu" :key="item.id"><article class="overflow-hidden rounded-2xl border border-zem-border bg-white"><img :src="@js(asset('assets')).concat('/', item.image)" :alt="item.name" loading="lazy" width="360" height="180" class="h-32 w-full bg-zem-soft object-cover"><div class="p-4"><h4 class="font-semibold" x-text="item.name"></h4><p class="mt-1 min-h-[40px] text-xs leading-5 text-zem-muted" x-text="item.description"></p><div class="mt-3 flex items-center justify-between gap-2"><span class="text-sm font-bold" x-text="money(item.price)"></span><button type="button" @click="selectedItem = item; $nextTick(() => $refs.itemDialog.showModal())" :disabled="!roomUnlocked || !!order" :aria-label="'View and add ' + item.name" class="rounded-lg bg-zem-gold px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{ __('View & add') }}</button></div></div></article></template>
+<template x-for="item in visibleMenu" :key="item.id"><article class="overflow-hidden rounded-2xl border border-zem-border bg-white"><img :src="@js(asset('assets')).concat('/', item.image)" :alt="item.name" loading="lazy" width="360" height="180" class="h-32 w-full bg-zem-soft object-cover"><div class="p-4"><h4 class="font-semibold" x-text="item.name"></h4><p class="mt-1 min-h-[40px] text-xs leading-5 text-zem-muted" x-text="item.description"></p><div class="mt-3 flex items-center justify-between gap-2"><span class="text-sm font-bold" x-text="money(item.price)"></span><button type="button" @click="selectedItem = item; $nextTick(() => $refs.itemDialog.showModal())" :disabled="!!order" :aria-label="'View and add ' + item.name" class="rounded-lg bg-zem-gold px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{ __('View & add') }}</button></div></div></article></template>
                 </div>
                 </div>
             </div>
@@ -38,14 +38,14 @@
                     <div class="mt-4 space-y-4"><template x-for="item in cart" :key="item.id"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-sm font-semibold" x-text="item.name"></p><p class="mt-1 text-xs text-zem-muted" x-text="money(item.price * item.quantity)"></p></div><div class="flex items-center gap-2"><button type="button" @click="remove(item.id)" :aria-label="'Remove one ' + item.name" class="h-9 w-9 rounded-lg border border-zem-border bg-white">−</button><span class="text-sm" x-text="item.quantity"></span><button type="button" @click="add(item.id)" :disabled="item.quantity >= 10" :aria-label="'Add one ' + item.name" class="h-9 w-9 rounded-lg border border-zem-border bg-white disabled:opacity-40">+</button></div></div></template></div>
                     <label x-show="cart.length" class="mt-5 block text-xs font-semibold">{{ __('Order note (optional)') }}<input x-model="note" maxlength="160" placeholder="e.g. No sugar in my coffee" class="mt-2 w-full rounded-lg border border-zem-border bg-white px-3 py-2 text-sm"></label>
                     <div class="mt-5 flex justify-between border-t border-zem-border pt-4 font-semibold"><span>{{ __('Total') }}</span><span x-text="money(total)"></span></div><p class="mt-2 text-xs text-zem-muted">{{ __('Illustrative menu and prices. No extra charges in this demo.') }}</p>
-                    <button type="button" @click="$refs.cartDialog.close(); submit()" :disabled="!cart.length" class="mt-5 w-full rounded-xl bg-zem-gold px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{{ __('Send demo order') }} →</button>
+                    <button type="button" @click="$refs.cartDialog.close(); submit(); $nextTick(() => $refs.deviceStage.scrollIntoView({block:'nearest'}))" :disabled="!cart.length" class="mt-5 w-full rounded-xl bg-zem-gold px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{{ __('Send demo order') }} →</button>
                 </div>
                 <div x-show="order" class="mt-4"><span class="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800" x-text="statusLabel"></span><p class="mt-4 text-sm text-zem-muted">{{ __('Your sample order is on the staff board. Switch views to follow its progress.') }}</p><button type="button" @click="$refs.cartDialog.close(); view = 'staff'" class="mt-4 text-sm font-semibold text-zem-gold">{{ __('Open staff view') }} →</button></div>
             </section><form method="dialog"><button>Close</button></form></dialog>
         </div>
         <nav class="demo-service-bar" aria-label="Guest services">
-            <button type="button" @click="callStaff()" :disabled="!!request"><x-ui-icon name="bell"/><span x-text="venue === 'hotel' ? 'Call Staff' : 'Call Waiter'"></span></button>
-            <button type="button" @click="requestBill()" :disabled="!!request"><x-ui-icon name="receipt"/><span>Request Bill</span></button>
+            <button type="button" @click="callStaff(); $nextTick(() => $refs.deviceStage.scrollIntoView({block:'nearest'}))" :disabled="!!request"><x-ui-icon name="bell"/><span x-text="venue === 'hotel' ? 'Call Staff' : 'Call Waiter'"></span></button>
+            <button type="button" @click="requestBill(); $nextTick(() => $refs.deviceStage.scrollIntoView({block:'nearest'}))" :disabled="!!request"><x-ui-icon name="receipt"/><span>Request Bill</span></button>
             <button type="button" @click="selectedPayment = null; $refs.paymentDialog.showModal()"><x-ui-icon name="wallet"/><span>Payment</span></button>
         </nav>
         </div>
@@ -105,10 +105,29 @@
             </section></div>
             </div></div>
         </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 @once
 <style>
+.demo-device-stage { padding: clamp(12px, 3vw, 30px); background: #f0f2f6; }
+.demo-device { position: relative; margin-inline: auto; background: #20232b; }
+.demo-device[data-device="phone"] { max-width: 410px; padding: 10px; border-radius: 32px; box-shadow: 0 10px 26px #10182828; }
+.demo-device[data-device="phone"]::before { content: ""; position: absolute; top: 15px; left: 50%; translate: -50% 0; width: 62px; height: 6px; border-radius: 10px; background: #20232b; z-index: 2; }
+.demo-device-screen { background: #f5f6f8; overflow: auto; overscroll-behavior: contain; }
+.demo-device[data-device="phone"] .demo-device-screen { border-radius: 23px; padding-top: 14px; max-height: min(74dvh, 660px); min-height: min(65dvh, 520px); }
+.demo-device[data-device="phone"] .demo-guest { padding: 12px; }
+.demo-device[data-device="phone"] .demo-menu-grid article img { aspect-ratio: 1.2; }
+.demo-device[data-device="monitor"] { max-width: 1060px; padding: 10px 10px 17px; border-radius: 14px; margin-bottom: 40px; }
+.demo-device[data-device="monitor"] .demo-device-screen { border-radius: 7px; max-height: min(74dvh, 700px); min-height: 330px; }
+.demo-device[data-device="monitor"]::after { content: ""; position: absolute; left: 50%; bottom: -32px; translate: -50% 0; width: 88px; height: 32px; background: #9da3ad; border-bottom: 5px solid #737a86; border-radius: 0 0 9px 9px; }
+@media (max-width: 480px) {
+    .demo-device[data-device="monitor"] { padding: 5px 5px 10px; }
+    .demo-device[data-device="phone"] { padding: 7px; }
+}
+
 .zemtab-demo .demo-guest,.zemtab-demo .demo-workboard{background:#f5f6f8;color:#181c24}
 .zemtab-demo .demo-search{width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid #dadfe7;border-radius:10px;background:#fff}
 .zemtab-demo .demo-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

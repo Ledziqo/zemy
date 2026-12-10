@@ -2,14 +2,10 @@
 function zemtabDemo() {
     return {
         venue: 'hotel', view: 'room', category: 'all', search: '', cart: [], order: null,
-        roomUnlocked: false, roomCode: '', doNotDisturb: false,
+        doNotDisturb: false,
         guestRequests: [], selectedService: '', serviceNote: '', serviceQuantity: 1, preferredTime: '',
-        unlockRoom() {
-            this.roomUnlocked = this.roomCode.trim() === '20402040';
-            this.message = this.roomUnlocked ? 'Room 204 is unlocked.' : 'Use the sample room code shown below.';
-        },
         sendGuestRequest() {
-            if (!this.roomUnlocked || !this.selectedService) return;
+            if (!this.selectedService) return;
             const department = this.selectedService === 'Report a problem' ? 'Maintenance' : 'Housekeeping';
             const quantity = this.selectedService === 'Extra towels' ? String(Math.max(1, Math.min(10, Number(this.serviceQuantity) || 1))) : '';
             this.guestRequests.unshift({
@@ -17,7 +13,8 @@ function zemtabDemo() {
                 note: this.serviceNote.trim().slice(0, 250), preferredTime: this.preferredTime, completed: false,
             });
             this.selectedService = ''; this.serviceNote = ''; this.serviceQuantity = 1; this.preferredTime = '';
-            this.message = 'Request sent. Open Guest Requests to see it on the staff side.';
+            this.view = 'requests';
+            this.message = 'Request sent. Here’s what the hotel team sees.';
         },
         selectedItem: null, selectedPayment: null,
         paymentMethods: [
@@ -88,7 +85,7 @@ function zemtabDemo() {
             this.cart = this.cart.filter(item => item.quantity > 0);
         },
         submit() {
-            if (!this.roomUnlocked || !this.cart.length || this.order) return;
+            if (!this.cart.length || this.order) return;
             this.order = { id: 1042, place: this.place, items: this.cart.map(item => ({...item})), total: this.total, note: this.note.trim().slice(0, 160), status: 'new' };
             this.cart = []; this.note = ''; this.view = 'staff';
             this.message = 'Demo order sent. You are now seeing the staff view. Confirm the order to continue.';
@@ -100,13 +97,14 @@ function zemtabDemo() {
             this.order.status = next;
             this.message = next === 'paid' ? 'Demo complete. No payment was taken.' : 'Demo order updated: ' + this.statusLabel + '.';
         },
-        callStaff() { this.request = this.place + ' · ' + (this.venue === 'hotel' ? 'Guest requests assistance' : 'Guest called the waiter'); this.message = 'Demo request sent. Open Staff view to see it.'; },
+        callStaff() { this.request = this.place + ' · ' + (this.venue === 'hotel' ? 'Guest requests assistance' : 'Guest called the waiter'); this.view = 'staff'; this.message = 'Staff call sent to the Work Board.'; },
         requestBill() {
             this.request = this.place + ' · Requested the bill';
-            this.message = 'Demo bill request sent. Open Staff view to see it.';
+            this.view = 'staff';
+            this.message = 'Bill request sent to the Work Board.';
         },
         completeRequest() { this.request = ''; this.message = 'Demo service request completed.'; },
-        reset(venue = this.venue) { this.venue = venue; this.view = 'room'; this.roomUnlocked = false; this.roomCode = ''; this.doNotDisturb = false; this.guestRequests = []; this.selectedService = ''; this.serviceNote = ''; this.serviceQuantity = 1; this.preferredTime = ''; this.category = 'all'; this.search = ''; this.selectedItem = null; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.seedBoard(); this.message = 'Demo reset.'; },
+        reset(venue = this.venue) { this.venue = venue; this.view = 'room'; this.doNotDisturb = false; this.guestRequests = []; this.selectedService = ''; this.serviceNote = ''; this.serviceQuantity = 1; this.preferredTime = ''; this.category = 'all'; this.search = ''; this.selectedItem = null; this.cart = []; this.order = null; this.request = ''; this.note = ''; this.seedBoard(); this.message = 'Demo reset.'; },
     };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = zemtabDemo;
