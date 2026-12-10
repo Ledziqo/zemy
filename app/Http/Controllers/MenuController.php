@@ -18,9 +18,19 @@ class MenuController extends Controller
         if ($table_number === '__zemtab_menu__') return $this->catalog($request, $restaurant_slug);
         [$restaurant, $restaurantTable] = $this->publicMenuPayload($restaurant_slug, $table_number);
 
+        $roomMenuReadOnly = false;
+        if ($restaurant->guestServicesEnabled()) {
+            $restaurantTable->setRelation('restaurant', $restaurant);
+            if ($restaurantTable->isRoomServicePoint() && (!$request->boolean('room_menu') || !($restaurant->settings['guest_services_menu'] ?? true))) {
+                return redirect()->route('hotel.guest.show', [$restaurant_slug, $table_number])
+                    ->header('Cache-Control', 'private, no-store');
+            }
+            $roomMenuReadOnly = $restaurantTable->isRoomServicePoint() && !$restaurantTable->hasGuestServiceAccess($request);
+        }
+
         $defaultMenu = \App\Models\Menu::defaultFor($restaurant);
         abort_unless($defaultMenu->is_active, 404);
-        return response()->view($restaurant->isMenuOnly() ? 'menu.catalog' : 'menu.show', [
+        return response()->view(($restaurant->isMenuOnly() || $roomMenuReadOnly) ? 'menu.catalog' : 'menu.show', [
             'restaurant' => $restaurant,
             'table' => $restaurantTable,
             'categories' => $restaurant->categories->where('is_active', true)->filter(fn ($category) => $category->menu_id === null || $category->menu_id === $defaultMenu->id),

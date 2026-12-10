@@ -44,6 +44,14 @@ class RestaurantTable extends Model
             && preg_match('/^(room|suite)\b/i', trim((string) $this->table_name)) === 1;
     }
 
+    public function hasGuestServiceAccess(\Illuminate\Http\Request $request): bool
+    {
+        return $this->guest_service_code && hash_equals(
+            $this->guest_service_code,
+            (string) $request->session()->get('hotel_room_access.'.$this->id)
+        );
+    }
+
     public function scanInstruction(): string
     {
         return $this->isRoomServicePoint() ? 'Scan for room service' : 'Scan to order';

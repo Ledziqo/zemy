@@ -1,17 +1,17 @@
-@extends('layouts.dashboard', ['heading' => 'Restaurants & Hotels'])
+@extends('layouts.dashboard', ['heading' => 'Hotel Accounts'])
 
 @section('content')
 @php($hasDashboardAccessStatus = \Illuminate\Support\Facades\Schema::hasColumn('restaurants', 'dashboard_access_status'))
 @php($hasBusinessType = \Illuminate\Support\Facades\Schema::hasColumn('restaurants', 'business_type'))
-<div class="mb-6 rounded-md border border-zem-border bg-zem-card p-4">
-    <h2 class="mb-3 font-display text-lg font-bold">Add new account</h2>
+<details class="mb-6 rounded-xl border border-zem-border bg-zem-card p-4" @if($errors->any()) open @endif>
+    <summary class="mb-3 cursor-pointer font-display text-lg font-bold">Add hotel account</summary>
     <form method="post" action="{{ route('admin.restaurants.store') }}" class="grid gap-3 md:grid-cols-4">
         @csrf
         <input name="name" required placeholder="Name" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
         <input name="slug" required placeholder="slug" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2">
         <select name="business_type" class="rounded-md border border-zem-border bg-zem-bg px-3 py-2" @disabled(! $hasBusinessType)>
             <option value="restaurant">Restaurant</option>
-            <option value="hotel">Hotel</option>
+            <option value="hotel" selected>Hotel</option>
             <option value="both">Restaurant + Hotel</option>
         </select>
         @include('admin.restaurants.menu-options', ['account' => null])
@@ -34,9 +34,20 @@
         @endunless
         <button class="rounded-md bg-zem-gold px-4 py-2 font-bold text-white md:col-span-4">Create account</button>
     </form>
-</div>
+</details>
 
-<div class="grid gap-3">
+<div class="mb-4 flex flex-wrap items-end gap-3">
+    <label class="grid gap-1 text-sm font-semibold">Find an account
+        <input id="hotel-account-search" type="search" placeholder="Hotel name, location or email" class="rounded-lg border border-zem-border bg-zem-card px-3 py-2">
+    </label>
+    <label class="grid gap-1 text-sm font-semibold">Account type
+        <select id="hotel-account-type" class="rounded-lg border border-zem-border bg-zem-card px-3 py-2">
+            <option value="">All accounts</option><option value="hotel">Hotels</option><option value="restaurant">Restaurants</option>
+        </select>
+    </label>
+</div>
+<p id="hotel-account-empty" class="py-4 text-zem-muted" role="status" hidden>No accounts match your filters.</p>
+<div id="restaurant-list" class="grid gap-3">
     @foreach($restaurants as $restaurant)
         @php($subscription = $restaurant->subscriptions->sortBy([['starts_at', 'desc'], ['id', 'desc']])->first())
         @php($owner = $restaurant->users->firstWhere('role', 'restaurant_owner') ?? $restaurant->users->first())
@@ -45,7 +56,7 @@
         @php($daysRemaining = $subscription?->daysRemaining())
         @php($dashboardStatus = $restaurant->dashboard_access_status ?? 'active')
         @php($effectiveDashboardStatus = $restaurant->serviceAccessAllowed($subscription) ? 'active' : ($dashboardStatus === 'revoked' ? 'revoked' : (!$restaurant->is_active ? 'inactive' : 'payment_required')))
-        <article class="rounded-md border border-zem-border bg-zem-card p-4">
+        <article data-account-type="{{ $restaurant->isHotel() || $restaurant->isBoth() ? 'hotel' : 'restaurant' }}" data-account-search="{{ $restaurant->name }} {{ $restaurant->location }} {{ $owner?->email }}" class="rounded-xl border border-zem-border bg-zem-card p-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -64,7 +75,7 @@
                     </div>
                     <p class="mt-2 text-sm text-zem-muted">{{ $restaurant->location ?: 'No location' }} - {{ number_format($restaurant->orders_count) }} orders - Login: {{ $owner?->email ?? 'No login account yet' }}</p>
                 </div>
-                <a href="{{ route('menu.show', [$restaurant->slug, 1]) }}" target="_blank" class="rounded-md border border-zem-border px-4 py-2 text-sm font-bold">View menu</a>
+                <a href="{{ \App\Support\PublicMenuCache::catalogUrl($restaurant) }}" target="_blank" rel="noopener" class="rounded-md border border-zem-border px-4 py-2 text-sm font-bold">View menu</a>
             </div>
             <details class="mt-3 rounded-md border border-zem-border bg-zem-bg p-3">
                 <summary class="cursor-pointer text-sm font-bold text-zem-cream">Edit account</summary>
@@ -165,6 +176,30 @@
                     </div>
                 </div>
             </details>
+            @if($restaurant->isHotel() || $restaurant->isBoth())
+                <details class="mt-4 rounded-lg border border-zem-border p-3">
+                    <summary class="cursor-pointer font-bold">Guest Services · {{ $restaurant->guestServicesEnabled() ? 'Enabled' : 'Off' }}</summary>
+                    <form method="post" action="{{ route('admin.restaurants.guest-services', $restaurant) }}" class="mt-3 grid gap-2">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="enabled" value="0">
+                        <label><input type="checkbox" name="enabled" value="1" @checked($restaurant->guestServicesEnabled())> Enable room QR Guest Services</label>
+                        <input type="hidden" name="menu" value="0">
+                        <label><input type="checkbox" name="menu" value="1" @checked($restaurant->settings['guest_services_menu'] ?? true)> Show room service menu</label>
+                        <label><input type="checkbox" name="dnd" value="1" @checked($restaurant->settings['guest_services_dnd'] ?? false)> Do Not Disturb</label>
+                        @foreach(\App\Http\Controllers\HotelGuestServiceController::SERVICES as $key => [$label, $team])
+                            <div class="flex flex-wrap items-center gap-3">
+                            <label><input type="checkbox" name="services[]" value="{{ $key }}" @checked(in_array($key, $restaurant->settings['guest_services'] ?? [], true))> {{ $label }}</label>
+                                <select name="routing[{{ $key }}]" aria-label="{{ $label }} department" class="rounded-lg border border-zem-border bg-zem-bg p-2">
+                                    @foreach(\App\Http\Controllers\HotelGuestServiceController::DEPARTMENTS as $department)
+                                        <option value="{{ $department }}" @selected(($restaurant->settings['guest_services_routing'][$key] ?? $team) === $department)>{{ ucfirst($department) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                        <button class="w-fit rounded-lg bg-zem-red px-4 py-2 font-bold text-white">Save Guest Services</button>
+                    </form>
+                </details>
+            @endif
         </article>
     @endforeach
 </div>
@@ -180,12 +215,21 @@
         input.disabled = fields.classList.contains('hidden');
         if (! input.disabled) input.focus();
     });
-function filterRestaurants(query) {
-        query = query.toLowerCase();
+    const accountSearch = document.getElementById('hotel-account-search');
+    const accountType = document.getElementById('hotel-account-type');
+    function filterAccounts() {
+        const query = accountSearch.value.trim().toLowerCase();
+        let matches = 0;
         document.querySelectorAll('#restaurant-list > article').forEach(card => {
-            const name = card.querySelector('h3')?.textContent?.toLowerCase() || '';
-            card.style.display = name.includes(query) ? '' : 'none';
+            const visible = (!accountType.value || card.dataset.accountType === accountType.value)
+                && card.dataset.accountSearch.toLowerCase().includes(query);
+            card.hidden = !visible;
+            if (visible) matches++;
         });
+        document.getElementById('hotel-account-empty').hidden = matches > 0;
     }
+    accountSearch.addEventListener('input', filterAccounts);
+    accountType.addEventListener('change', filterAccounts);
+    filterAccounts();
 </script>
 @endsection

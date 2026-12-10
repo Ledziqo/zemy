@@ -11,13 +11,24 @@
     $vat = (float) ($restaurant->settings['vat_percentage'] ?? 0);
     $businessType = strtolower($restaurant->businessTypeLabel());
 @endphp
+@if($restaurant->guestServicesEnabled())
+    <nav class="mb-4 flex flex-wrap gap-2" aria-label="Settings sections">
+        <a href="{{ route('restaurant.settings.edit') }}" class="rounded-lg border border-zem-border px-4 py-2 font-semibold" @unless(request()->boolean('guest_services')) aria-current="page" @endunless>{{ __('General settings') }}</a>
+        <a href="{{ route('restaurant.settings.edit', ['guest_services' => 1]) }}" class="rounded-lg border border-zem-border px-4 py-2 font-semibold" @if(request()->boolean('guest_services')) aria-current="page" @endif>{{ __('Guest Services') }}</a>
+    </nav>
+@endif
+@if($restaurant->guestServicesEnabled() && request()->boolean('guest_services'))
+    @include('restaurant.guest-services-settings')
+@else
 <form method="post" action="{{ route('restaurant.settings.update') }}" enctype="multipart/form-data" class="grid max-w-5xl gap-4 rounded-md border border-zem-border bg-zem-card p-5 md:grid-cols-2 xl:grid-cols-3">
     @csrf @method('PATCH')
+    @unless($restaurant->guestServicesEnabled())
     <div class="rounded-md border border-zem-border bg-zem-bg p-4 md:col-span-2 xl:col-span-3">
         <input type="hidden" name="information_board_enabled" value="0">
         <label class="flex items-center gap-3 font-bold"><input type="checkbox" name="information_board_enabled" value="1" @checked(old('information_board_enabled', $restaurant->informationBoardEnabled()))>Enable information board</label>
         <p class="mt-2 text-sm text-zem-muted">Show the information board editor and guest guide QR cards. Save settings to apply.</p>
     </div>
+    @endunless
     <div class="rounded-md border border-zem-border bg-zem-bg p-4 md:col-span-2 xl:col-span-3">
         <p class="text-sm font-bold text-zem-muted">{{ $restaurant->businessTypeLabel() }} logo shown on scanned menu</p>
         <div class="mt-3 flex flex-wrap items-center gap-4">
@@ -261,4 +272,5 @@
         });
     })();
 </script>
+@endif
 @endsection

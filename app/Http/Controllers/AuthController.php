@@ -48,7 +48,14 @@ class AuthController extends Controller
 
         $profiles = $restaurant->staffProfiles()
             ->where('is_active', true)
-            ->when($restaurant->isMenuOnly(), fn ($query) => $query->where('role', 'owner_manager'))
+            ->when($restaurant->isMenuOnly(), function ($query) use ($restaurant) {
+                $query->where(function ($roles) use ($restaurant) {
+                    $roles->where('role', 'owner_manager');
+                    if ($restaurant->guestServicesEnabled()) {
+                        $roles->orWhere(fn ($staff) => $staff->where('role', 'cashier')->whereNotNull('guest_service_department'));
+                    }
+                });
+            })
             ->when(! $restaurant->kitchenScreenEnabled(), fn ($query) => $query->where('role', '!=', 'kitchen'))
             ->orderByRaw("CASE role WHEN 'owner_manager' THEN 1 WHEN 'cashier' THEN 2 WHEN 'kitchen' THEN 3 ELSE 4 END")
             ->orderBy('name')
@@ -75,7 +82,8 @@ class AuthController extends Controller
             ->first();
 
         if (! $profile || ! in_array($profile->role, StaffProfile::ROLES, true)
-            || ($restaurant->isMenuOnly() && $profile->role !== 'owner_manager')
+            || ($restaurant->isMenuOnly() && $profile->role !== 'owner_manager'
+                && !($restaurant->guestServicesEnabled() && $profile->role === 'cashier' && $profile->guest_service_department))
             || ($profile->role === 'kitchen' && ! $restaurant->kitchenScreenEnabled())
             || ! password_verify($credentials['password'], $profile->password)) {
             return back()->withErrors(['password' => 'Incorrect or unavailable profile.'])->withInput(['profile_id' => $credentials['profile_id']]);
@@ -85,6 +93,10 @@ class AuthController extends Controller
         $request->session()->put('staff_profile_id', $profile->id);
         $request->session()->put('staff_profile_role', $profile->role);
         $request->session()->put('staff_profile_name', $profile->name);
+
+        if ($restaurant->guestServicesEnabled() && $profile->role === 'cashier' && $profile->guest_service_department) {
+            return redirect()->route('restaurant.hotel-services');
+        }
 
         return redirect()->route('restaurant.dashboard');
     }

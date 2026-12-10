@@ -6,6 +6,12 @@
 ])
 
 @section('content')
+@if($table && $restaurant->guestServicesEnabled() && $table->isRoomServicePoint())
+    <div class="mx-auto max-w-2xl px-4 py-2">
+        <a class="font-bold text-zem-gold" href="{{ route('hotel.guest.show', [$restaurant->slug, $table->table_number]) }}">&larr; {{ __('Guest Services') }}</a>
+    </div>
+@endif
+
 @if(!empty($restaurant->settings['menu_price_note']))<p style="padding:12px 20px;text-align:center;">{{ $restaurant->settings['menu_price_note'] }}</p>@endif
 @php
     $photos = $restaurant->menuPhotosEnabled();

@@ -26,8 +26,9 @@ class EnsureStaffProfileSelected
                 ->find($request->session()->get('staff_profile_id'))
             : null);
 
+        $hotelStaff = $profile?->role === 'cashier' && !empty($profile->guest_service_department) && $restaurant?->guestServicesEnabled();
         if (! $profile || ! in_array($profile->role, StaffProfile::ROLES, true)
-            || ($restaurant->isMenuOnly() && $profile->role !== 'owner_manager')
+            || ($restaurant->isMenuOnly() && $profile->role !== 'owner_manager' && !$hotelStaff)
             || ($profile->role === 'kitchen' && ! $restaurant->kitchenScreenEnabled())) {
             $request->session()->forget(['staff_profile_id', 'staff_profile_role', 'staff_profile_name']);
 
@@ -42,6 +43,16 @@ class EnsureStaffProfileSelected
         $request->session()->put('staff_profile_role', $profile->role);
         $request->session()->put('staff_profile_name', $profile->name);
         $request->attributes->set('staff_profile', $profile);
+
+        if ($hotelStaff && in_array($request->route()?->getName(), [
+            'restaurant.hotel-services', 'restaurant.hotel-services.room', 'restaurant.hotel-services.request', 'restaurant.hotel-services.qr',
+        ], true)) {
+            return $next($request);
+        }
+        if ($hotelStaff && $restaurant->isMenuOnly()) {
+            abort_unless($request->route()?->getName() === 'restaurant.dashboard', 403);
+            return redirect()->route('restaurant.hotel-services');
+        }
 
         $workboardRoutes = [
             'restaurant.dashboard', 'restaurant.orders.index', 'restaurant.orders.poll',

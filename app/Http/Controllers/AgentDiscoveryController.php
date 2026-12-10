@@ -26,7 +26,7 @@ class AgentDiscoveryController extends Controller
 
     public function llms()
     {
-        return response("# ZemTab\n\n> QR menus and hospitality tools operated by Maxrez Graphics & Printing plc in Ethiopia.\n\n".
+        return response("# ZemTab\n\n> Room QR menus and guest services for hotels, operated by Maxrez Graphics & Printing plc in Ethiopia.\n\n".
             PublicBusiness::markdown()."\n## Agent access\n\n- [Homepage Markdown](".url('/index.md').")\n- [MCP server card](".url('/.well-known/mcp/server-card.json').")\n- MCP endpoint: ".url('/mcp')." (public information only; no customer records or write actions).\n",200,['Content-Type'=>'text/plain; charset=utf-8']);
     }
 

@@ -18,6 +18,11 @@ class OrderController extends Controller
         $restaurant = Restaurant::where('slug', $restaurant_slug)->where('is_active', true)->firstOrFail();
         abort_if($restaurant->isMenuOnly(), 403, 'Ordering is disabled for this digital menu.');
         $restaurantTable = $restaurant->tables()->where('table_number', $table_number)->where('is_active', true)->firstOrFail();
+        if ($restaurant->guestServicesEnabled() && $restaurantTable->isRoomServicePoint()) {
+            abort_unless(($restaurant->settings['guest_services_menu'] ?? true)
+                && $restaurantTable->hasGuestServiceAccess($request)
+                && $restaurant->serviceAccessAllowed($restaurant->latestSubscription()), 403, 'Unlock room services with the current room code.');
+        }
 
         $data = $request->validate([
             'customer_name' => ['nullable', 'string', 'max:255'],
@@ -128,6 +133,11 @@ class OrderController extends Controller
         $restaurant = Restaurant::where('slug', $restaurant_slug)->where('is_active', true)->firstOrFail();
         abort_if($restaurant->isMenuOnly(), 403, 'Ordering is disabled for this digital menu.');
         $restaurantTable = $restaurant->tables()->where('table_number', $table_number)->where('is_active', true)->firstOrFail();
+        if ($restaurant->guestServicesEnabled() && $restaurantTable->isRoomServicePoint()) {
+            abort_unless(($restaurant->settings['guest_services_menu'] ?? true)
+                && $restaurantTable->hasGuestServiceAccess($request)
+                && $restaurant->serviceAccessAllowed($restaurant->latestSubscription()), 403, 'Unlock room services with the current room code.');
+        }
         $visit = $visits->current($request, $restaurant, $restaurantTable);
         abort_unless($visit && $order->restaurant_id === $restaurant->id && $order->table_id === $restaurantTable->id && $order->guest_session_id === $visit->id, 404);
 

@@ -15,6 +15,8 @@
     $staffRole = session('staff_profile_role', 'owner_manager');
     $profileName = session('staff_profile_name', 'Owner/Manager');
     $accountLabel = $isAdmin ? __('Admin') : ($dashboardRestaurant?->name ?? __('Restaurant')) . ' - ' . ($staffRole === 'owner_manager' ? __('Owner/Manager') : ($staffRole === 'cashier' ? __('Cashier') : __('Kitchen')));
+    $isHotelWorkspace = $dashboardRestaurant && ($dashboardRestaurant->isHotel() || $dashboardRestaurant->isBoth());
+    $staffDepartment = request()->attributes->get('staff_profile')?->guest_service_department;
     $supportedLocales = ['en' => 'English', 'am' => 'አማርኛ', 'ar' => 'العربية', 'zh' => '中文'];
 
     $pageDescription = match(request()->route()?->getName()) {
@@ -24,7 +26,8 @@
         'restaurant.tables.index' => 'Design your QR cards and prepare a printout in a few simple steps.',
         'restaurant.settings.edit' => request()->boolean('information_board') ? 'A helpful, beautifully presented guide for your guests.' : 'Make ZemTab work for your venue and your team.',
         'restaurant.dashboard' => 'A clear view of your orders, service and sales.',
-        'restaurant.orders.index' => 'Stay on top of every order and guest request.',
+        'restaurant.orders.index' => $isHotelWorkspace ? 'Manage room service orders, staff calls and bill requests.' : 'Stay on top of every order and guest request.',
+        'restaurant.hotel-services' => 'Handle room requests, Do Not Disturb and guest access.',
         'restaurant.analytics' => 'Understand your sales and discover what guests love.',
         'restaurant.staff-profiles.index' => 'Give every team member the right tools and access.',
         'restaurant.cashier-reports' => 'Review your team collections and payment activity.',
@@ -33,7 +36,7 @@
     $links = $isAdmin
         ? [
             ['Overview', route('admin.dashboard')],
-            ['Restaurants & Hotels', route('admin.restaurants.index')],
+            ['Hotel Accounts', route('admin.restaurants.index')],
             ['Users', route('admin.users.index')],
             ['Demo Requests', route('admin.demo-requests.index')],
             ['Subscriptions', route('admin.subscriptions.index')],
@@ -72,6 +75,13 @@
             [__('Settings'), route('restaurant.settings.edit')],
         ];
     }
+    if (!$isAdmin && $dashboardRestaurant?->isMenuOnly() && $staffRole === 'cashier') {
+        $links = [];
+    }
+    if (!$isAdmin && $dashboardRestaurant?->guestServicesEnabled() &&
+        ($staffRole === 'owner_manager' || ($staffRole === 'cashier' && request()->attributes->get('staff_profile')?->guest_service_department))) {
+        $links[] = [__('Guest Services'), route('restaurant.hotel-services')];
+    }
     if (!$isAdmin && $staffRole === 'owner_manager' && $dashboardRestaurant?->reviewsEnabled()) {
         $links[] = [__('Guest reviews'), route('restaurant.reviews.index')];
     }
@@ -87,6 +97,45 @@
             $settingsLink = array_splice($links, $settingsIndex, 1);
             $links[] = $settingsLink[0];
         }
+    }
+    $navGroups = [];
+    foreach ($links as [$label, $url]) {
+        $path = parse_url($url, PHP_URL_PATH);
+        if ($isAdmin) {
+            $group = match (true) {
+                str_contains($path, 'subscriptions'), str_contains($path, 'payments'), str_contains($path, 'payment-settings') => 'Billing',
+                str_contains($path, 'database') => 'Maintenance',
+                default => 'Hotel operations',
+            };
+        } elseif (!$isHotelWorkspace || $staffRole !== 'owner_manager') {
+            $group = $staffRole === 'owner_manager' ? 'Workspace' : 'Your work';
+        } else {
+            $group = match (true) {
+                str_contains($url, 'information_board=1'), str_contains($path, '/menus'), str_contains($path, 'menu-items'),
+                str_contains($path, 'categories'), str_contains($path, 'tables'), str_contains($path, '/reviews') => 'Guest content & QR',
+                str_contains($path, 'staff-profiles'), str_contains($path, 'settings') => 'Hotel setup',
+                str_contains($path, 'analytics'), str_contains($path, 'cashier-reports') => 'Reports',
+                default => 'Daily work',
+            };
+        }
+        if ($isHotelWorkspace && str_contains($path, '/orders')) $label = __('Room service orders');
+        $navGroups[$group][] = [$label, $url];
+    }
+    $dailyWork = $navGroups['Daily work'] ?? [];
+    $guestServicesIndex = collect($dailyWork)->search(fn ($link) => $link[1] === route('restaurant.hotel-services'));
+    if ($guestServicesIndex !== false) {
+        $guestServicesLink = array_splice($dailyWork, $guestServicesIndex, 1)[0];
+        array_splice($dailyWork, 1, 0, [$guestServicesLink]);
+        $navGroups['Daily work'] = $dailyWork;
+    }
+    if ($isHotelWorkspace && $staffRole === 'owner_manager') {
+        $navGroups = array_replace(array_intersect_key(array_fill_keys(['Daily work','Guest content & QR','Reports','Hotel setup'], []), $navGroups), $navGroups);
+    }
+    if ($staffDepartment && isset($navGroups['Your work'])) {
+        $work = $navGroups['Your work'];
+        $index = collect($work)->search(fn ($link) => $link[1] === route('restaurant.hotel-services'));
+        if ($index !== false) array_unshift($work, array_splice($work, $index, 1)[0]);
+        $navGroups['Your work'] = $work;
     }
 @endphp
 <!doctype html>
@@ -146,10 +195,9 @@
             <p class="mt-1 text-xs text-zem-muted">{{ $isAdmin ? auth()->user()->name : $profileName }}</p>
         </div>
         <nav id="dashboard-navigation" aria-label="{{ __('Main navigation') }}" :class="navigationOpen ? '!block' : 'hidden'" class="dashboard-nav hidden space-y-1 overflow-y-auto px-3 pb-4 lg:!block lg:flex-1">
-            @foreach($links as [$label, $url])
-                @if(($isAdmin && $loop->index === 4) || (!$isAdmin && $staffRole === 'owner_manager' && $loop->index === 4))
-                    <p class="dashboard-nav-label">{{ $isAdmin ? __('Billing & settings') : __('Manage your space') }}</p>
-                @endif
+            @foreach($navGroups as $group => $groupLinks)
+                <p class="dashboard-nav-label">{{ __($group) }}</p>
+                @foreach($groupLinks as [$label, $url])
                 <a href="{{ $url }}" @if(str_contains($url, '?') ? request()->fullUrl() === $url : (url()->current() === $url && !request()->boolean('information_board'))) aria-current="page" @endif class="rounded-lg px-3 py-2 text-sm font-medium text-zem-muted transition hover:bg-zem-soft hover:text-zem-cream">@php
                     $path = parse_url($url, PHP_URL_PATH);
                     $iconName = match (true) {
@@ -157,6 +205,7 @@
                         str_contains($path, 'menu-items'), str_contains($path, '/menus') => 'menu',
                         str_contains($path, 'categories') => 'categories',
                         str_contains($path, 'tables') => 'qr',
+                        str_contains($path, 'guest-services') => 'bell',
                         str_contains($path, 'orders') => 'orders',
                         str_contains($path, 'analytics'), str_contains($path, 'cashier') => 'analytics',
                         str_contains($path, 'staff-profiles'), str_contains($path, 'users'), str_contains($path, 'demo-requests') => 'people',
@@ -168,6 +217,7 @@
                     };
                 @endphp
                 <x-ui-icon :name="$iconName" /><span>{{ $label }}</span></a>
+                @endforeach
             @endforeach
         </nav>
         <div :class="navigationOpen ? '!block' : 'hidden'" class="hidden border-t border-zem-border p-4 lg:!block">

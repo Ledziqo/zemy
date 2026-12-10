@@ -18,8 +18,8 @@
 @php
     $printChoices = [];
     foreach ($restaurant->menus()->where('is_active', true)->get() as $printMenu) $printChoices['menu_'.$printMenu->id] = $printMenu->name.' menu';
-    if ($restaurant->informationBoardEnabled()) $printChoices['information']='Information card';
-    if ($restaurant->reviewsEnabled()) $printChoices['review']='Review card';
+    if ($restaurant->informationCardEnabled()) $printChoices['information']='Information card';
+    if ($restaurant->reviewCardEnabled()) $printChoices['review']='Review card';
 @endphp
 @foreach($printChoices as $purpose => $label)
 @php($type = str_starts_with($purpose, 'menu_') ? 'table' : $purpose)

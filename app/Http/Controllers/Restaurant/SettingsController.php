@@ -57,7 +57,9 @@ class SettingsController extends Controller
         ]);
 
         $settings = $restaurant->settings ?? [];
-        $settings['information_board_enabled'] = $request->boolean('information_board_enabled');
+        if (!$restaurant->guestServicesEnabled()) {
+            $settings['information_board_enabled'] = $request->boolean('information_board_enabled');
+        }
         unset($data['information_board_enabled']);
         // Hidden operational fields must survive menu-only branding edits and later upgrades.
         if ($restaurant->isMenuOnly()) {

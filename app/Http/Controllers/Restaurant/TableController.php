@@ -51,8 +51,8 @@ class TableController extends Controller
             if ($sample) {
                 $this->sharedMenuContext = true;
                 $cards = $restaurant->menus()->where('is_active', true)->pluck('id')->map(fn ($id) => 'menu_'.$id)->all();
-                if ($restaurant->informationBoardEnabled()) $cards[] = 'information';
-                if ($restaurant->reviewsEnabled()) $cards[] = 'review';
+                if ($restaurant->informationCardEnabled()) $cards[] = 'information';
+                if ($restaurant->reviewCardEnabled()) $cards[] = 'review';
             }
             $options = $sample ? ['print_cards' => $cards] : $request->validate([
                 'print_cards'=>['required','array','min:1','max:100'],
@@ -74,7 +74,7 @@ class TableController extends Controller
                     $this->selectedMenu=$restaurant->menus()->findOrFail($match[1]);
                     $purpose='menu';
                 } elseif (!in_array($key,['menu','information','review'],true)) abort(422, 'Unknown card.');
-                abort_unless(match($purpose) {'menu'=>true, 'information'=>$restaurant->informationBoardEnabled(), 'review'=>$restaurant->reviewsEnabled()},403);
+                abort_unless(match($purpose) {'menu'=>true, 'information'=>$restaurant->informationCardEnabled(), 'review'=>$restaurant->reviewCardEnabled()},403);
                 $designs=$this->qrCardDesigns($restaurant);
                 $type=$purpose==='menu'?'table':$purpose;
                 if ($sample) {
@@ -102,7 +102,7 @@ class TableController extends Controller
             return view('restaurant.tables.menu-print',compact('restaurant','printCards','sample'));
         }
         if ($request->query('card') === 'review') {
-            abort_unless($restaurant->reviewsEnabled(), 403);
+            abort_unless($restaurant->reviewCardEnabled(), 403);
             $designs = $this->qrCardDesigns($restaurant);
             $options = $request->validate(['orientation'=>['sometimes','in:portrait,landscape'], 'size'=>['sometimes','in:small,medium,large']]);
             $orientation = $options['orientation'] ?? $designs['review']['preferred_orientation'];
@@ -136,7 +136,7 @@ class TableController extends Controller
             $printCards = [['sticker' => $sticker, 'qrImage' => 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, $table, $sticker)), 'locationLabel' => $table->displayLabel()]];
             return view('restaurant.tables.menu-print', compact('restaurant', 'printCards'));
         }
-        if ($request->query('card') === 'information') abort_unless($restaurant->informationBoardEnabled(), 403);
+        if ($request->query('card') === 'information') abort_unless($restaurant->informationCardEnabled(), 403);
         if ($restaurant->isMenuOnly() || $request->filled('menu_id') || $request->query('card') === 'information') {
             if ($request->query('download') === 'menu-qr') return $this->menuQr($request);
             if ($request->query('print') === 'menu-card') {
@@ -148,7 +148,7 @@ class TableController extends Controller
                     'information_size' => ['sometimes', 'in:small,medium,large'],
                 ]);
                 $choice = $options['print_card'] ?? ($request->query('card') === 'information' ? 'information' : 'menu');
-                if (in_array($choice, ['information', 'both'], true)) abort_unless($restaurant->informationBoardEnabled(), 403);
+                if (in_array($choice, ['information', 'both'], true)) abort_unless($restaurant->informationCardEnabled(), 403);
                 abort_unless($restaurant->isMenuOnly() || $choice === 'information', 403);
                 $designs = $this->qrCardDesigns($restaurant);
                 $printCards = [];
@@ -192,11 +192,11 @@ class TableController extends Controller
                 'label' => $previewTable?->displayLabel() ?? ($type === 'room' ? 'Room 204' : 'Table 1'),
             ];
         }
-        if ($restaurant->reviewsEnabled()) $previewCards['review'] = $this->sharedPreviewCards($restaurant, $designs)['review'];
-        if ($restaurant->informationBoardEnabled()) $previewCards['information'] = $this->sharedPreviewCards($restaurant, $designs)['information'];
+        if ($restaurant->reviewCardEnabled()) $previewCards['review'] = $this->sharedPreviewCards($restaurant, $designs)['review'];
+        if ($restaurant->informationCardEnabled()) $previewCards['information'] = $this->sharedPreviewCards($restaurant, $designs)['information'];
         $allowedTypes = ['table', 'room'];
-        if ($restaurant->informationBoardEnabled()) $allowedTypes[] = 'information';
-        if ($restaurant->reviewsEnabled()) $allowedTypes[] = 'review';
+        if ($restaurant->informationCardEnabled()) $allowedTypes[] = 'information';
+        if ($restaurant->reviewCardEnabled()) $allowedTypes[] = 'review';
         $requestedType = old('design_type', $request->query('card', 'table'));
         $designType = in_array($requestedType, $allowedTypes, true) ? $requestedType : 'table';
         $designOrientation = old('orientation', $designs[$designType]['preferred_orientation']);
@@ -217,8 +217,8 @@ class TableController extends Controller
     {
         $cards = [];
         foreach (['table', 'room', 'information', 'review'] as $type) {
-            if ($type === 'information' && !$restaurant->informationBoardEnabled()) continue;
-            if ($type === 'review' && !$restaurant->reviewsEnabled()) continue;
+            if ($type === 'information' && !$restaurant->informationCardEnabled()) continue;
+            if ($type === 'review' && !$restaurant->reviewCardEnabled()) continue;
             $sticker = $designs[$type]['orientations'][$designs[$type]['preferred_orientation']];
             $cards[$type] = ['qr' => 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $sticker)), 'label' => ''];
         }
@@ -228,7 +228,7 @@ class TableController extends Controller
     public function menuQr(Request $request)
     {
         $restaurant = $this->restaurant($request);
-        if ($request->query('card') === 'information') abort_unless($restaurant->informationBoardEnabled(), 403);
+        if ($request->query('card') === 'information') abort_unless($restaurant->informationCardEnabled(), 403);
         $designs = $this->qrCardDesigns($restaurant);
         $type = $request->query('card') === 'information' ? 'information' : 'table';
         $sticker = $designs[$type]['orientations'][$designs[$type]['preferred_orientation']];
@@ -297,8 +297,8 @@ class TableController extends Controller
         $restaurant = $this->restaurant($request);
         $settings = $restaurant->settings ?? [];
         $type = $restaurant->isMenuOnly() && $data['design_type'] === 'room' ? 'table' : $data['design_type'];
-        if ($type === 'information') abort_unless($restaurant->informationBoardEnabled(), 403);
-        if ($type === 'review') abort_unless($restaurant->reviewsEnabled(), 403);
+        if ($type === 'information') abort_unless($restaurant->informationCardEnabled(), 403);
+        if ($type === 'review') abort_unless($restaurant->reviewCardEnabled(), 403);
         unset($data['design_type']);
         $orientation = $data['orientation'];
         $scanText = $data['scan_text'];
@@ -342,8 +342,8 @@ class TableController extends Controller
             $appearanceKeys[] = 'qr_logo_path';
             $appearance = array_intersect_key($orientationDesigns[$orientation], array_flip($appearanceKeys));
             foreach (['table', 'room', 'information', 'review'] as $targetType) {
-                if ($targetType === 'information' && !$restaurant->informationBoardEnabled()) continue;
-                if ($targetType === 'review' && !$restaurant->reviewsEnabled()) continue;
+                if ($targetType === 'information' && !$restaurant->informationCardEnabled()) continue;
+                if ($targetType === 'review' && !$restaurant->reviewCardEnabled()) continue;
                 foreach (['portrait', 'landscape'] as $targetOrientation) {
                     $target = $qrSticker['designs'][$targetType]['orientations'][$targetOrientation]
                         ?? $designs[$targetType]['orientations'][$targetOrientation];

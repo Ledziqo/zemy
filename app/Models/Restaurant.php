@@ -10,6 +10,28 @@ class Restaurant extends Model
     public const BUSINESS_TYPES = ['restaurant', 'hotel', 'both'];
     public const SERVICE_MODES = ['full', 'menu_only'];
 
+    public function guestServicesEnabled(): bool
+    {
+        return ($this->isHotel() || $this->isBoth()) && (bool) ($this->settings['guest_services_enabled'] ?? false);
+    }
+
+    public function guestServiceOnQr(string $service, string $qr): bool
+    {
+        $placement = $this->settings['guest_service_placements'][$service] ?? (in_array($service, ['information', 'review'], true) ? 'both' : 'room');
+
+        return $placement === 'both' || $placement === $qr;
+    }
+
+    public function informationCardEnabled(): bool
+    {
+        return $this->informationBoardEnabled() && $this->guestServiceOnQr('information', 'separate');
+    }
+
+    public function reviewCardEnabled(): bool
+    {
+        return $this->reviewsEnabled() && $this->guestServiceOnQr('review', 'separate');
+    }
+
     public function informationBoardEnabled(): bool
     {
         return (bool) ($this->settings['information_board_enabled'] ?? false);

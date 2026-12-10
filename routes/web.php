@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\HotelGuestServiceController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PublicController;
@@ -93,6 +94,13 @@ Route::get('/r/{restaurant_slug}/table/{table_number}', [MenuController::class, 
     ->name('menu.show');
 Route::get('/r/{restaurant_slug}/menu', [MenuController::class, 'catalog'])
     ->middleware(['locale', 'throttle:300,1'])->name('menu.catalog');
+Route::prefix('/r/{slug}/room/{number}/services')->middleware('locale')->name('hotel.guest.')->group(function () {
+    Route::get('/', [HotelGuestServiceController::class, 'show'])->middleware('throttle:120,1')->name('show');
+    Route::post('/unlock', [HotelGuestServiceController::class, 'unlock'])->middleware('throttle:5,1')->name('unlock');
+    Route::post('/requests', [HotelGuestServiceController::class, 'submit'])->middleware('throttle:8,1')->name('submit');
+    Route::post('/requests/{id}/quote', [HotelGuestServiceController::class, 'answerQuote'])->middleware('throttle:8,1')->name('quote');
+    Route::post('/preference', [HotelGuestServiceController::class, 'preference'])->middleware('throttle:15,1')->name('preference');
+});
 Route::post('/r/{restaurant_slug}/table/{table_number}/orders', [OrderController::class, 'store'])->middleware(['locale', 'throttle:30,1'])->name('orders.store');
 Route::patch('/r/{restaurant_slug}/table/{table_number}/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
 Route::post('/r/{restaurant_slug}/table/{table_number}/service-requests', [ServiceRequestController::class, 'store'])->middleware(['locale', 'throttle:30,1'])->name('service-requests.store');
@@ -108,6 +116,13 @@ Route::middleware(['auth', 'role:restaurant_owner,staff', 'locale'])->prefix('re
     Route::middleware(['restaurant.access', 'profile.selected'])->group(function () {
         Route::get('/dashboard', [Restaurant\DashboardController::class, 'index'])->name('dashboard');
         Route::get('/analytics', [Restaurant\DashboardController::class, 'analytics'])->name('analytics');
+        Route::post('/settings/guest-services/custom/{key?}', [HotelGuestServiceController::class, 'saveCustomService'])->name('hotel-services.custom');
+        Route::patch('/settings/guest-services', [HotelGuestServiceController::class, 'managerSettings'])->name('hotel-services.settings');
+        Route::get('/guest-services/rooms/{roomId}/qr/{service}', [HotelGuestServiceController::class, 'printQr'])->name('hotel-services.qr');
+        Route::get('/guest-services', [HotelGuestServiceController::class, 'board'])->name('hotel-services');
+        Route::post('/guest-services/rooms/{roomId}', [HotelGuestServiceController::class, 'manageRoom'])->name('hotel-services.room');
+        Route::patch('/guest-services/requests/{id}', [HotelGuestServiceController::class, 'updateRequest'])->name('hotel-services.request');
+        Route::patch('/guest-services/staff/{profileId}', [HotelGuestServiceController::class, 'department'])->name('hotel-services.department');
         Route::get('/orders', [Restaurant\DashboardController::class, 'orders'])->name('orders.index');
         Route::post('/orders/manual', [Restaurant\DashboardController::class, 'storeManualOrder'])->name('orders.manual.store');
         Route::patch('/orders/{order}/confirm', [Restaurant\DashboardController::class, 'confirmOrder'])->name('orders.confirm');
@@ -153,6 +168,7 @@ Route::middleware(['auth', 'role:restaurant_owner,staff', 'locale'])->prefix('re
 
 Route::middleware(['auth', 'role:admin', 'locale'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    Route::patch('/restaurants/{restaurant}/guest-services', [HotelGuestServiceController::class, 'settings'])->name('restaurants.guest-services');
     Route::get('/database', [Admin\DashboardController::class, 'database'])->name('database');
     Route::get('/database/health', [Admin\DashboardController::class, 'databaseHealth'])->middleware('throttle:10,1')->name('database.health');
     Route::post('/database/complete-test', [Admin\CompleteReleaseTestController::class, 'start'])->middleware('throttle:1,5')->name('database.complete-test.start');

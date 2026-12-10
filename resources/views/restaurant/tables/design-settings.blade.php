@@ -102,10 +102,10 @@
         $addStudioCard('studio_room', 'Room cards', ['card' => 'room'], '♨');
     }
     $cardContext = $menuContext && isset($selectedMenu) ? ['menu_id' => $selectedMenu->id] : [];
-    if ($restaurant->informationBoardEnabled()) {
+    if ($restaurant->informationCardEnabled()) {
         $addStudioCard('information', 'Hotel information', $cardContext + ['card' => 'information'], 'ⓘ');
     }
-    if ($restaurant->reviewsEnabled()) {
+    if ($restaurant->reviewCardEnabled()) {
         $addStudioCard('review', 'Guest reviews', $cardContext + ['card' => 'review'], '☆');
     }
 @endphp
@@ -127,7 +127,7 @@
 @if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))
 <a data-studio-action="table" @if($designType !== 'table') hidden @endif href="{{ $selectedMenu->publicUrl() }}" target="_blank" rel="noopener">Open menu</a>
 @endif
-@if($restaurant->reviewsEnabled())
+@if($restaurant->reviewCardEnabled())
 <a data-studio-action="review" @if($designType !== 'review') hidden @endif href="{{ route('reviews.show',$restaurant->slug) }}" target="_blank" rel="noopener">Open review page</a>
 <a data-studio-action="review" @if($designType !== 'review') hidden @endif href="{{ route('restaurant.reviews.index') }}">View guest reviews</a>
 @endif

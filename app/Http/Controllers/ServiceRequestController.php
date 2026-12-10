@@ -15,6 +15,11 @@ class ServiceRequestController extends Controller
         $restaurant = Restaurant::where('slug', $restaurant_slug)->where('is_active', true)->firstOrFail();
         abort_if($restaurant->isMenuOnly(), 403, 'Service requests are disabled for this digital menu.');
         $restaurantTable = $restaurant->tables()->where('table_number', $table_number)->where('is_active', true)->firstOrFail();
+        if ($restaurant->guestServicesEnabled() && $restaurantTable->isRoomServicePoint()) {
+            abort_unless(($restaurant->settings['guest_services_menu'] ?? true)
+                && $restaurantTable->hasGuestServiceAccess($request)
+                && $restaurant->serviceAccessAllowed($restaurant->latestSubscription()), 403, 'Unlock room services with the current room code.');
+        }
 
         $data = $request->validate([
             'type' => ['required', Rule::in(['call_waiter', 'request_bill', 'request_water', 'other'])],

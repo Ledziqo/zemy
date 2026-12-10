@@ -11,7 +11,7 @@ final class PublicBusiness
             'url'=>url('/'), 'telephone'=>'+251974217074', 'email'=>'zemtab.support@gmail.com',
             'address'=>'House no. 359, Gabon Street, Woreda 02, Addis Ababa 7202, Ethiopia',
             'sameAs'=>['https://t.me/Zemtab'],
-            'description'=>'ZemTab provides QR digital menus, hotel information boards, private guest feedback, and optional table and room ordering with staff workboards for restaurants and hotels.',
+            'description'=>'ZemTab helps hotels in Ethiopia offer QR room service menus, housekeeping and maintenance requests, Do Not Disturb, hotel directories, and private guest feedback.',
             'paymentNote'=>'ZemTab displays payment instructions and lets staff record payments. It does not process payments or transfer money.',
             'links'=>['about'=>url('/about'),'contact'=>url('/contact'),'terms'=>url('/terms'),'privacy'=>url('/privacy'),'demo'=>url('/demo')],
         ];
@@ -21,16 +21,16 @@ final class PublicBusiness
     {
         $i=self::info();
         return [
-            'home'=>['title'=>'ZemTab — QR menus and hospitality tools','sections'=>[
+            'home'=>['title'=>'ZemTab — Hotel room QR and guest services','sections'=>[
                 'What ZemTab does'=>$i['description'],
                 'Digital menus'=>'Create and update menus, categories, item descriptions, prices and availability. Separate menus can have their own QR cards. Guest menus open in a browser without an app download.',
-                'Optional services'=>'Venues can enable ordering, waiter and bill requests, staff workboards, analytics, an information board and private guest feedback, depending on their setup.',
+                'Optional services'=>'Hotels can choose which services appear on the main room QR or on separate cards. Staff receive food orders on the Work Board and handle housekeeping, maintenance, and reception requests in Guest Services.',
                 'Payments'=>$i['paymentNote'],
                 'Get started'=>'Request a demonstration at '.$i['url'].'/#demo or contact '.$i['email'].'. Pricing and available services depend on the agreed subscription.',
             ]],
             'about'=>['title'=>'About ZemTab','sections'=>[
                 'Our business'=>'ZemTab operates under '.$i['legalName'].' in Addis Ababa, Ethiopia. '.$i['description'],
-                'How it works'=>'A venue manages its content in ZemTab. Guests scan a printed QR code to open the matching menu, information board or feedback form. Ordering and staff tools are optional.',
+                'How it works'=>'Guests scan the QR code in their room to see the services their hotel offers. A room code unlocks ordering and room requests, and reception ends access when the guest leaves.',
                 'Our location'=>$i['address'],
             ]],
             'contact'=>['title'=>'Contact ZemTab','sections'=>[
