@@ -19,13 +19,51 @@ use Illuminate\Http\Request;
 
 class RestaurantController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $this->ensureBusinessTypeColumn();
+        $search = is_string($request->query('q')) ? trim(substr($request->query('q'), 0, 150)) : '';
+        $filter = $request->query('status');
+        $filter = in_array($filter, ['active', 'payment_due', 'locked'], true) ? $filter : '';
+        $accounts = Restaurant::with(['currentSubscription', 'users'])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($matches) use ($search) {
+                    $pattern = '%'.$search.'%';
+                    $matches->where('name', 'like', $pattern)->orWhere('location', 'like', $pattern)
+                        ->orWhere('email', 'like', $pattern)
+                        ->orWhereHas('users', fn ($users) => $users->where('email', 'like', $pattern));
+                });
+            })->orderBy('name')->orderBy('id');
 
-        return view('admin.restaurants.index', [
-            'restaurants' => Restaurant::with(['subscriptions', 'users', 'staffProfiles'])->withCount('orders')->latest()->paginate(50),
-            'owners' => User::whereIn('role', ['restaurant_owner', 'staff'])->orderBy('name')->get(),
+        if ($filter === '') {
+            $restaurants = $accounts->paginate(25);
+        } else {
+            $matching = $accounts->get()->filter(fn (Restaurant $hotel) => match ($filter) {
+                'active' => $hotel->serviceAccessAllowed($hotel->currentSubscription),
+                'payment_due' => in_array($hotel->currentSubscription?->effectiveStatus(), ['payment_due', 'unpaid'], true),
+                'locked' => !$hotel->serviceAccessAllowed($hotel->currentSubscription),
+            });
+            $page = max(1, \Illuminate\Pagination\Paginator::resolveCurrentPage());
+            $restaurants = new \Illuminate\Pagination\LengthAwarePaginator(
+                $matching->forPage($page, 25)->values(), $matching->count(), 25, $page, ['path' => $request->url()]
+            );
+        }
+
+        return view('admin.restaurants.index', ['restaurants' => $restaurants->withQueryString(), 'search' => $search, 'filter' => $filter]);
+    }
+
+    public function show(Request $request, Restaurant $restaurant)
+    {
+        $tabs = ['account' => 'Account', 'features' => 'Features', 'billing' => 'Billing', 'staff' => 'Staff access'];
+        $tab = $request->query('tab', 'account');
+        abort_unless(is_string($tab) && isset($tabs[$tab]), 404);
+
+        return view('admin.restaurants.show', [
+            'restaurant' => $restaurant,
+            'subscription' => $restaurant->latestSubscription(),
+            'owner' => $this->ownerLogin($restaurant),
+            'tab' => $tab,
+            'tabs' => $tabs,
         ]);
     }
 
@@ -87,8 +125,26 @@ class RestaurantController extends Controller
     {
         $this->ensureBusinessTypeColumn();
         $previousSlug = $restaurant->slug;
+        $section = $request->input('workspace_section');
+        $sectionFields = [
+            'account' => ['name', 'slug', 'business_type', 'phone', 'email', 'location', 'is_active'],
+            'features' => ['service_mode', 'menu_photos_enabled', 'reviews_enabled', 'kitchen_screen_enabled'],
+            'billing' => ['subscription_status', 'subscription_starts_at', 'subscription_ends_at', 'monthly_price', 'dashboard_access_status'],
+        ];
+        if ($section !== null) {
+            abort_unless(is_string($section) && isset($sectionFields[$section]), 422);
+            $request->replace(collect($request->all())->only($sectionFields[$section])->all());
+            if ($section !== 'account') {
+                $request->merge($restaurant->only(['name', 'slug', 'business_type']));
+            }
+        }
+
 
         $data = $this->validated($request, $restaurant->id);
+        if ($section !== null) {
+            $data = array_intersect_key($data, array_flip($sectionFields[$section]));
+        }
+
         $data = $this->withMenuSettings($data, $restaurant);
         $owner = $this->ownerLogin($restaurant);
         $ownerPassword = $data['owner_password'] ?? null;
@@ -165,7 +221,7 @@ class RestaurantController extends Controller
             }
         }
 
-        return back()->with('success', 'Restaurant updated.');
+        return back()->with('success', 'Account settings saved.');
     }
 
     public function updatePassword(Request $request, Restaurant $restaurant)
@@ -209,7 +265,7 @@ class RestaurantController extends Controller
         PublicSitemapCache::forget();
         QrSetupPackStore::invalidate((int) $restaurant->id);
         $restaurant->delete();
-        return back()->with('success', 'Restaurant deleted.');
+        return redirect()->route('admin.restaurants.index')->with('success', 'Account deleted.');
     }
 
     private function validated(Request $request, ?int $restaurantId = null): array

@@ -92,6 +92,11 @@ class Restaurant extends Model
     public function subscriptions() { return $this->hasMany(Subscription::class); }
     public function guestSessions() { return $this->hasMany(GuestSession::class); }
 
+    public function currentSubscription()
+    {
+        return $this->hasOne(Subscription::class)->ofMany(['starts_at' => 'max', 'id' => 'max']);
+    }
+
     public function latestSubscription()
     {
         return $this->subscriptions()->latest('starts_at')->latest('id')->first();

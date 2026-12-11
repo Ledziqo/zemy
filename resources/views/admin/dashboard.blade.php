@@ -14,7 +14,7 @@
             @forelse($restaurants as $restaurant)
                 @php($subscription = $hasSubscriptions ? $restaurant->subscriptions->sortByDesc('created_at')->first() : null)
                 <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                    <div class="min-w-0"><p class="text-sm font-semibold">{{ $restaurant->name }}</p><p class="mt-1 text-xs text-zem-muted">{{ $restaurant->businessTypeLabel() }} · {{ $restaurant->location ?: 'Location not added' }}</p></div>
+                    <div class="min-w-0"><a href="{{ route('admin.restaurants.show', $restaurant) }}" class="text-sm font-semibold hover:underline">{{ $restaurant->name }}</a><p class="mt-1 text-xs text-zem-muted">{{ $restaurant->businessTypeLabel() }} · {{ $restaurant->location ?: 'Location not added' }}</p></div>
                     @php($accessStatus = !$restaurant->is_active ? 'inactive' : ($hasDashboardAccessStatus ? ($restaurant->dashboard_access_status ?? 'active') : 'active'))
                     <div class="flex items-center gap-3">
                         <span class="text-xs font-semibold {{ $subscription?->effectiveStatus() === 'expired' ? 'text-red-300' : 'text-zem-muted' }}">Subscription: {{ $subscription ? ucfirst($subscription->effectiveStatus()) : 'No subscription' }}</span>
@@ -24,7 +24,7 @@
                     </div>
                 </div>
             @empty
-                <div class="px-6 py-12 text-center"><h3 class="font-semibold">Your first account starts here</h3><p class="mt-2 text-sm text-zem-muted">Add a restaurant or hotel to set up its menu, staff and QR codes.</p><a href="{{ route('admin.restaurants.index') }}" class="mt-4 inline-block text-sm font-semibold text-zem-gold">Add an account →</a></div>
+                <div class="px-6 py-12 text-center"><h3 class="font-semibold">Your first account starts here</h3><p class="mt-2 text-sm text-zem-muted">Add a hotel to set up its menus, staff and QR codes.</p><a href="{{ route('admin.restaurants.index') }}" class="mt-4 inline-block text-sm font-semibold text-zem-gold">Add an account →</a></div>
             @endforelse
         </div>
     </section>
@@ -43,7 +43,7 @@
             </div>
             <div class="mt-4 space-y-2">
                 @forelse($billingAlerts->take(4) as $billing)
-                    <a href="{{ route('admin.payments.index') }}" class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-zem-soft">
+                    <a href="{{ route('admin.restaurants.show', [$billing->restaurant, 'tab' => 'billing']) }}" class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-zem-soft">
                         <div class="min-w-0"><p class="truncate text-sm font-semibold">{{ $billing->restaurant->name }}</p><p class="text-xs text-zem-muted">{{ $billing->subscription?->ends_at?->format('M j, Y') ?? 'Subscription setup needed' }}</p></div>
                         <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold {{ in_array($billing->attention, ['overdue', 'missing'], true) ? 'bg-red-500/10 text-red-300' : 'bg-zem-gold/10 text-zem-gold' }}">{{ $billing->label }}</span>
                     </a>
