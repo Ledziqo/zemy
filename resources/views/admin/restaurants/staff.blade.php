@@ -1,9 +1,10 @@
 <h3 class="text-base font-bold">Hotel logins</h3>
 <div class="mt-3 grid gap-3">
-    @foreach($restaurant->users->filter(fn ($user) => $user->isRestaurantUser())->sortBy('name') as $user)
+    @forelse($restaurant->users->filter(fn ($user) => $user->isRestaurantUser())->sortBy('name') as $user)
         @include('admin.restaurants.login-form', ['login' => $user])
-    @endforeach
-    @include('admin.restaurants.login-form', ['login' => null])
+    @empty
+        @include('admin.restaurants.login-form', ['login' => null])
+    @endforelse
 </div>
 
 <div class="mt-3 border-t border-zem-border pt-3">
