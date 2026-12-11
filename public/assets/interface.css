@@ -123,3 +123,6 @@
 .guest-room-with-shortcuts { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .guest-room-shortcuts [aria-current="page"] { color: rgb(var(--zem-accent-rgb)); }
 .guest-appearance .guest-room-shortcuts [aria-current="page"] { color: var(--guest-surface-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.guest-dnd-toggle[aria-checked="true"] { background-color: #b91c1c; color: #fff; }
+.guest-dnd-toggle[aria-checked="false"] { background-color: #166534; color: #fff; }

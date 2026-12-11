@@ -78,7 +78,7 @@
                         <p class="font-bold">{{ __('Do Not Disturb') }}</p>
                         <p class="text-xs text-zem-muted">{{ $room->do_not_disturb ? __('Housekeeping can see you want privacy.') : __('Housekeeping can knock on your door.') }}</p>
                     </div>
-                    <button type="submit" aria-label="{{ __('Do Not Disturb') }}" role="switch" aria-checked="{{ $room->do_not_disturb ? 'true' : 'false' }}" class="min-h-11 shrink-0 rounded-full px-4 text-sm font-bold {{ $room->do_not_disturb ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">{{ $room->do_not_disturb ? __('On') : __('Off') }}</button>
+                    <button type="submit" aria-label="{{ __('Do Not Disturb') }}" role="switch" aria-checked="{{ $room->do_not_disturb ? 'true' : 'false' }}" class="guest-dnd-toggle min-h-11 shrink-0 rounded-full px-4 text-sm font-bold">{{ $room->do_not_disturb ? __('On') : __('Off') }}</button>
                 </div>
             </form>
         @endif

@@ -13,7 +13,7 @@
         <div class="space-y-3">
             <section class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zem-border bg-white p-4">
                 <p><strong>{{ __('Do Not Disturb') }}</strong> · <span x-text="doNotDisturb ? 'On' : 'Off'"></span></p>
-                <button type="button" @click="doNotDisturb = !doNotDisturb; if (doNotDisturb && selectedService === 'Clean my room') selectedService = ''" class="rounded-lg border border-zem-border px-3 py-2 font-bold" x-text="doNotDisturb ? 'Turn off' : 'Turn on'"></button>
+                <button type="button" @click="doNotDisturb = !doNotDisturb; if (doNotDisturb && selectedService === 'Clean my room') selectedService = ''" role="switch" aria-label="{{ __('Do Not Disturb') }}" :aria-checked="doNotDisturb ? 'true' : 'false'" class="guest-dnd-toggle min-h-11 rounded-full px-4 py-2 font-bold" x-text="doNotDisturb ? 'Turn off' : 'Turn on'"></button>
             </section>
             <h3 x-ref="roomHelp" tabindex="-1" class="pt-1 font-bold">{{ __('How can we help?') }}</h3>
             @foreach(['Extra towels', 'Clean my room', 'Report a problem'] as $service)
