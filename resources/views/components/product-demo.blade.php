@@ -16,6 +16,15 @@
         <p role="status" aria-live="polite" class="px-4 pt-4 text-sm text-zem-muted sm:px-6" x-text="message || 'Ask for towels or place a room service order, then see where it arrives.'"></p>
         <div class="demo-device-stage" x-ref="deviceStage">
             <div class="demo-device" :data-device="view === 'room' || view === 'guest' ? 'phone' : 'monitor'">
+                <div class="demo-phone-status" aria-hidden="true">
+                    <span>9:41</span>
+                    <span class="demo-phone-island"></span>
+                    <span class="demo-phone-indicators">
+                        <span class="demo-phone-signal"><i></i><i></i><i></i><i></i></span>
+                        <span class="demo-phone-battery"></span>
+                    </span>
+                </div>
+                <div class="demo-phone-home" aria-hidden="true"></div>
                 <div class="demo-device-screen" x-effect="view; $el.scrollTop = 0">
         @include('components.hotel-demo-services')
         <div x-show="view === 'guest'" class="demo-guest-shell">
@@ -114,10 +123,85 @@
 <style>
 .demo-device-stage { padding: clamp(12px, 3vw, 30px); background: #f0f2f6; }
 .demo-device { position: relative; margin-inline: auto; background: #20232b; }
-.demo-device[data-device="phone"] { max-width: 410px; padding: 10px; border-radius: 32px; box-shadow: 0 10px 26px #10182828; }
-.demo-device[data-device="phone"]::before { content: ""; position: absolute; top: 15px; left: 50%; translate: -50% 0; width: 62px; height: 6px; border-radius: 10px; background: #20232b; z-index: 2; }
+.demo-phone-status, .demo-phone-home { display: none; }
+.demo-device[data-device="phone"] {
+    --phone-rim: 8px;
+    --phone-status: 43px;
+    --phone-home: 24px;
+    max-width: 410px;
+    padding: calc(var(--phone-rim) + var(--phone-status)) var(--phone-rim) calc(var(--phone-rim) + var(--phone-home));
+    border: 1px solid #754e58;
+    border-radius: 48px;
+    background: #101014;
+    box-shadow: inset 0 0 0 2px #bb838d, inset 0 0 0 4px #432c34, 0 14px 30px #30172136;
+}
+.demo-device[data-device="phone"]::before,
+.demo-device[data-device="phone"]::after {
+    content: "";
+    position: absolute;
+    width: 3px;
+    background: #64404a;
+    border-radius: 3px;
+}
+.demo-device[data-device="phone"]::before { top: 17%; left: -3px; height: 29px; box-shadow: 0 38px 0 #64404a; }
+.demo-device[data-device="phone"]::after { top: 24%; right: -3px; height: 51px; }
+.demo-phone-status {
+    position: absolute;
+    top: var(--phone-rim);
+    left: var(--phone-rim);
+    right: var(--phone-rim);
+    height: var(--phone-status);
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 8%;
+    border-radius: 38px 38px 0 0;
+    background: #f5f6f8;
+    color: #121217;
+    font: 700 12px / 1 system-ui, sans-serif;
+}
+.demo-device[data-device="phone"] :is(.demo-phone-status, .demo-phone-home) { display: flex; }
+.demo-phone-island {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    width: clamp(63px, 25%, 94px);
+    height: 22px;
+    border-radius: 100px;
+    background: #070709;
+}
+.demo-phone-island::after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #61769d, #162033 52%, #0a0a0e 75%);
+}
+.demo-phone-indicators, .demo-phone-signal { display: flex; align-items: end; gap: 2px; }
+.demo-phone-indicators { align-items: center; gap: 6px; }
+.demo-phone-signal i { width: 2px; height: 4px; border-radius: 1px; background: currentColor; }
+.demo-phone-signal i:nth-child(2) { height: 6px; }
+.demo-phone-signal i:nth-child(3) { height: 8px; }
+.demo-phone-signal i:nth-child(4) { height: 10px; }
+.demo-phone-battery { position: relative; width: 19px; height: 9px; border: 1px solid currentColor; border-radius: 3px; }
+.demo-phone-battery::before { content: ""; position: absolute; inset: 1px 3px 1px 1px; border-radius: 1px; background: currentColor; }
+.demo-phone-battery::after { content: ""; position: absolute; right: -3px; top: 2px; width: 1px; height: 3px; background: currentColor; }
+.demo-phone-home {
+    position: absolute;
+    bottom: var(--phone-rim);
+    left: var(--phone-rim);
+    right: var(--phone-rim);
+    height: var(--phone-home);
+    align-items: center;
+    justify-content: center;
+    border-radius: 0 0 38px 38px;
+    background: #f5f6f8;
+}
+.demo-phone-home::after { content: ""; width: 31%; height: 4px; border-radius: 99px; background: #121217; }
 .demo-device-screen { background: #f5f6f8; overflow: auto; overscroll-behavior: contain; }
-.demo-device[data-device="phone"] .demo-device-screen { border-radius: 23px; padding-top: 14px; max-height: min(74dvh, 660px); min-height: min(65dvh, 520px); }
+.demo-device[data-device="phone"] .demo-device-screen { height: max(390px, min(69dvh, 640px)); scrollbar-width: none; }
 .demo-device[data-device="phone"] .demo-guest { padding: 12px; }
 .demo-device[data-device="phone"] .demo-menu-grid article img { aspect-ratio: 1.2; }
 .demo-device[data-device="monitor"] { max-width: 1060px; padding: 10px 10px 17px; border-radius: 14px; margin-bottom: 40px; }
@@ -125,7 +209,7 @@
 .demo-device[data-device="monitor"]::after { content: ""; position: absolute; left: 50%; bottom: -32px; translate: -50% 0; width: 88px; height: 32px; background: #9da3ad; border-bottom: 5px solid #737a86; border-radius: 0 0 9px 9px; }
 @media (max-width: 480px) {
     .demo-device[data-device="monitor"] { padding: 5px 5px 10px; }
-    .demo-device[data-device="phone"] { padding: 7px; }
+    .demo-device[data-device="phone"] { --phone-rim: 7px; border-radius: 44px; }
 }
 
 .zemtab-demo .demo-guest,.zemtab-demo .demo-workboard{background:#f5f6f8;color:#181c24}

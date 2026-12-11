@@ -22,7 +22,7 @@
                 <h3 class="font-bold" x-text="selectedService"></h3>
                 <label x-show="selectedService === 'Extra towels'" class="block text-sm font-semibold">{{ __('Quantity') }} <input x-model="serviceQuantity" type="number" min="1" max="10" class="ml-2 rounded-lg border border-zem-border p-2"></label>
                 <label class="block text-sm font-semibold">{{ __('Note (optional)') }}<textarea x-model="serviceNote" maxlength="250" class="mt-1 w-full rounded-lg border border-zem-border p-2"></textarea></label>
-                <label class="block text-sm font-semibold">{{ __('Preferred time (optional, Ethiopia time)') }}<input x-model="preferredTime" type="datetime-local" class="mt-1 w-full min-w-0 rounded-lg border border-zem-border p-2"></label>
+                <label class="block text-sm font-semibold">{{ __('Preferred time (optional)') }}<input x-model="preferredTime" type="datetime-local" class="mt-1 w-full min-w-0 rounded-lg border border-zem-border p-2"></label>
                 <button class="rounded-lg bg-zem-red px-4 py-2 font-bold text-white">{{ __('Send request') }}</button>
             </form>
         </div>

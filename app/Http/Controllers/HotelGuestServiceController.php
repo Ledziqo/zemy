@@ -414,7 +414,7 @@ class HotelGuestServiceController extends Controller
         if (!empty($data['preferred_at'])) {
             $preferred = \Illuminate\Support\Carbon::createFromFormat('Y-m-d\TH:i', $data['preferred_at'], 'Africa/Addis_Ababa');
             if ($preferred->isPast()) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['preferred_at' => 'Choose a preferred time in the future (Ethiopia time).']);
+                throw \Illuminate\Validation\ValidationException::withMessages(['preferred_at' => 'Choose a preferred time in the future.']);
             }
             $preferred = $preferred->setTimezone(config('app.timezone'))->toDateTimeString();
         }

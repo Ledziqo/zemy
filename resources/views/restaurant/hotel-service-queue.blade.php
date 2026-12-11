@@ -17,7 +17,7 @@
                 <p>{{ __(ucfirst($item->department)) }} · {{ __(['pending' => 'Pending', 'in_progress' => 'In progress', 'completed' => 'Completed', 'declined' => 'Declined'][$item->status]) }} @if($item->assigned_name) · {{ $item->assigned_name }} @endif</p>
                 @if($overdue)<p class="font-bold text-zem-red">{{ __('Overdue') }}</p>@endif
                 @if($item->preferred_at)
-                    <p>{{ __('Preferred time') }} · {{ $deadline->copy()->setTimezone('Africa/Addis_Ababa')->format('M j, H:i') }} ({{ __('Ethiopia time') }})</p>
+                    <p>{{ __('Preferred time') }} · {{ $deadline->copy()->setTimezone('Africa/Addis_Ababa')->format('M j, H:i') }}</p>
                 @endif
                 @if($item->approval_status)
                     <p>{{ __(['awaiting_hotel'=>'Needs hotel confirmation','awaiting_guest'=>'Waiting for guest to accept the fee','confirmed'=>'Confirmed','declined'=>'Declined by hotel','guest_declined'=>'Fee declined by guest','stay_ended'=>'Guest session ended'][$item->approval_status]) }}

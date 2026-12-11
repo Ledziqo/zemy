@@ -43,7 +43,7 @@
                                 @csrf
                                 <select name="service" aria-label="Service" class="rounded-lg border border-zem-border bg-zem-bg p-2">@foreach($services as $key => [$label, $team])<option value="{{ $key }}">{{ __($label) }}</option>@endforeach</select>
                                 <input name="note" aria-label="Note" placeholder="{{ __('Note (optional)') }}" maxlength="1000" class="rounded-lg border border-zem-border bg-zem-bg p-2">
-                                <label>{{ __('Preferred time (optional, Ethiopia time)') }} <input type="datetime-local" name="preferred_at" class="rounded-lg border border-zem-border bg-zem-bg p-2"></label>
+                                <label>{{ __('Preferred time (optional)') }} <input type="datetime-local" name="preferred_at" class="rounded-lg border border-zem-border bg-zem-bg p-2"></label>
                                 @if($room->do_not_disturb)<label><input type="checkbox" name="clear_dnd" value="1"> {{ __('Turn off Do Not Disturb for cleaning') }}</label>@endif
                                 <button name="action" value="request" class="rounded-lg border border-zem-border p-2 font-bold">{{ __('Save request') }}</button>
                             </form>
