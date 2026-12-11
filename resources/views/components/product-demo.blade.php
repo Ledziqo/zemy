@@ -16,20 +16,12 @@
         <p role="status" aria-live="polite" class="px-4 pt-4 text-sm text-zem-muted sm:px-6" x-text="message || 'Ask for towels or place a room service order, then see where it arrives.'"></p>
         <div class="demo-device-stage" x-ref="deviceStage">
             <div class="demo-device" :data-device="view === 'room' || view === 'guest' ? 'phone' : 'monitor'">
-                <div class="demo-phone-status" aria-hidden="true">
-                    <span>9:41</span>
-                    <span class="demo-phone-island"></span>
-                    <span class="demo-phone-indicators">
-                        <span class="demo-phone-signal"><i></i><i></i><i></i><i></i></span>
-                        <span class="demo-phone-battery"></span>
-                    </span>
-                </div>
-                <div class="demo-phone-home" aria-hidden="true"></div>
-                <div class="demo-device-screen" x-effect="view; $el.scrollTop = 0">
+                <div class="demo-device-screen" x-ref="deviceScreen" x-effect="view; $el.scrollTop = 0">
         @include('components.hotel-demo-services')
         <div x-show="view === 'guest'" class="demo-guest-shell">
         <div class="demo-guest grid gap-6 p-4 sm:p-6">
             <div class="demo-menu-panel">
+                <button type="button" @click="view = 'room'; message = ''" class="mb-3 inline-block text-sm font-bold text-zem-gold">{{ __('Back to Guest Room') }}</button>
                 <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-zem-gold"><span x-text="place"></span></p><h3 class="mt-1 text-2xl font-bold" x-text="'ZemTab Demo Hotel'"></h3></div><button type="button" @click="$refs.cartDialog.showModal()" class="demo-cart-link" x-text="'Cart ' + count"></button></div>
                 <input type="search" x-model="search" aria-label="Search demo menu" placeholder="Search the menu…" class="demo-search">
                 <div class="mb-4 flex gap-2" aria-label="Menu categories">@foreach(['all' => 'All', 'food' => 'Food', 'drinks' => 'Drinks'] as $value => $label)<button type="button" @click="category = '{{ $value }}'" :aria-pressed="category === '{{ $value }}'" :class="category === '{{ $value }}' ? 'bg-zem-cream text-white' : 'bg-zem-soft text-zem-muted'" class="rounded-full px-4 py-2 text-sm font-semibold">{{ __($label) }}</button>@endforeach</div>
@@ -52,11 +44,7 @@
                 <div x-show="order" class="mt-4"><span class="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800" x-text="statusLabel"></span><p class="mt-4 text-sm text-zem-muted">{{ __('Your sample order is on the staff board. Switch views to follow its progress.') }}</p><button type="button" @click="$refs.cartDialog.close(); view = 'staff'" class="mt-4 text-sm font-semibold text-zem-gold">{{ __('Open staff view') }} →</button></div>
             </section><form method="dialog"><button>Close</button></form></dialog>
         </div>
-        <nav class="demo-service-bar" aria-label="Guest services">
-            <button type="button" @click="callStaff(); $nextTick(() => $refs.deviceStage.scrollIntoView({block:'nearest'}))" :disabled="!!request"><x-ui-icon name="bell"/><span x-text="venue === 'hotel' ? 'Call Staff' : 'Call Waiter'"></span></button>
-            <button type="button" @click="requestBill(); $nextTick(() => $refs.deviceStage.scrollIntoView({block:'nearest'}))" :disabled="!!request"><x-ui-icon name="receipt"/><span>Request Bill</span></button>
-            <button type="button" @click="selectedPayment = null; $refs.paymentDialog.showModal()"><x-ui-icon name="wallet"/><span>Payment</span></button>
-        </nav>
+
         </div>
         <dialog x-ref="itemDialog" class="demo-detail" aria-label="Menu item details">
             <template x-if="selectedItem"><article>
@@ -115,6 +103,16 @@
             </div></div>
         </div>
                 </div>
+        <nav x-show="view === 'room'" class="demo-service-bar demo-room-bar" aria-label="{{ __('Guest room shortcuts') }}">
+            <button type="button" aria-current="page" @click="$refs.deviceScreen.scrollTop = 0"><x-ui-icon name="overview"/><span>{{ __('Home') }}</span></button>
+            <button type="button" @click="view = 'guest'; message = ''"><x-ui-icon name="menu"/><span>{{ __('Room Service') }}</span></button>
+            <button type="button" @click="$refs.roomHelp.scrollIntoView({block:'nearest'}); $refs.roomHelp.focus({preventScroll:true})"><x-ui-icon name="bell"/><span>{{ __('Get Help') }}</span></button>
+        </nav>
+        <nav x-show="view === 'guest'" class="demo-service-bar demo-menu-bar" aria-label="{{ __('Room service shortcuts') }}">
+            <button type="button" @click="callStaff(); $nextTick(() => $refs.deviceStage.scrollIntoView({block:'nearest'}))" :disabled="!!request"><x-ui-icon name="bell"/><span x-text="venue === 'hotel' ? 'Call Staff' : 'Call Waiter'"></span></button>
+            <button type="button" @click="requestBill(); $nextTick(() => $refs.deviceStage.scrollIntoView({block:'nearest'}))" :disabled="!!request"><x-ui-icon name="receipt"/><span>Request Bill</span></button>
+            <button type="button" @click="selectedPayment = null; view = 'guest'; $nextTick(() => $refs.paymentDialog.showModal())"><x-ui-icon name="wallet"/><span>Payment</span></button>
+        </nav>
             </div>
         </div>
     </div>
@@ -123,85 +121,35 @@
 <style>
 .demo-device-stage { padding: clamp(12px, 3vw, 30px); background: #f0f2f6; }
 .demo-device { position: relative; margin-inline: auto; background: #20232b; }
-.demo-phone-status, .demo-phone-home { display: none; }
 .demo-device[data-device="phone"] {
-    --phone-rim: 8px;
-    --phone-status: 43px;
-    --phone-home: 24px;
-    max-width: 410px;
-    padding: calc(var(--phone-rim) + var(--phone-status)) var(--phone-rim) calc(var(--phone-rim) + var(--phone-home));
-    border: 1px solid #754e58;
-    border-radius: 48px;
-    background: #101014;
-    box-shadow: inset 0 0 0 2px #bb838d, inset 0 0 0 4px #432c34, 0 14px 30px #30172136;
+    width: min(100%, 356px);
+    aspect-ratio: 9 / 19.5;
+    padding: 7px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    border: 1px solid #444650;
+    border-radius: 36px;
+    background: #18191e;
+    box-shadow: 0 12px 28px #10182826;
 }
-.demo-device[data-device="phone"]::before,
-.demo-device[data-device="phone"]::after {
+.demo-device[data-device="phone"]::before {
     content: "";
     position: absolute;
-    width: 3px;
-    background: #64404a;
-    border-radius: 3px;
-}
-.demo-device[data-device="phone"]::before { top: 17%; left: -3px; height: 29px; box-shadow: 0 38px 0 #64404a; }
-.demo-device[data-device="phone"]::after { top: 24%; right: -3px; height: 51px; }
-.demo-phone-status {
-    position: absolute;
-    top: var(--phone-rim);
-    left: var(--phone-rim);
-    right: var(--phone-rim);
-    height: var(--phone-status);
-    align-items: center;
-    justify-content: space-between;
-    padding-inline: 8%;
-    border-radius: 38px 38px 0 0;
-    background: #f5f6f8;
-    color: #121217;
-    font: 700 12px / 1 system-ui, sans-serif;
-}
-.demo-device[data-device="phone"] :is(.demo-phone-status, .demo-phone-home) { display: flex; }
-.demo-phone-island {
-    position: absolute;
-    left: 50%;
+    inset: 13px auto auto 50%;
     translate: -50% 0;
-    width: clamp(63px, 25%, 94px);
-    height: 22px;
-    border-radius: 100px;
-    background: #070709;
+    width: 52px;
+    height: 5px;
+    border-radius: 99px;
+    background: #18191e;
+    pointer-events: none;
 }
-.demo-phone-island::after {
-    content: "";
-    position: absolute;
-    right: 8px;
-    top: 8px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #61769d, #162033 52%, #0a0a0e 75%);
-}
-.demo-phone-indicators, .demo-phone-signal { display: flex; align-items: end; gap: 2px; }
-.demo-phone-indicators { align-items: center; gap: 6px; }
-.demo-phone-signal i { width: 2px; height: 4px; border-radius: 1px; background: currentColor; }
-.demo-phone-signal i:nth-child(2) { height: 6px; }
-.demo-phone-signal i:nth-child(3) { height: 8px; }
-.demo-phone-signal i:nth-child(4) { height: 10px; }
-.demo-phone-battery { position: relative; width: 19px; height: 9px; border: 1px solid currentColor; border-radius: 3px; }
-.demo-phone-battery::before { content: ""; position: absolute; inset: 1px 3px 1px 1px; border-radius: 1px; background: currentColor; }
-.demo-phone-battery::after { content: ""; position: absolute; right: -3px; top: 2px; width: 1px; height: 3px; background: currentColor; }
-.demo-phone-home {
-    position: absolute;
-    bottom: var(--phone-rim);
-    left: var(--phone-rim);
-    right: var(--phone-rim);
-    height: var(--phone-home);
-    align-items: center;
-    justify-content: center;
-    border-radius: 0 0 38px 38px;
-    background: #f5f6f8;
-}
-.demo-phone-home::after { content: ""; width: 31%; height: 4px; border-radius: 99px; background: #121217; }
 .demo-device-screen { background: #f5f6f8; overflow: auto; overscroll-behavior: contain; }
-.demo-device[data-device="phone"] .demo-device-screen { height: max(390px, min(69dvh, 640px)); scrollbar-width: none; }
+.demo-device[data-device="phone"] .demo-device-screen {
+    min-height: 0;
+    border-radius: 29px 29px 0 0;
+    padding-top: 17px;
+    scrollbar-width: none;
+}
 .demo-device[data-device="phone"] .demo-guest { padding: 12px; }
 .demo-device[data-device="phone"] .demo-menu-grid article img { aspect-ratio: 1.2; }
 .demo-device[data-device="monitor"] { max-width: 1060px; padding: 10px 10px 17px; border-radius: 14px; margin-bottom: 40px; }
@@ -209,7 +157,6 @@
 .demo-device[data-device="monitor"]::after { content: ""; position: absolute; left: 50%; bottom: -32px; translate: -50% 0; width: 88px; height: 32px; background: #9da3ad; border-bottom: 5px solid #737a86; border-radius: 0 0 9px 9px; }
 @media (max-width: 480px) {
     .demo-device[data-device="monitor"] { padding: 5px 5px 10px; }
-    .demo-device[data-device="phone"] { --phone-rim: 7px; border-radius: 44px; }
 }
 
 .zemtab-demo .demo-guest,.zemtab-demo .demo-workboard{background:#f5f6f8;color:#181c24}
@@ -233,7 +180,7 @@
 .zemtab-demo .demo-service-bar{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #dfe3eb;background:#fff}
 .zemtab-demo .demo-menu-panel{min-width:0}
 .zemtab-demo .demo-menu-scroll{max-height:clamp(210px,45dvh,520px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;padding:2px 5px 8px}
-.zemtab-demo .demo-service-bar{position:sticky;bottom:0;z-index:1;box-shadow:0 -4px 14px #20232b0c}
+.zemtab-demo .demo-service-bar{overflow:hidden;border-radius:0 0 29px 29px;padding-bottom:5px}
 .zemtab-demo .demo-service-bar button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 5px;font-size:12px;font-weight:700}
 .zemtab-demo .demo-service-bar svg,.zemtab-demo .demo-payment-options svg{width:20px;height:20px}
 .zemtab-demo .demo-service-bar button:disabled{opacity:.55}
@@ -248,7 +195,7 @@
 .zemtab-demo .demo-payment-account{padding:12px;background:#f5f6f8;border-radius:10px}
 .zemtab-demo .demo-payment-account h4{margin-top:10px;font-weight:700}
 .zemtab-demo .demo-payment-sheet form button{border:1px solid #dfe3eb;border-radius:8px;padding:8px 14px}
-.zemtab-demo .demo-service-bar button:last-child{color:#c91132}
+.zemtab-demo .demo-menu-bar button:last-child,.zemtab-demo .demo-room-bar button[aria-current="page"]{color:#c91132}
 .zemtab-demo .demo-detail{margin:auto;width:min(90vw,390px);max-height:86vh;overflow:auto;border:1px solid #dfe3eb;border-radius:16px;background:#fff;color:#181c24}
 .zemtab-demo .demo-detail::backdrop{background:#0008}.zemtab-demo .demo-detail img{width:100%;aspect-ratio:1.55;object-fit:cover}
 .zemtab-demo .demo-detail article>div,.zemtab-demo .demo-detail>div,.zemtab-demo .demo-detail>form{padding:14px}.zemtab-demo .demo-detail h3{font-size:20px;font-weight:700}.zemtab-demo .demo-detail p{margin:8px 0}.zemtab-demo .demo-detail .demo-cart-link{display:block;margin-top:12px}

@@ -16,7 +16,7 @@
 @section('content')
 @if($table && $restaurant->guestServicesEnabled() && $table->isRoomServicePoint())
     <div class="mx-auto max-w-2xl px-4 py-2">
-        <a class="font-bold text-zem-gold" href="{{ route('hotel.guest.show', [$restaurant->slug, $table->table_number]) }}">&larr; {{ __('Guest Services') }}</a>
+        <a class="font-bold text-zem-gold" href="{{ route('hotel.guest.show', [$restaurant->slug, $table->table_number]) }}">&larr; {{ __('Back to Guest Room') }}</a>
     </div>
 @endif
 

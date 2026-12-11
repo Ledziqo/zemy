@@ -5,9 +5,11 @@
 @section('content')
 @php
     $links = [];
+    $roomMenuUrl = null;
     if ($selectedService === null) {
         if (($hotel->settings['guest_services_menu'] ?? true) && $hotel->guestServiceOnQr('menu', 'room')) {
-            $links[] = ['menu', 'Room service menu', 'Browse food and drinks', route('menu.show', [$hotel->slug, $room->table_number, 'room_menu' => 1])];
+            $roomMenuUrl = route('menu.show', [$hotel->slug, $room->table_number, 'room_menu' => 1]);
+            $links[] = ['menu', 'Room service menu', 'Browse food and drinks', $roomMenuUrl];
         }
         if ($hotel->informationBoardEnabled() && $hotel->guestServiceOnQr('information', 'room')) {
             $links[] = ['guide', 'Hotel information', 'Wi-Fi, breakfast and more', \App\Support\PublicMenuCache::informationUrl($hotel)];
@@ -20,10 +22,15 @@
     if ($receptionPhone && ($selectedService === 'call' || ($selectedService === null && $hotel->guestServiceOnQr('call', 'room')))) {
         $links[] = ['phone', 'Call reception', 'Speak to the front desk', 'tel:'.$receptionPhone];
     }
+    $roomHelpUrl = $services ? ($verified ? '#room-requests' : '#room-access') : null;
+    if (!$roomHelpUrl && $receptionPhone && $hotel->guestServiceOnQr('call', 'room')) {
+        $roomHelpUrl = 'tel:'.$receptionPhone;
+    }
+    $showRoomBar = $selectedService === null && ($roomMenuUrl || $roomHelpUrl);
     $serviceIcons = ['towels'=>'linen', 'pillows'=>'bed', 'toiletries'=>'drop', 'cleaning'=>'sparkle',
         'maintenance'=>'settings', 'laundry'=>'linen', 'late_checkout'=>'clock', 'airport_pickup'=>'car'];
 @endphp
-<main class="mx-auto max-w-lg space-y-5 px-4 pb-10 pt-5 sm:pt-8">
+<main id="guest-room-home" @class(['guest-room-with-shortcuts' => $showRoomBar, 'mx-auto max-w-lg space-y-5 px-4 pb-10 pt-5 sm:pt-8'])>
     <header class="flex items-center gap-4 rounded-2xl border border-zem-border bg-zem-card p-5">
         @if($hotel->logo_path)
             <img src="{{ \App\Support\MenuImage::url($hotel->logo_path) }}" alt="" class="h-16 w-16 shrink-0 rounded-xl bg-white object-contain p-1">
@@ -51,7 +58,7 @@
     @if($selectedService === 'call')
         {{-- This card opens a phone shortcut. --}}
     @elseif(!$verified)
-        <form method="post" action="{{ route('hotel.guest.unlock', $roomRoute) }}" class="space-y-3 rounded-xl border border-zem-border bg-zem-card p-4">
+        <form id="room-access" method="post" action="{{ route('hotel.guest.unlock', $roomRoute) }}" class="space-y-3 rounded-xl border border-zem-border bg-zem-card p-4">
             @csrf
             <label class="block font-bold" for="room-code">{{ __('Room access code') }}</label>
             <p class="text-sm text-zem-muted">{{ __('Ask reception for your code to use room services.') }}</p>
@@ -96,7 +103,7 @@
             </section>
         @endif
         @if($services && $selectedService === null)
-            <h2 class="text-lg font-extrabold">{{ __('Request something') }}</h2>
+            <h2 id="room-requests" class="text-lg font-extrabold">{{ __('Request something') }}</h2>
         @endif
         @foreach($services as $key => [$label, $team])
             <details class="group rounded-xl border border-zem-border bg-zem-card p-3" @if($selectedService === $key) open @endif>
@@ -122,6 +129,15 @@
                 </form>
             </details>
         @endforeach
+    @endif
+    @if($showRoomBar)
+        <nav class="guest-actions guest-room-shortcuts" aria-label="{{ __('Guest room shortcuts') }}">
+            <div class="guest-actions-inner" style="--guest-action-count:{{ 1 + (int) (bool) $roomMenuUrl + (int) (bool) $roomHelpUrl }}">
+                <a href="#guest-room-home" class="guest-action-button" aria-current="page"><x-ui-icon name="overview" /><span>{{ __('Home') }}</span></a>
+                @if($roomMenuUrl)<a href="{{ $roomMenuUrl }}" class="guest-action-button"><x-ui-icon name="menu" /><span>{{ __('Room Service') }}</span></a>@endif
+                @if($roomHelpUrl)<a href="{{ $roomHelpUrl }}" class="guest-action-button"><x-ui-icon name="bell" /><span>{{ __('Get Help') }}</span></a>@endif
+            </div>
+        </nav>
     @endif
 </main>
 @endsection

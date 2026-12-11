@@ -119,3 +119,7 @@
     outline: 2px solid currentColor;
     outline-offset: 2px;
 }
+
+.guest-room-with-shortcuts { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.guest-room-shortcuts [aria-current="page"] { color: rgb(var(--zem-accent-rgb)); }
+.guest-appearance .guest-room-shortcuts [aria-current="page"] { color: var(--guest-surface-ink); text-decoration: underline; text-underline-offset: 3px; }

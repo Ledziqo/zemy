@@ -15,6 +15,7 @@
                 <p><strong>{{ __('Do Not Disturb') }}</strong> · <span x-text="doNotDisturb ? 'On' : 'Off'"></span></p>
                 <button type="button" @click="doNotDisturb = !doNotDisturb; if (doNotDisturb && selectedService === 'Clean my room') selectedService = ''" class="rounded-lg border border-zem-border px-3 py-2 font-bold" x-text="doNotDisturb ? 'Turn off' : 'Turn on'"></button>
             </section>
+            <h3 x-ref="roomHelp" tabindex="-1" class="pt-1 font-bold">{{ __('How can we help?') }}</h3>
             @foreach(['Extra towels', 'Clean my room', 'Report a problem'] as $service)
                 <button type="button" @click="if (@js($service) === 'Clean my room' && doNotDisturb) { message = 'Turn off Do Not Disturb to request cleaning.' } else { selectedService = @js($service); message = '' }" class="w-full rounded-xl border border-zem-border bg-white p-4 text-left font-bold">{{ __($service) }}</button>
             @endforeach
