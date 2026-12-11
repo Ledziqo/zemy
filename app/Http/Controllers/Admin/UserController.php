@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Restaurant;
 use App\Models\User;
 use App\Support\EmailValidation;
 use Illuminate\Http\Request;
@@ -16,9 +15,7 @@ class UserController extends Controller
     public function index()
     {
         return view('admin.users.index', [
-            'users' => User::with('restaurant')->orderBy('name')->get(),
-            'restaurants' => Restaurant::with(['users', 'staffProfiles'])->withCount(['users', 'staffProfiles'])->orderBy('name')->get(),
-            'platformUsers' => User::whereNull('restaurant_id')->orderBy('name')->get(),
+            'platformUsers' => User::whereNull('restaurant_id')->where('role', 'admin')->orderBy('name')->get(),
         ]);
     }
 

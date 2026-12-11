@@ -10,6 +10,7 @@ use App\Support\EmailValidation;
 use App\Support\PublicMenuCache;
 use App\Support\PublicSitemapCache;
 use App\Support\QrSetupPackStore;
+use App\Support\SubscriptionPaymentSettings;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -64,6 +65,11 @@ class RestaurantController extends Controller
             'owner' => $this->ownerLogin($restaurant),
             'tab' => $tab,
             'tabs' => $tabs,
+            'paymentMethods' => $tab === 'billing' ? SubscriptionPaymentSettings::methodNames() : [],
+            'paymentHistory' => $tab === 'billing'
+                ? DB::table('subscription_payment_records')->where('restaurant_id', $restaurant->id)
+                    ->orderByDesc('verified_at')->orderByDesc('id')->paginate(15)->withQueryString()
+                : null,
         ]);
     }
 
@@ -222,6 +228,40 @@ class RestaurantController extends Controller
         }
 
         return back()->with('success', 'Account settings saved.');
+    }
+
+    public function saveLogin(Request $request, Restaurant $restaurant, ?User $user = null)
+    {
+        abort_if($user && ((int) $user->restaurant_id !== (int) $restaurant->id || ! $user->isRestaurantUser()), 404);
+
+        $uniqueEmail = Rule::unique('users', 'email');
+        if ($user) {
+            $uniqueEmail->ignore($user);
+        }
+        $data = $request->validateWithBag('hotelLogin'.($user?->id ?? 'New'), [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [...EmailValidation::rules(), $uniqueEmail],
+            'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'max:255'],
+            'role' => [$user ? 'prohibited' : 'required', 'in:restaurant_owner,staff'],
+        ]);
+
+        if (($data['password'] ?? null) === null) {
+            unset($data['password']);
+        }
+
+        DB::transaction(function () use ($restaurant, $user, $data) {
+            if ($user) {
+                $user->update($data);
+            } else {
+                $user = $restaurant->users()->create($data);
+            }
+
+            if ($this->ownerLogin($restaurant)?->is($user) && $restaurant->email !== $user->email) {
+                $restaurant->update(['email' => $user->email]);
+            }
+        });
+
+        return back()->with('success', 'Hotel login saved.');
     }
 
     public function updatePassword(Request $request, Restaurant $restaurant)

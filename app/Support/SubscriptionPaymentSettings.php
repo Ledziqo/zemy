@@ -19,6 +19,11 @@ final class SubscriptionPaymentSettings
 
     public static function telegram(): string { return self::all()['telegram']; }
 
+    public static function methodNames(): array
+    {
+        return collect(self::all()['methods'])->pluck('name')->push('Cash')->unique()->values()->all();
+    }
+
     public static function save(array $settings): void
     {
         $path=storage_path('app/subscription-payment-settings.json');

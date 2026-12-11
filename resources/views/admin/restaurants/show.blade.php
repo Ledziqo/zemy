@@ -24,7 +24,6 @@
 <section class="rounded-xl border border-zem-border bg-zem-card p-4 sm:p-6">
     <h2 class="mb-4 text-xl font-bold">{{ $tabs[$tab] }}</h2>
     @if($tab === 'staff')
-        <p class="mb-3 text-sm text-zem-muted">Account login · {{ $owner?->email ?? 'No login created' }}</p>
         @include('admin.restaurants.staff')
     @else
         <form method="post" action="{{ route('admin.restaurants.update', $restaurant) }}" class="grid gap-4 sm:grid-cols-2">
@@ -83,7 +82,7 @@
             <summary class="cursor-pointer font-bold">Record verified payment</summary>
             <form method="post" action="{{ route('admin.payments.mark-paid', $subscription) }}" class="mt-4 grid gap-3 sm:grid-cols-2">
                 @csrf
-                <label class="grid gap-1 text-sm font-semibold">Payment method (optional)<input name="payment_method" value="{{ old('payment_method') }}" class="{{ $fieldClass }}"></label>
+                @include('admin.payments.method-select', ['selectedMethod' => old('payment_method')])
                 <label class="grid gap-1 text-sm font-semibold">Renew for (months)<input name="renew_months" type="number" min="1" max="120" value="{{ old('renew_months', 1) }}" required class="{{ $fieldClass }}"></label>
                 <button class="w-fit rounded-lg bg-zem-green px-4 py-2 font-bold text-white sm:col-span-2">Record payment</button>
             </form>
@@ -96,6 +95,34 @@
                 <button class="rounded-lg border border-red-400 px-4 py-2 font-bold">Delete permanently</button>
             </form>
         </details>
+    @endif
+    @if($tab === 'billing')
+        <section class="mt-6 rounded-lg border border-zem-border p-4">
+            <h3 class="font-bold">Billing history</h3>
+            @if($paymentHistory->isEmpty())
+                <p class="mt-2 text-sm text-zem-muted">Verified payments will appear here as they are recorded.</p>
+            @else
+                <div class="mt-3 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-zem-border text-zem-muted">
+                            <tr><th scope="col" class="p-2">Verified on</th><th scope="col" class="p-2">Payment method</th><th scope="col" class="p-2">Next due date after payment</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-zem-border">
+                            @foreach($paymentHistory as $payment)
+                                <tr>
+                                    <td class="p-2">{{ \Illuminate\Support\Carbon::parse($payment->verified_at)->format('M j, Y') }}</td>
+                                    <td class="p-2">{{ $payment->payment_method ?? 'Unspecified' }}</td>
+                                    <td class="p-2">{{ \Illuminate\Support\Carbon::parse($payment->next_payment_due)->format('M j, Y') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @if($paymentHistory->hasPages())
+                    <div class="mt-3">{{ $paymentHistory->links() }}</div>
+                @endif
+            @endif
+        </section>
     @endif
 </section>
 @endsection

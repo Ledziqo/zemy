@@ -44,7 +44,7 @@
     </form>
 
     <div class="mt-6 border-t border-zem-border pt-4">
-        <a href="{{ route('admin.payments.index') }}" class="text-sm font-bold text-zem-gold">← Back to payments</a>
+        <a href="{{ route('admin.billing.index') }}" class="text-sm font-bold text-zem-gold">← Back to billing</a>
     </div>
 </div>
 @endsection

@@ -5,7 +5,7 @@ $app = require __DIR__.'/e2e-bootstrap.php';
 config(['database.connections.sqlite.database' => ':memory:', 'session.driver' => 'array']);
 Illuminate\Support\Facades\DB::purge('sqlite');
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== ':memory:') throw new RuntimeException('Not isolated');
-foreach (['0001_01_01_000000_create_users_table', '2026_06_01_000000_create_zemtab_tables', '2026_06_03_000000_add_dashboard_access_to_restaurants', '2026_06_21_000000_add_payment_method_to_subscriptions'] as $file) {
+foreach (['0001_01_01_000000_create_users_table', '2026_06_01_000000_create_zemtab_tables', '2026_06_03_000000_add_dashboard_access_to_restaurants', '2026_06_21_000000_add_payment_method_to_subscriptions', '2026_12_11_130000_create_subscription_payment_records'] as $file) {
     (require __DIR__.'/../database/migrations/'.$file.'.php')->up();
 }
 
@@ -114,14 +114,13 @@ foreach ([1=>7,7=>1,8=>0] as $day=>$remaining) {
 }
 $adminUser=new App\Models\User(['name'=>'Fixture admin','role'=>'admin']);
 Illuminate\Support\Facades\Auth::setUser($adminUser);
-$adminRequest=requestFor([]);$adminRequest->setRouteResolver(fn()=>app('router')->getRoutes()->getByName('admin.payments.index'));
-$payments=$controller->index()->render();
+$adminRequest=requestFor([]);$adminRequest->setRouteResolver(fn()=>app('router')->getRoutes()->getByName('admin.billing.index'));
+$payments=$controller->index($adminRequest)->render();
 verify(str_contains($payments,'name="renew_months"'),'Payment controls renew by calendar month');
 verify(!str_contains($payments,'Custom days (+/-)'),'Arbitrary-day controls removed');
 verify(str_contains($payments,'locks on the 8th'),'Admin payment policy visible');
 $subscriptionsController=new App\Http\Controllers\Admin\SubscriptionController;
-$subscriptions=$subscriptionsController->index()->render();
-verify(str_contains($subscriptions,'All subscriptions renew on the 1st'),'Subscription policy visible');
+verify(str_contains($payments,'Add subscription') && str_contains($payments,'Edit subscription'), 'Subscription controls share the billing page');
 $subscriptionsController->store(requestFor(['restaurant_id'=>$warningVenue->id,'plan_name'=>'Calendar creation','status'=>'active','monthly_price'=>12000,'ends_at'=>'2027-01-18']));
 $created=Subscription::where('plan_name','Calendar creation')->firstOrFail();
 verify($created->ends_at->toDateString()==='2027-02-01','Real admin create aligns dates');

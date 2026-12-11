@@ -37,10 +37,8 @@
         ? [
             ['Overview', route('admin.dashboard')],
             ['Hotel Accounts', route('admin.restaurants.index')],
-            ['Users', route('admin.users.index')],
             ['Demo Requests', route('admin.demo-requests.index')],
-            ['Subscriptions', route('admin.subscriptions.index')],
-            ['Payments', route('admin.payments.index')],
+            ['Billing / Subscriptions', route('admin.billing.index')],
             ['Payment Settings', route('admin.payment-settings.index')],
             ['Database', route('admin.database')],
         ]
@@ -103,7 +101,7 @@
         $path = parse_url($url, PHP_URL_PATH);
         if ($isAdmin) {
             $group = match (true) {
-                str_contains($path, 'subscriptions'), str_contains($path, 'payments'), str_contains($path, 'payment-settings') => 'Billing',
+                str_contains($path, 'billing'), str_contains($path, 'subscriptions'), str_contains($path, 'payments'), str_contains($path, 'payment-settings') => 'Billing',
                 str_contains($path, 'database') => 'Maintenance',
                 default => 'Hotel operations',
             };
@@ -210,7 +208,7 @@
                         str_contains($path, 'analytics'), str_contains($path, 'cashier') => 'analytics',
                         str_contains($path, 'staff-profiles'), str_contains($path, 'users'), str_contains($path, 'demo-requests') => 'people',
                         str_contains($path, 'settings') => 'settings',
-                        str_contains($path, 'subscriptions'), str_contains($path, 'payments') => 'billing',
+                        str_contains($path, 'billing'), str_contains($path, 'subscriptions'), str_contains($path, 'payments') => 'billing',
                         str_contains($path, 'database') => 'database',
                         str_contains($path, 'restaurants') => 'menu',
                         default => 'overview',

@@ -183,6 +183,8 @@ Route::middleware(['auth', 'role:admin', 'locale'])->prefix('admin')->name('admi
     Route::get('/location-import/template', [Admin\LocationImportController::class, 'template'])->name('location-import.template');
     Route::post('/location-import', [Admin\LocationImportController::class, 'store'])->name('location-import.store');
     Route::patch('/restaurants/{restaurant}/password', [Admin\RestaurantController::class, 'updatePassword'])->name('restaurants.password.update');
+    Route::post('/restaurants/{restaurant}/logins', [Admin\RestaurantController::class, 'saveLogin'])->name('restaurants.logins.store');
+    Route::patch('/restaurants/{restaurant}/logins/{user}', [Admin\RestaurantController::class, 'saveLogin'])->name('restaurants.logins.update');
     Route::post('/restaurants/{restaurant}/staff-profiles', [Admin\StaffProfileController::class, 'store'])->name('restaurants.staff-profiles.store');
     Route::patch('/restaurants/{restaurant}/staff-profiles/{staffProfile}', [Admin\StaffProfileController::class, 'update'])->name('restaurants.staff-profiles.update');
     Route::delete('/restaurants/{restaurant}/staff-profiles/{staffProfile}', [Admin\StaffProfileController::class, 'destroy'])->name('restaurants.staff-profiles.destroy');
@@ -190,8 +192,10 @@ Route::middleware(['auth', 'role:admin', 'locale'])->prefix('admin')->name('admi
     Route::resource('/users', Admin\UserController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('/demo-requests', [Admin\DemoRequestController::class, 'index'])->name('demo-requests.index');
     Route::patch('/demo-requests/{demoRequest}', [Admin\DemoRequestController::class, 'update'])->name('demo-requests.update');
-    Route::resource('/subscriptions', Admin\SubscriptionController::class)->only(['index', 'store', 'update']);
-    Route::get('/payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
+    Route::resource('/subscriptions', Admin\SubscriptionController::class)->only(['store', 'update']);
+    Route::get('/billing', [Admin\PaymentController::class, 'index'])->name('billing.index');
+    Route::get('/subscriptions', fn () => redirect()->route('admin.billing.index'))->name('subscriptions.index');
+    Route::get('/payments', fn () => redirect()->route('admin.billing.index'))->name('payments.index');
     Route::post('/payments/{subscription}/mark-paid', [Admin\PaymentController::class, 'markPaid'])->name('payments.mark-paid');
     Route::get('/payment-settings', [Admin\PaymentController::class, 'settings'])->name('payment-settings.index');
     Route::post('/payment-settings', [Admin\PaymentController::class, 'saveSettings'])->name('payment-settings.save');

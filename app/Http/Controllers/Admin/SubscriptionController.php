@@ -3,21 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Restaurant;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
 class SubscriptionController extends Controller
 {
-    public function index()
-    {
-        return view('admin.subscriptions.index', [
-            'subscriptions' => Subscription::with('restaurant')->latest()->paginate(50),
-            'restaurants' => Restaurant::orderBy('name')->get(),
-        ]);
-    }
-
     public function store(Request $request)
     {
         Subscription::create($this->validated($request));
