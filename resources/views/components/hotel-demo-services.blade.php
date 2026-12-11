@@ -11,7 +11,7 @@
             <dl class="mt-3 grid gap-2 text-sm"><div><dt class="font-bold">Breakfast</dt><dd>7:00–10:00 · Ground floor</dd></div><div><dt class="font-bold">Checkout</dt><dd>12:00 · Reception</dd></div></dl>
         </details>
         <div class="space-y-3">
-            <section class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zem-border bg-white p-4">
+            <section :data-dnd-state="doNotDisturb ? 'on' : 'off'" class="guest-dnd-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zem-border bg-white p-4">
                 <p><strong>{{ __('Do Not Disturb') }}</strong> · <span x-text="doNotDisturb ? 'On' : 'Off'"></span></p>
                 <button type="button" @click="doNotDisturb = !doNotDisturb; if (doNotDisturb && selectedService === 'Clean my room') selectedService = ''" role="switch" aria-label="{{ __('Do Not Disturb') }}" :aria-checked="doNotDisturb ? 'true' : 'false'" class="guest-dnd-toggle min-h-11 rounded-full px-4 py-2 font-bold" x-text="doNotDisturb ? 'Turn off' : 'Turn on'"></button>
             </section>

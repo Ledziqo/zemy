@@ -124,5 +124,10 @@
 .guest-room-shortcuts [aria-current="page"] { color: rgb(var(--zem-accent-rgb)); }
 .guest-appearance .guest-room-shortcuts [aria-current="page"] { color: var(--guest-surface-ink); text-decoration: underline; text-underline-offset: 3px; }
 
-.guest-dnd-toggle[aria-checked="true"] { background-color: #b91c1c; color: #fff; }
-.guest-dnd-toggle[aria-checked="false"] { background-color: #166534; color: #fff; }
+/* Tint the card to indicate the current state. Keep the action neutral. */
+.guest-dnd-card { --dnd-tint: #16844e; }
+.guest-dnd-card[data-dnd-state="on"] { --dnd-tint: #c43843; }
+.guest-dnd-card[data-dnd-state] {
+    background-image: linear-gradient(color-mix(in srgb, var(--dnd-tint) 9%, transparent), color-mix(in srgb, var(--dnd-tint) 9%, transparent));
+}
+.guest-dnd-toggle { border: 1px solid currentColor; background-color: transparent; color: inherit; }

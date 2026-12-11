@@ -67,18 +67,18 @@
         </form>
     @else
         @if(($hotel->settings['guest_services_dnd'] ?? false) && ($selectedService === 'dnd' || ($selectedService === null && $hotel->guestServiceOnQr('dnd', 'room'))))
-            <form method="post" action="{{ route('hotel.guest.preference', $roomRoute) }}" class="rounded-xl border border-zem-border bg-zem-card p-4">
+            <form method="post" action="{{ route('hotel.guest.preference', $roomRoute) }}" data-dnd-state="{{ $room->do_not_disturb ? 'on' : 'off' }}" class="guest-dnd-card rounded-xl border border-zem-border bg-zem-card p-4">
                 @csrf
                 <input type="hidden" name="enabled" value="{{ $room->do_not_disturb ? 0 : 1 }}">
                 <div class="flex items-center gap-3">
-                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg {{ $room->do_not_disturb ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-zem-soft">
                         <x-ui-icon :name="$room->do_not_disturb ? 'bell-off' : 'bell'" class="h-5 w-5" />
                     </span>
                     <div class="min-w-0 flex-1">
-                        <p class="font-bold">{{ __('Do Not Disturb') }}</p>
+                        <p class="font-bold">{{ __('Do Not Disturb') }} · {{ $room->do_not_disturb ? __('On') : __('Off') }}</p>
                         <p class="text-xs text-zem-muted">{{ $room->do_not_disturb ? __('Housekeeping can see you want privacy.') : __('Housekeeping can knock on your door.') }}</p>
                     </div>
-                    <button type="submit" aria-label="{{ __('Do Not Disturb') }}" role="switch" aria-checked="{{ $room->do_not_disturb ? 'true' : 'false' }}" class="guest-dnd-toggle min-h-11 shrink-0 rounded-full px-4 text-sm font-bold">{{ $room->do_not_disturb ? __('On') : __('Off') }}</button>
+                    <button type="submit" aria-label="{{ __('Do Not Disturb') }}" role="switch" aria-checked="{{ $room->do_not_disturb ? 'true' : 'false' }}" class="guest-dnd-toggle min-h-11 shrink-0 rounded-full px-4 text-sm font-bold">{{ $room->do_not_disturb ? __('Turn off') : __('Turn on') }}</button>
                 </div>
             </form>
         @endif
