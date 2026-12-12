@@ -78,14 +78,10 @@
     @if($tab === 'features')
         @include('admin.restaurants.guest-service-controls')
     @elseif($tab === 'billing' && $subscription)
-        <details class="mt-5 rounded-lg border border-zem-border p-4" @if($errors->hasAny(['payment_method','renew_months'])) open @endif>
+        @php($recording = old('billing_form') === 'payment-'.$subscription->id)
+        <details class="mt-5 rounded-lg border border-zem-border p-4" @if($recording) open @endif>
             <summary class="cursor-pointer font-bold">Record verified payment</summary>
-            <form method="post" action="{{ route('admin.payments.mark-paid', $subscription) }}" class="mt-4 grid gap-3 sm:grid-cols-2">
-                @csrf
-                @include('admin.payments.method-select', ['selectedMethod' => old('payment_method')])
-                <label class="grid gap-1 text-sm font-semibold">Renew for (months)<input name="renew_months" type="number" min="1" max="120" value="{{ old('renew_months', 1) }}" required class="{{ $fieldClass }}"></label>
-                <button class="w-fit rounded-lg bg-zem-green px-4 py-2 font-bold text-white sm:col-span-2">Record payment</button>
-            </form>
+            @include('admin.payments.record-form')
         </details>
     @elseif($tab === 'account')
         <details class="mt-8 rounded-lg border border-red-400 p-4">

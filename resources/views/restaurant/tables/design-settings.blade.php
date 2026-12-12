@@ -132,7 +132,7 @@
 <button type="button" class="qr-reset" id="qr-open-background">Upload design</button>
 <dialog id="qr-background-dialog" aria-labelledby="qr-background-title">
     <h3 class="mb-2 text-lg font-bold" id="qr-background-title">Upload your design</h3>
-    <label>Background artwork (SVG)<input type="file" name="qr_background" accept=".svg,image/svg+xml" class="mt-2 block w-full"></label>
+    <label>Background artwork (PNG, JPG, or SVG)<input type="file" name="qr_background" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" class="mt-2 block w-full"></label>
     <p class="qr-notice" id="qr-background-dimensions">Illustrator artboard {{ $designOrientation === 'portrait' ? '75 × 140 mm' : '140 × 75 mm' }}. Background artwork only, up to 2 MB.</p>
     <p class="qr-notice">Applies to every card in the selected orientation at this hotel.</p>
     <div class="flex flex-wrap gap-2">
@@ -264,7 +264,7 @@
 </div>
 @if(!$restaurant->isMenuOnly() && !in_array($designType, ['information','review'], true))<p class="qr-preview-location" @if($needsBackground) hidden @endif><strong>Preview label:</strong> <span id="qr-preview-label">{{ $previewCards[$designType]['label'] }}</span></p>@endif
 @endif
-<p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr']) && !$needsBackground) hidden @endif>{{ $needsBackground ? 'Upload an SVG background to start this layout.' : 'Add an active table or room to preview this card.' }}</p>
+<p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr']) && !$needsBackground) hidden @endif>{{ $needsBackground ? 'Upload a background to start this layout.' : 'Add an active table or room to preview this card.' }}</p>
 </aside>
 </form></section>
 <script src="{{ asset('assets/qr-editor.js') }}?v=13"></script>
@@ -456,7 +456,7 @@
   if(workspace) workspace.hidden = !hasQr || needsBackground;
   const empty = form.querySelector('#qr-preview-empty');
   empty.hidden = hasQr && !needsBackground;
-  empty.textContent = needsBackground ? 'Upload an SVG background to start this layout.' : 'Add an active table or room to preview this card.';
+  empty.textContent = needsBackground ? 'Upload a background to start this layout.' : 'Add an active table or room to preview this card.';
   const previewLabel = document.getElementById('qr-preview-label');
   if(previewLabel) previewLabel.parentElement.hidden = !hasQr || needsBackground;
   if(card && hasQr){card.dataset.purpose=/room service/i.test(activeDesign().menu_name||'')?'room':typeValue.value;card.classList.toggle('is-review',type.value==='review');card.querySelector('.signature-hint').textContent=field('hint_text').value;card.querySelector('.signature-kicker-text').textContent=field('kicker_text').value;card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}

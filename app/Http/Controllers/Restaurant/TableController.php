@@ -16,7 +16,6 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class TableController extends Controller
 {
@@ -97,7 +96,7 @@ class TableController extends Controller
                 $orientation=$a4 ? 'portrait' : ($settings['orientation']??$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation']);
                 $sticker=$designs[$type]['orientations'][$orientation];
                 if ($this->needsBackground($sticker) && $request->boolean('preview')) {
-                    return response('Upload an SVG background in QR Studio to preview this layout.');
+                    return response('Upload a background in QR Studio to preview this layout.');
                 }
                 $this->requirePrintBackground($sticker);
                 $sticker['card_size']=$a4 ? 'large' : ($settings['size']??$options[$purpose.'_size']??$sticker['card_size']);
@@ -142,7 +141,7 @@ class TableController extends Controller
             if (!$table) return response('Add an active '.($type === 'room' ? 'room' : 'table').' to preview its card.');
             $table->setRelation('restaurant', $restaurant);
             $sticker = $this->qrCardDesigns($restaurant)[$type]['orientations'][$options['orientation']];
-            if ($this->needsBackground($sticker)) return response('Upload an SVG background in QR Studio to preview this layout.');
+            if ($this->needsBackground($sticker)) return response('Upload a background in QR Studio to preview this layout.');
             $sticker['card_size'] = $options['size'];
             $printCards = [['sticker' => $sticker, 'qrImage' => 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, $table, $sticker)), 'locationLabel' => $table->displayLabel()]];
             return view('restaurant.tables.menu-print', compact('restaurant', 'printCards'));
@@ -398,7 +397,7 @@ class TableController extends Controller
         $data = $request->validate([
             'design_type' => ['required', 'in:table,room,information,review'],
             'orientation' => ['required', 'in:portrait,landscape'],
-            'qr_background' => ['required', 'file', 'extensions:svg', 'max:2048'],
+            'qr_background' => ['required', 'file', 'extensions:svg,png,jpg,jpeg', 'max:2048'],
         ]);
         $restaurant = $this->restaurant($request);
         $type = $data['design_type'];
@@ -419,13 +418,13 @@ class TableController extends Controller
                 return $previous;
             });
         } catch (\Throwable $exception) {
-            Storage::disk('local')->delete(QrCardBackground::path($id));
+            QrCardBackground::delete($id);
             throw $exception;
         }
 
         QrSetupPackStore::invalidate((int) $restaurant->id);
         if ($previous) {
-            Storage::disk('local')->delete(QrCardBackground::path($previous));
+            QrCardBackground::delete($previous);
         }
         $query = $type === 'table' && $this->sharedMenuContext ? ['menu_id' => $this->selectedMenu->id] : [];
         if ($type !== 'table') {
@@ -439,16 +438,7 @@ class TableController extends Controller
 
     public function background(string $id)
     {
-        $disk = Storage::disk('local');
-        $path = QrCardBackground::path($id);
-        abort_unless($disk->exists($path), 404);
-
-        return $disk->response($path, null, [
-            'Content-Type' => 'image/svg+xml',
-            'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:",
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'public, max-age=86400',
-        ]);
+        return QrCardBackground::response($id);
     }
 
     private function backgroundKey(string $type): string
@@ -465,7 +455,7 @@ class TableController extends Controller
 
     private function requirePrintBackground(array $design): void
     {
-        abort_if($this->needsBackground($design), 422, 'Upload an SVG background in QR Studio before printing this layout.');
+        abort_if($this->needsBackground($design), 422, 'Upload a background in QR Studio before printing this layout.');
     }
 
     private function saveCardSettingsToAll(Request $request, array $settingsToApply, string $message)

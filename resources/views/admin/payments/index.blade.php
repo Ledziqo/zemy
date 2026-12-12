@@ -16,7 +16,7 @@
 </div>
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
     @foreach($overview as [$label, $status, $count])
-        <a href="{{ route('admin.billing.index', array_filter(['status' => $status])) }}" @if($filter === $status && $search === '') aria-current="page" @endif class="rounded-xl border {{ $filter === $status && $search === '' ? 'border-zem-gold' : 'border-zem-border' }} bg-zem-card p-4 hover:border-zem-gold">
+        <a href="{{ route('admin.billing.index', array_filter(['status' => $status, 'q' => $search], fn ($value) => $value !== '')) }}" @if($filter === $status) aria-current="page" @endif class="rounded-xl border {{ $filter === $status ? 'border-zem-gold' : 'border-zem-border' }} bg-zem-card p-4 hover:border-zem-gold">
             <span class="block text-sm text-zem-muted">{{ $label }}</span>
             <span class="mt-1 block text-2xl font-bold">{{ $count }}</span>
         </a>
@@ -52,62 +52,58 @@
             $hotel = $row->restaurant;
             $subscription = $row->subscription;
             $billingUrl = route('admin.restaurants.show', [$hotel, 'tab' => 'billing']);
+            $otherSubscriptions = $hotel->subscriptions->skip(1);
+            $editingOther = $otherSubscriptions->contains(fn ($other) => old('billing_form') === 'subscription-'.$other->id);
+            $editing = $subscription && old('billing_form') === 'subscription-'.$subscription->id;
+            $recording = $subscription && old('billing_form') === 'payment-'.$subscription->id;
         @endphp
-        <article class="p-4">
-            <div class="grid items-start gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <div class="min-w-0">
-                    <a class="break-words font-bold hover:underline" href="{{ $billingUrl }}">{{ $hotel->name }}</a>
-                    @if($hotel->phone)<a class="mt-1 block text-sm text-zem-muted hover:underline" href="tel:{{ $hotel->phone }}">{{ $hotel->phone }}</a>@endif
-                </div>
-                <div>
-                    <p class="text-sm font-semibold @if(in_array($row->status, ['expired', 'unpaid'], true)) text-red-500 @elseif(in_array($row->status, ['upcoming', 'payment_due'], true)) text-zem-gold @endif">{{ $statuses[$row->status] ?? $row->status }}</p>
-                    @if($row->status === 'payment_due')<p class="text-xs text-zem-muted">Grace through {{ $subscription->graceEndsAt()->format('M j') }}</p>@endif
-                    @if($subscription)<p class="text-sm text-zem-muted">{{ $subscription->plan_name }} · {{ number_format($subscription->monthly_price, 2) }} ETB/month</p>@endif
-                </div>
-                <div>
-                    @if($subscription)
-                        <p class="text-sm">Due {{ $subscription->paymentDueAt()?->format('M j, Y') ?? 'date unavailable' }}</p>
-                        @if($subscription->payment_method)<p class="text-xs text-zem-muted">Last method {{ $subscription->payment_method }}</p>@endif
-                    @endif
-                </div>
-                <a href="{{ $billingUrl }}" class="text-sm font-semibold text-zem-gold hover:underline">Hotel billing &amp; history →</a>
+        <article class="grid gap-3 p-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-start">
+            <div class="min-w-0">
+                <a class="break-words font-bold hover:underline" href="{{ $billingUrl }}">{{ $hotel->name }}</a>
+                @if($subscription)<p class="text-sm text-zem-muted">{{ $subscription->plan_name }} &middot; {{ number_format($subscription->monthly_price, 2) }} ETB/month</p>@endif
+            </div>
+            <div>
+                <span class="inline-block rounded-full px-2.5 py-1 text-xs font-bold {{ in_array($row->status, ['expired', 'unpaid'], true) ? 'bg-red-500/10 text-red-500' : (in_array($row->status, ['upcoming', 'payment_due'], true) ? 'bg-zem-gold/10 text-zem-gold' : 'bg-zem-soft text-zem-muted') }}">{{ $statuses[$row->status] ?? $row->status }}</span>
+                @if($row->status === 'payment_due')<p class="mt-1 text-xs text-zem-muted">Grace through {{ $subscription->graceEndsAt()->format('M j') }}</p>@endif
+            </div>
+            <div>
+                @if($subscription)
+                    <p class="text-sm font-semibold">{{ $subscription->paymentDueAt()?->format('M j, Y') ?? 'Date unavailable' }}</p>
+                    <p class="text-xs text-zem-muted">Next payment due</p>
+                @endif
             </div>
             @if($subscription)
-                <div class="mt-3 flex flex-wrap gap-3">
-                    <details id="sub-{{ $subscription->id }}" @if(old('billing_form') === 'payment-'.$subscription->id) open @endif class="min-w-0 flex-1 rounded-md border border-zem-border p-3">
-                        <summary class="cursor-pointer text-sm font-bold">Record verified payment</summary>
-                        <form method="post" action="{{ route('admin.payments.mark-paid', $subscription) }}" class="mt-3 grid gap-3">
-                            @csrf
-                            <input type="hidden" name="billing_form" value="payment-{{ $subscription->id }}">
-                            @include('admin.payments.method-select', ['selectedMethod' => old('billing_form') === 'payment-'.$subscription->id ? old('payment_method') : null])
-                            <label class="grid gap-1 text-sm font-semibold">Renew for (calendar months)
-                                <select name="renew_months" class="{{ $fieldClass }}">
-                                    @foreach([1, 3, 6, 12] as $months)<option value="{{ $months }}">{{ $months }}</option>@endforeach
-                                </select>
-                            </label>
-                            <label class="grid gap-1 text-sm font-semibold">Or set the next due date
-                                <input name="custom_ends_at" type="date" class="{{ $fieldClass }}">
-                            </label>
-                            <p class="text-xs text-zem-muted">Dates move forward to the next 1st when needed. Renewal skips suspended months.</p>
-                            <button class="w-fit rounded-md bg-zem-gold px-4 py-2 text-sm font-bold text-white">Verify payment &amp; renew</button>
-                        </form>
-                    </details>
-                    <details class="min-w-0 flex-1 rounded-md border border-zem-border p-3" @if(old('billing_form') === 'subscription-'.$subscription->id) open @endif>
-                        <summary class="cursor-pointer text-sm font-bold">Edit subscription</summary>
-                        @include('admin.subscriptions.form', ['hotelId' => $hotel->id])
-                    </details>
-                </div>
-                @if($hotel->subscriptions->count() > 1)
-                    <details class="mt-3" @if($hotel->subscriptions->skip(1)->contains(fn ($other) => old('billing_form') === 'subscription-'.$other->id)) open @endif>
-                        <summary class="cursor-pointer text-sm text-zem-muted">Other subscriptions ({{ $hotel->subscriptions->count() - 1 }})</summary>
-                        @foreach($hotel->subscriptions->skip(1) as $other)
-                            <details class="mt-2 rounded-md border border-zem-border p-3" @if(old('billing_form') === 'subscription-'.$other->id) open @endif>
-                                <summary class="cursor-pointer text-sm">{{ $other->plan_name }} · {{ $other->starts_at?->format('M j, Y') }} · {{ ucfirst($other->status) }}</summary>
-                                @include('admin.subscriptions.form', ['subscription' => $other, 'hotelId' => $hotel->id])
+                <details id="sub-{{ $subscription->id }}" class="md:col-span-4" @if($recording || $editing || $editingOther) open @endif>
+                    <summary class="w-fit cursor-pointer rounded-md border border-zem-border px-3 py-2 text-sm font-semibold">Manage billing</summary>
+                    <div class="mt-3 grid gap-4 rounded-lg border border-zem-border bg-zem-bg p-4 lg:grid-cols-2">
+                        <div>
+                            <h3 class="text-sm font-bold">Record verified payment</h3>
+                            @include('admin.payments.record-form')
+                        </div>
+                        <div class="grid content-start gap-3">
+                            <a href="{{ $billingUrl }}" class="text-sm font-semibold text-zem-gold hover:underline">Payment history &amp; account access</a>
+                            @if($hotel->phone)<a class="text-sm text-zem-muted hover:underline" href="tel:{{ $hotel->phone }}">{{ $hotel->phone }}</a>@endif
+                            @if($subscription->payment_method)<p class="text-xs text-zem-muted">Last payment method {{ $subscription->payment_method }}</p>@endif
+                            <details class="rounded-md border border-zem-border p-3" @if($editing) open @endif>
+                                <summary class="cursor-pointer text-sm font-bold">Edit subscription</summary>
+                                @include('admin.subscriptions.form', ['hotelId' => $hotel->id])
                             </details>
-                        @endforeach
-                    </details>
-                @endif
+                            @if($otherSubscriptions->isNotEmpty())
+                                <details @if($editingOther) open @endif>
+                                    <summary class="cursor-pointer text-sm text-zem-muted">Other subscriptions ({{ $otherSubscriptions->count() }})</summary>
+                                    @foreach($otherSubscriptions as $other)
+                                        <details class="mt-2 rounded-md border border-zem-border p-3" @if(old('billing_form') === 'subscription-'.$other->id) open @endif>
+                                            <summary class="cursor-pointer text-sm">{{ $other->plan_name }} · {{ $other->starts_at?->format('M j, Y') }} · {{ ucfirst($other->status) }}</summary>
+                                            @include('admin.subscriptions.form', ['subscription' => $other, 'hotelId' => $hotel->id])
+                                        </details>
+                                    @endforeach
+                                </details>
+                            @endif
+                        </div>
+                    </div>
+                </details>
+            @else
+                <a href="{{ $billingUrl }}" class="text-sm font-semibold text-zem-gold hover:underline">Set up billing &rarr;</a>
             @endif
         </article>
     @empty

@@ -42,10 +42,16 @@ class PaymentController extends Controller
         $search = is_string($search) ? trim(substr($search, 0, 150)) : '';
         $attention = ['payment_due', 'unpaid', 'expired'];
         $counts = $rows->countBy('status');
+        $statusOrder = array_flip(array_keys($statuses));
         $filteredRows = $rows->filter(fn ($row) =>
             ($search === '' || str_contains(mb_strtolower($row->restaurant->name), mb_strtolower($search)))
             && ($filter === '' || ($filter === 'attention' ? in_array($row->status, $attention, true) : $row->status === $filter))
-        )->values();
+        )->sortBy([
+            fn ($a, $b) => ($statusOrder[$a->status] ?? PHP_INT_MAX)
+                <=> ($statusOrder[$b->status] ?? PHP_INT_MAX),
+            fn ($a, $b) => ($a->subscription?->paymentDueAt()?->timestamp ?? PHP_INT_MAX)
+                <=> ($b->subscription?->paymentDueAt()?->timestamp ?? PHP_INT_MAX),
+        ])->values();
 
         return view('admin.payments.index', [
             'rows' => $filteredRows,

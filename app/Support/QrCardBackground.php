@@ -11,10 +11,37 @@ use Illuminate\Validation\ValidationException;
 
 final class QrCardBackground
 {
+    private const TYPES = ['svg' => 'image/svg+xml', 'png' => 'image/png', 'jpg' => 'image/jpeg'];
+
     public static function store(UploadedFile $file): string
     {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $extension = $extension === 'jpeg' ? 'jpg' : $extension;
+        $content = $file->get();
+        if ($extension === 'svg') {
+            $content = self::staticSvg($content);
+        } else {
+            $image = @getimagesizefromstring($content);
+            if (! isset(self::TYPES[$extension]) || ($image['mime'] ?? null) !== self::TYPES[$extension]) {
+                throw ValidationException::withMessages(['qr_background' => 'Upload a valid PNG or JPG image, or a static SVG.']);
+            }
+            if ($image[0] * $image[1] > 24_000_000) {
+                throw ValidationException::withMessages(['qr_background' => 'Use a background image no larger than 24 megapixels.']);
+            }
+        }
+
+        $id = (string) Str::uuid();
+        if (! Storage::disk('local')->put(self::path($id, $extension), $content)) {
+            throw ValidationException::withMessages(['qr_background' => 'The background could not be saved. Try again.']);
+        }
+
+        return $id;
+    }
+
+    private static function staticSvg(string $content): string
+    {
         $svg = new DOMDocument();
-        if (! @$svg->loadXML($file->get(), LIBXML_NONET) || $svg->doctype !== null) {
+        if ($content === '' || ! @$svg->loadXML($content, LIBXML_NONET) || $svg->doctype !== null) {
             self::invalid();
         }
 
@@ -31,13 +58,8 @@ final class QrCardBackground
         }
         self::validateAttributes($root);
 
-        $id = (string) Str::uuid();
         // Serialize only the root to discard document-level processing instructions.
-        if (! Storage::disk('local')->put(self::path($id), $svg->saveXML($root))) {
-            throw ValidationException::withMessages(['qr_background' => 'The background could not be saved. Try again.']);
-        }
-
-        return $id;
+        return $svg->saveXML($root);
     }
 
     private static function validateAttributes(DOMElement $element): void
@@ -55,8 +77,31 @@ final class QrCardBackground
         throw ValidationException::withMessages(['qr_background' => 'Upload a static SVG. Embed images when exporting from Illustrator and remove links or interactive elements.']);
     }
 
-    public static function path(string $id): string
+    public static function response(string $id)
     {
-        return 'qr-card-backgrounds/'.$id.'.svg';
+        $disk = Storage::disk('local');
+        foreach (self::TYPES as $extension => $mime) {
+            $path = self::path($id, $extension);
+            if ($disk->exists($path)) {
+                return $disk->response($path, null, [
+                    'Content-Type' => $mime,
+                    'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'public, max-age=86400',
+                ]);
+            }
+        }
+
+        abort(404);
+    }
+
+    public static function delete(string $id): void
+    {
+        Storage::disk('local')->delete(array_map(fn ($extension) => self::path($id, $extension), array_keys(self::TYPES)));
+    }
+
+    private static function path(string $id, string $extension): string
+    {
+        return 'qr-card-backgrounds/'.$id.'.'.$extension;
     }
 }
