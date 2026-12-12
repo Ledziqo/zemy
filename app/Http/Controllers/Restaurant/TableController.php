@@ -22,6 +22,7 @@ class TableController extends Controller
 {
     private ?\App\Models\Menu $selectedMenu = null;
     private bool $sharedMenuContext = false;
+    private ?array $legacyQrPreset = null;
 
     private function restaurant(Request $request, bool $includeMenuPreviews = false) {
         $restaurant = $request->user()->restaurant;
@@ -863,6 +864,7 @@ class TableController extends Controller
     private function qrCardDesigns($restaurant): array
     {
         $root = $restaurant->settings['qr_sticker'] ?? [];
+        $backgroundRequired = $restaurant->settings['qr_background_required'] ?? null;
         $defaults = $this->defaultStickerSettings($restaurant);
         $storedDesigns = $root['designs'] ?? [];
         if ($this->selectedMenu && $this->sharedMenuContext && $this->selectedMenu->qr_design) $storedDesigns['table']=$this->selectedMenu->qr_design;
@@ -898,7 +900,9 @@ class TableController extends Controller
                 $design['orientation'] = $orientation;
                 $backgroundId = $restaurant->settings['qr_backgrounds'][$this->backgroundKey($type)][$orientation] ?? null;
                 $design['background_url'] = $backgroundId ? route('qr.card-background', ['id' => $backgroundId]) : null;
-                $design['background_required'] = (bool) ($restaurant->settings['qr_background_required'] ?? false);
+                $design['background_required'] = $backgroundRequired ?? ! $this->hasSavedLegacyLayout(
+                    $root, $type, $orientation, $orientationDesigns[$orientation] ?? [],
+                );
                 if (! in_array($design['card_size'] ?? null, ['small', 'medium', 'large'], true)) {
                     $design['card_size'] = 'large';
                 }
@@ -961,6 +965,24 @@ class TableController extends Controller
         }
 
         return $designs;
+    }
+
+    private function hasSavedLegacyLayout(array $root, string $type, string $orientation, array $layout): bool
+    {
+        if ($root === [] && $layout === []) {
+            return false;
+        }
+        if ($this->legacyQrPreset === null) {
+            $path = storage_path('app/default-qr-design.json');
+            $this->legacyQrPreset = is_file($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
+        }
+
+        $preset = $this->legacyQrPreset;
+        $presetLayout = $preset['designs'][$type]['orientations'][$orientation] ?? [];
+        unset($preset['designs']);
+
+        return ($root !== [] && $root != $preset)
+            || ($layout !== [] && $layout != $presetLayout);
     }
 
     /** Build deterministic pages from each card type's saved editor choices. */
