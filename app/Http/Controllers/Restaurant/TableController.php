@@ -405,16 +405,15 @@ class TableController extends Controller
         abort_if(($type === 'information' && ! $restaurant->informationCardEnabled())
             || ($type === 'review' && ! $restaurant->reviewCardEnabled())
             || ($type === 'room' && $restaurant->isMenuOnly()), 403);
-        $key = $this->backgroundKey($type);
         $orientation = $data['orientation'];
         $id = QrCardBackground::store($data['qr_background']);
 
         try {
-            $previous = DB::transaction(function () use ($restaurant, $key, $orientation, $id) {
+            $previous = DB::transaction(function () use ($restaurant, $orientation, $id) {
                 $venue = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
                 $settings = $venue->settings ?? [];
-                $previous = $settings['qr_backgrounds'][$key][$orientation] ?? null;
-                $settings['qr_backgrounds'][$key][$orientation] = $id;
+                $previous = $settings['qr_backgrounds']['shared'][$orientation] ?? null;
+                $settings['qr_backgrounds']['shared'][$orientation] = $id;
                 $venue->update(['settings' => $settings]);
 
                 return $previous;
@@ -435,7 +434,7 @@ class TableController extends Controller
 
         return redirect()->route('restaurant.tables.index', $query, 303)
             ->withInput(['orientation' => $orientation])
-            ->with('success', 'Card background uploaded.');
+            ->with('success', ucfirst($orientation).' background applied to all cards for this venue.');
     }
 
     public function background(string $id)
@@ -865,6 +864,16 @@ class TableController extends Controller
     {
         $root = $restaurant->settings['qr_sticker'] ?? [];
         $backgroundRequired = $restaurant->settings['qr_background_required'] ?? null;
+        $backgrounds = $restaurant->settings['qr_backgrounds'] ?? [];
+        $sharedBackgrounds = $backgrounds['shared'] ?? [];
+        foreach (['portrait', 'landscape'] as $orientation) {
+            if (!isset($sharedBackgrounds[$orientation])) {
+                $existing = collect($backgrounds)->pluck($orientation)->filter()->unique();
+                if ($existing->count() === 1) {
+                    $sharedBackgrounds[$orientation] = $existing->first();
+                }
+            }
+        }
         $defaults = $this->defaultStickerSettings($restaurant);
         $storedDesigns = $root['designs'] ?? [];
         if ($this->selectedMenu && $this->sharedMenuContext && $this->selectedMenu->qr_design) $storedDesigns['table']=$this->selectedMenu->qr_design;
@@ -898,7 +907,7 @@ class TableController extends Controller
                 $orientationDefaults = $orientation === 'landscape' ? ['qr_size' => 46] : ['qr_size' => 50];
                 $design = array_merge($base, $orientationDefaults, $orientationDesigns[$orientation] ?? []);
                 $design['orientation'] = $orientation;
-                $backgroundId = $restaurant->settings['qr_backgrounds'][$this->backgroundKey($type)][$orientation] ?? null;
+                $backgroundId = $sharedBackgrounds[$orientation] ?? $backgrounds[$this->backgroundKey($type)][$orientation] ?? null;
                 $design['background_url'] = $backgroundId ? route('qr.card-background', ['id' => $backgroundId]) : null;
                 $design['background_required'] = $backgroundRequired ?? ! $this->hasSavedLegacyLayout(
                     $root, $type, $orientation, $orientationDesigns[$orientation] ?? [],

@@ -44,6 +44,8 @@
 #qr-sync-from-dialog p{color:#454b55;font-size:14px;text-align:left}
 #qr-sync-from-dialog .qr-reset{background:#fff;color:#171717;border-color:#8b929c}
 #qr-sync-from-dialog::backdrop{background:rgb(0 0 0 / .55)}
+#qr-background-dialog{width:min(90vw,420px);padding:24px;border:1px solid #8886;border-radius:14px;background:#fff;color:#171717}
+#qr-background-dialog::backdrop{background:rgb(0 0 0 / .55)}
 
 .qr-studio{background:#fff;color:#20232b;border-color:#e1e4ea;box-shadow:0 8px 32px #20232b08}
 .qr-studio-body{grid-template-columns:minmax(0,1fr) 340px;gap:0;padding:0}
@@ -126,7 +128,19 @@
 @endforeach
 </nav>
 <button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button>
-<button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button><div class="qr-studio-links">
+<button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button>
+<button type="button" class="qr-reset" id="qr-open-background">Upload design</button>
+<dialog id="qr-background-dialog" aria-labelledby="qr-background-title">
+    <h3 class="mb-2 text-lg font-bold" id="qr-background-title">Upload your design</h3>
+    <label>Background artwork (SVG)<input type="file" name="qr_background" accept=".svg,image/svg+xml" class="mt-2 block w-full"></label>
+    <p class="qr-notice" id="qr-background-dimensions">Illustrator artboard {{ $designOrientation === 'portrait' ? '75 × 140 mm' : '140 × 75 mm' }}. Background artwork only, up to 2 MB.</p>
+    <p class="qr-notice">Applies to every card in the selected orientation at this hotel.</p>
+    <div class="flex flex-wrap gap-2">
+        <button type="submit" name="upload_qr_background" value="1" formnovalidate class="qr-save" id="qr-background-upload">{{ empty($sticker['background_url']) ? 'Upload background' : 'Replace background' }}</button>
+        <button type="button" class="qr-reset" id="qr-close-background">Cancel</button>
+    </div>
+</dialog>
+<div class="qr-studio-links">
 @if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))
 <a data-studio-action="table" @if($designType !== 'table') hidden @endif href="{{ $selectedMenu->publicUrl() }}" target="_blank" rel="noopener">Open menu</a>
 @endif
@@ -137,12 +151,6 @@
 </div>
 </div>
 <div class="qr-studio-inspector">
-<div class="qr-background-control">
-    <h3 class="mb-2 text-lg font-bold" id="qr-background-title">{{ empty($sticker['background_url']) ? 'Upload your design' : 'Card background' }}</h3>
-    <label>Background artwork (SVG)<input type="file" name="qr_background" accept=".svg,image/svg+xml" class="mt-2 block w-full"></label>
-    <p class="qr-notice" id="qr-background-dimensions">Illustrator artboard {{ $designOrientation === 'portrait' ? '75 × 140 mm' : '140 × 75 mm' }}. Background artwork only, up to 2 MB.</p>
-    <button type="submit" name="upload_qr_background" value="1" formnovalidate class="qr-reset" id="qr-background-upload">{{ empty($sticker['background_url']) ? 'Upload background' : 'Replace background' }}</button>
-</div>
 <h3>Card settings</h3><details class="qr-editor-controls qr-advanced"><summary>Element controls</summary>
 <label>Selected element<select id="qr-layer"></select></label>
 <button type="button" id="qr-find-zemtab-pill" class="qr-reset">Find / restore ZemTab pill</button>
@@ -268,6 +276,9 @@
  const form=document.getElementById('qr-design-form'),card=form.querySelector('.signature-card'),preview=form.querySelector('.qr-preview'),type=document.getElementById('qr-preview-type'),typeValue=document.getElementById('qr-design-type-value'),status=document.getElementById('qr-design-status'),logoInput=form.elements.namedItem('qr_logo'),logoWrap=card?.querySelector('.signature-logo-wrap'),logoSizeInput=form.elements.namedItem('logo_size'),logoWidthInput=form.elements.namedItem('logo_width');
  const menuOnly=@json($restaurant->isMenuOnly() || request()->filled('menu_id'));
  const workspace = preview.querySelector('.qr-preview-workspace');
+ const backgroundDialog = document.getElementById('qr-background-dialog');
+ document.getElementById('qr-open-background').addEventListener('click', () => backgroundDialog.showModal());
+ document.getElementById('qr-close-background').addEventListener('click', () => backgroundDialog.close());
  const viewControls = preview.querySelector('.qr-view-controls');
  if (workspace) {
   let zoom = 1;
