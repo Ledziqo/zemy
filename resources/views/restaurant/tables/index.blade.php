@@ -6,7 +6,6 @@
 @php($tablePackOrientation = $qrCardDesigns['table']['preferred_orientation'])
 @php($roomPackOrientation = $qrCardDesigns['room']['preferred_orientation'])
 @include('restaurant.tables.shared-print-options')
-@include('restaurant.tables.design-settings')
 <details class="mb-6 rounded-xl border border-zem-border p-4">
 <summary class="cursor-pointer font-bold">Manage table and room QR codes</summary>
 <div class="my-4 flex flex-wrap items-center justify-between gap-3">
@@ -101,4 +100,5 @@ document.getElementById('open-qr-pack-options').addEventListener('click',()=>{di
 </div>
 <div class="mt-5">{{ $tables->links() }}</div>
 </details>
+@include('restaurant.tables.design-settings')
 @endsection
