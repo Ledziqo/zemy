@@ -8,6 +8,7 @@ use App\Models\RestaurantTable;
 use App\Support\ImageOptimizer;
 use App\Support\PublicMenuCache;
 use App\Support\PublicSitemapCache;
+use App\Support\QrCardBackground;
 use App\Support\QrSetupPackStore;
 use Endroid\QrCode\Color\Color;
 use Endroid\QrCode\Builder\Builder;
@@ -15,6 +16,7 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class TableController extends Controller
 {
@@ -80,6 +82,7 @@ class TableController extends Controller
                 if ($sample) {
                     foreach (['landscape', 'portrait'] as $orientation) {
                         $sticker = $designs[$type]['orientations'][$orientation];
+                        if ($this->needsBackground($sticker)) continue;
                         $qrImage = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $sticker));
                         foreach (['small', 'medium', 'large'] as $size) {
                             $printCards[] = ['sticker' => array_replace($sticker, ['card_size' => $size]), 'qrImage' => $qrImage];
@@ -92,6 +95,10 @@ class TableController extends Controller
                 $a4 = (bool) ($settings['a4'] ?? false);
                 $orientation=$a4 ? 'portrait' : ($settings['orientation']??$options[$purpose.'_orientation']??$designs[$type]['preferred_orientation']);
                 $sticker=$designs[$type]['orientations'][$orientation];
+                if ($this->needsBackground($sticker) && $request->boolean('preview')) {
+                    return response('Upload an SVG background in QR Studio to preview this layout.');
+                }
+                $this->requirePrintBackground($sticker);
                 $sticker['card_size']=$a4 ? 'large' : ($settings['size']??$options[$purpose.'_size']??$sticker['card_size']);
                 for ($copy=0;$copy<($settings['copies']??1);$copy++) {
                     abort_if(count($printCards)>=200,422,'Print up to 200 cards at a time.');
@@ -99,6 +106,7 @@ class TableController extends Controller
                 }
                 $this->selectedMenu=$originalMenu;
             }
+            abort_if($printCards === [], 422, 'Upload a card background in QR Studio before printing a sample.');
             return view('restaurant.tables.menu-print',compact('restaurant','printCards','sample'));
         }
         if ($request->query('card') === 'review') {
@@ -110,6 +118,7 @@ class TableController extends Controller
             $sticker['card_size'] = $options['size'] ?? $sticker['card_size'];
             $qrImage = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $sticker));
             if ($request->query('print') === 'review-card') {
+                $this->requirePrintBackground($sticker);
                 $printCards = [['sticker'=>$sticker, 'qrImage'=>$qrImage]];
                 return view('restaurant.tables.menu-print', compact('restaurant','printCards'));
             }
@@ -132,6 +141,7 @@ class TableController extends Controller
             if (!$table) return response('Add an active '.($type === 'room' ? 'room' : 'table').' to preview its card.');
             $table->setRelation('restaurant', $restaurant);
             $sticker = $this->qrCardDesigns($restaurant)[$type]['orientations'][$options['orientation']];
+            if ($this->needsBackground($sticker)) return response('Upload an SVG background in QR Studio to preview this layout.');
             $sticker['card_size'] = $options['size'];
             $printCards = [['sticker' => $sticker, 'qrImage' => 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, $table, $sticker)), 'locationLabel' => $table->displayLabel()]];
             return view('restaurant.tables.menu-print', compact('restaurant', 'printCards'));
@@ -156,6 +166,7 @@ class TableController extends Controller
                     $type = $purpose === 'information' ? 'information' : 'table';
                     $orientation = $options[$purpose.'_orientation'] ?? $designs[$type]['preferred_orientation'];
                     $sticker = $designs[$type]['orientations'][$orientation];
+                    $this->requirePrintBackground($sticker);
                     $sticker['card_size'] = $options[$purpose.'_size'] ?? $sticker['card_size'];
                     $printCards[] = [
                         'sticker' => $sticker,
@@ -239,6 +250,10 @@ class TableController extends Controller
 
     public function saveDesign(Request $request)
     {
+        if ($request->boolean('upload_qr_background')) {
+            return $this->uploadBackground($request);
+        }
+
         $rules = [];
         foreach (['background_color', 'border_color', 'text_color', 'accent_color', 'qr_color'] as $key) {
             $rules[$key] = ['required', 'regex:/^#[0-9a-fA-F]{6}$/'];
@@ -308,7 +323,7 @@ class TableController extends Controller
         if ($this->selectedMenu && $this->sharedMenuContext && $this->selectedMenu->qr_design) $qrSticker['designs']['table'] = $this->selectedMenu->qr_design;
         $designs = $this->qrCardDesigns($restaurant);
         $current = $designs[$type]['orientations'][$orientation];
-        unset($current['scan_text'], $current['logo_url'], $current['restaurant_logo_url']);
+        unset($current['scan_text'], $current['logo_url'], $current['restaurant_logo_url'], $current['background_url'], $current['background_required']);
         $data[$type.'_scan_text'] = $scanText;
         $data['headline_customized'] = true;
         if ($request->hasFile('qr_logo')) {
@@ -367,10 +382,90 @@ class TableController extends Controller
                 else $qrSticker['designs']['table']=$originalTableDesign;
             }
         }
-        $settings['qr_sticker'] = $qrSticker;
-        $restaurant->update(['settings' => $settings]);
+        DB::transaction(function () use ($restaurant, $qrSticker) {
+            $venue = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
+            $settings = $venue->settings ?? [];
+            $settings['qr_sticker'] = $qrSticker;
+            $venue->update(['settings' => $settings]);
+        });
         QrSetupPackStore::invalidate((int) $restaurant->id);
         return redirect()->route('restaurant.tables.index', array_merge($this->sharedMenuContext ? ['menu_id'=>$this->selectedMenu?->id] : [], in_array($type, ['information','review'], true) ? ['card' => $type] : []), 303)->with('success', $syncToAll ? 'Design synced to all cards and both orientations.' : 'QR design saved. Open the setup pack to print your updated cards.');
+    }
+
+    private function uploadBackground(Request $request)
+    {
+        $data = $request->validate([
+            'design_type' => ['required', 'in:table,room,information,review'],
+            'orientation' => ['required', 'in:portrait,landscape'],
+            'qr_background' => ['required', 'file', 'extensions:svg', 'max:2048'],
+        ]);
+        $restaurant = $this->restaurant($request);
+        $type = $data['design_type'];
+        abort_if(($type === 'information' && ! $restaurant->informationCardEnabled())
+            || ($type === 'review' && ! $restaurant->reviewCardEnabled())
+            || ($type === 'room' && $restaurant->isMenuOnly()), 403);
+        $key = $this->backgroundKey($type);
+        $orientation = $data['orientation'];
+        $id = QrCardBackground::store($data['qr_background']);
+
+        try {
+            $previous = DB::transaction(function () use ($restaurant, $key, $orientation, $id) {
+                $venue = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
+                $settings = $venue->settings ?? [];
+                $previous = $settings['qr_backgrounds'][$key][$orientation] ?? null;
+                $settings['qr_backgrounds'][$key][$orientation] = $id;
+                $venue->update(['settings' => $settings]);
+
+                return $previous;
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete(QrCardBackground::path($id));
+            throw $exception;
+        }
+
+        QrSetupPackStore::invalidate((int) $restaurant->id);
+        if ($previous) {
+            Storage::disk('local')->delete(QrCardBackground::path($previous));
+        }
+        $query = $type === 'table' && $this->sharedMenuContext ? ['menu_id' => $this->selectedMenu->id] : [];
+        if ($type !== 'table') {
+            $query['card'] = $type;
+        }
+
+        return redirect()->route('restaurant.tables.index', $query, 303)
+            ->withInput(['orientation' => $orientation])
+            ->with('success', 'Card background uploaded.');
+    }
+
+    public function background(string $id)
+    {
+        $disk = Storage::disk('local');
+        $path = QrCardBackground::path($id);
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, null, [
+            'Content-Type' => 'image/svg+xml',
+            'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    private function backgroundKey(string $type): string
+    {
+        return $type === 'table' && $this->selectedMenu && $this->sharedMenuContext
+            ? 'menu_'.$this->selectedMenu->id
+            : $type;
+    }
+
+    private function needsBackground(array $design): bool
+    {
+        return ! empty($design['background_required']) && empty($design['background_url']);
+    }
+
+    private function requirePrintBackground(array $design): void
+    {
+        abort_if($this->needsBackground($design), 422, 'Upload an SVG background in QR Studio before printing this layout.');
     }
 
     private function saveCardSettingsToAll(Request $request, array $settingsToApply, string $message)
@@ -440,6 +535,12 @@ class TableController extends Controller
         $tables = $allTables->filter(fn (RestaurantTable $table) => $table->is_active)->values();
         $tableCount = $tables->count();
         $roomCount = $tables->filter(fn (RestaurantTable $table) => $table->isRoomServicePoint())->count();
+        if ($tableCount > $roomCount) {
+            $this->requirePrintBackground($designs['table']['orientations'][$printOptions['table']['orientation']]);
+        }
+        if ($roomCount > 0) {
+            $this->requirePrintBackground($designs['room']['orientations'][$printOptions['room']['orientation']]);
+        }
         $pagePlan = $this->setupPackPagePlan($tables, $designs, $printOptions);
         $pageCount = count($pagePlan);
         $buildToken = QrSetupPackStore::begin($restaurant, $allTables, $pageCount, $printOptions);
@@ -795,6 +896,9 @@ class TableController extends Controller
                 $orientationDefaults = $orientation === 'landscape' ? ['qr_size' => 46] : ['qr_size' => 50];
                 $design = array_merge($base, $orientationDefaults, $orientationDesigns[$orientation] ?? []);
                 $design['orientation'] = $orientation;
+                $backgroundId = $restaurant->settings['qr_backgrounds'][$this->backgroundKey($type)][$orientation] ?? null;
+                $design['background_url'] = $backgroundId ? route('qr.card-background', ['id' => $backgroundId]) : null;
+                $design['background_required'] = (bool) ($restaurant->settings['qr_background_required'] ?? false);
                 if (! in_array($design['card_size'] ?? null, ['small', 'medium', 'large'], true)) {
                     $design['card_size'] = 'large';
                 }
@@ -848,6 +952,11 @@ class TableController extends Controller
                 $design['logo_url'] = ImageOptimizer::qrLogoUrl($logoPath);
                 $design['restaurant_logo_url'] = $restaurantLogoUrl;
                 $designs[$type]['orientations'][$orientation] = $design;
+            }
+            $alternate = $preferred === 'portrait' ? 'landscape' : 'portrait';
+            if ($this->needsBackground($designs[$type]['orientations'][$preferred])
+                && ! $this->needsBackground($designs[$type]['orientations'][$alternate])) {
+                $designs[$type]['preferred_orientation'] = $alternate;
             }
         }
 

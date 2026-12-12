@@ -26,6 +26,7 @@ foreach (['about','contact','terms','privacy'] as $publicPage) {
 Route::get('/.well-known/mcp/server-card.json', [\App\Http\Controllers\AgentDiscoveryController::class, 'card'])->name('agent.card');
 Route::match(['get','post','delete'], '/mcp', [\App\Http\Controllers\AgentDiscoveryController::class, 'mcp'])->middleware('throttle:60,1')->name('agent.mcp');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
+Route::get('/qr/card-background/{id}', [Restaurant\TableController::class, 'background'])->whereUuid('id')->name('qr.card-background');
 
 // Readiness complements /up by checking whether the database can answer a query.
 Route::get('/ready', function () {

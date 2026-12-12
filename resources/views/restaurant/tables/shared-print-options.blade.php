@@ -25,7 +25,8 @@
 @php($type = str_starts_with($purpose, 'menu_') ? 'table' : $purpose)
 @php($printDesign = $qrMenuDesigns[$purpose] ?? $qrCardDesigns[$type])
 @php($savedOrientation = $printDesign['preferred_orientation'])
-<fieldset data-print-purpose="{{ $purpose }}"><legend><label style="display:flex;align-items:center;gap:8px;margin:0;"><input type="checkbox" name="print_cards[]" data-include-card value="{{ $purpose }}" checked> {{ $label }}</label></legend>
+@php($readyLayouts = collect($printDesign['orientations'])->filter(fn ($layout) => empty($layout['background_required']) || !empty($layout['background_url']))->keys())
+<fieldset data-print-purpose="{{ $purpose }}" data-ready-layouts="{{ $readyLayouts->implode(' ') }}"><legend><label style="display:flex;align-items:center;gap:8px;margin:0;"><input type="checkbox" name="print_cards[]" data-include-card value="{{ $purpose }}" @checked($readyLayouts->contains($savedOrientation))> {{ $label }}</label></legend>
 <div class="shared-print-row"><div class="shared-print-thumb"><iframe data-card-preview title="{{ $label }} print preview" tabindex="-1"></iframe></div><div><div class="shared-print-fields">
 <label>Orientation<select name="print_options[{{ $purpose }}][orientation]" data-print-orientation><option value="portrait" @selected($savedOrientation === 'portrait')>Portrait</option><option value="landscape" @selected($savedOrientation === 'landscape')>Landscape</option></select></label>
 <label>Card size<select name="print_options[{{ $purpose }}][size]" data-print-size>
@@ -41,14 +42,20 @@
 (()=>{const dialog=document.getElementById('shared-print-dialog'),form=document.getElementById('shared-print-form'),choice=document.getElementById('shared-print-card');
 const endpoint=@json(route('restaurant.tables.index'));
 function update(){
- const checked=[...form.querySelectorAll('[data-include-card]:checked')];choice.value=checked.length===2?'both':(checked[0]?.value||'menu');form.querySelector('button[type="submit"]').disabled=checked.length===0;
+ const checked=[...form.querySelectorAll('[data-include-card]:checked')];choice.value=checked.length===2?'both':(checked[0]?.value||'menu');
+ let missingBackground=false;
  form.querySelectorAll('[data-print-purpose]').forEach(group=>{
   const included=group.querySelector('[data-include-card]').checked;group.querySelectorAll('select,input[type=number]').forEach(select=>select.disabled=!included);
   const a4=group.querySelector('[data-print-a4]').checked;
   group.querySelectorAll('[data-print-orientation],[data-print-size]').forEach(field=>field.disabled=!included||a4);
   const purpose=group.dataset.printPurpose,size=a4?'large':group.querySelector('[data-print-size]').value,orientation=a4?'portrait':group.querySelector('[data-print-orientation]').value,landscape=orientation==='landscape';const dims={small:[50,93.3],medium:[62.5,116.7],large:[75,140]}[size];group.querySelector('[data-print-dimensions]').textContent=a4?'A4 portrait · 210 × 297 mm':(landscape?[dims[1],dims[0]]:dims).join(' × ')+' mm';
+  if(!group.dataset.readyLayouts.split(' ').includes(orientation)){
+   if(included) missingBackground=true;
+   group.querySelector('[data-print-dimensions]').textContent='Upload a '+orientation+' background in QR Studio before printing.';
+  }
   const url=new URL(endpoint);url.searchParams.set('print','shared-cards');url.searchParams.append('print_cards[]',purpose);url.searchParams.set('preview','1');if(purpose==='information')url.searchParams.set('card','information');url.searchParams.set('print_options['+purpose+'][orientation]',orientation);url.searchParams.set('print_options['+purpose+'][size]',size);const frame=group.querySelector('[data-card-preview]');if(dialog.open&&frame.getAttribute('src')!==url.href)frame.src=url.href;
  });
+ form.querySelector('button[type="submit"]').disabled=checked.length===0||missingBackground;
 }
 document.getElementById('open-shared-print').addEventListener('click',()=>{dialog.showModal();update();});document.getElementById('close-shared-print').addEventListener('click',()=>dialog.close());form.addEventListener('change',update);form.addEventListener('submit',()=>dialog.close());update();})();
 </script>

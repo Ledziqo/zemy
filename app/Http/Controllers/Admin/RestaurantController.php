@@ -80,9 +80,26 @@ class RestaurantController extends Controller
         $request->merge(['business_type' => 'hotel']);
         $data = $this->validated($request);
         $data = $this->withMenuSettings($data);
+        $data['settings']['qr_background_required'] = true;
         $path = storage_path('app/default-qr-design.json');
         if (is_file($path)) {
-            $data['settings']['qr_sticker'] = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            $preset = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            $geometry = array_fill_keys([
+                'logo_size', 'logo_width', 'logo_x', 'logo_y', 'heading_x', 'heading_y',
+                'kicker_x', 'kicker_y', 'title_x', 'title_y', 'location_x', 'location_y',
+                'scan_x', 'scan_y', 'frame_x', 'frame_y', 'hint_x', 'hint_y',
+                'footer_x', 'footer_y', 'text_size', 'qr_size', 'detail_size',
+                'footer_size', 'card_size', 'elements',
+            ], true);
+            foreach ($preset['designs'] ?? [] as $type => $design) {
+                $data['settings']['qr_sticker']['designs'][$type] = [
+                    'preferred_orientation' => $design['preferred_orientation'] ?? 'portrait',
+                    'orientations' => array_map(
+                        fn (array $layout) => array_intersect_key($layout, $geometry),
+                        $design['orientations'] ?? [],
+                    ),
+                ];
+            }
         }
         $ownerPassword = $data['owner_password'] ?? null;
         unset($data['owner_password'], $data['subscription_status']);
