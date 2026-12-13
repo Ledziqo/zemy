@@ -13,11 +13,22 @@
 </div>
 <input type="hidden" name="print" value="shared-cards">
 
+@if(!$restaurant->isMenuOnly())
+<p>Each selected group prints a unique QR for every active table or room. The preview shows the first one.</p>
+@endif
 <p>Select the cards to include. Each has its own layout and size.</p>
 <input type="hidden" name="print_card" id="shared-print-card" value="menu">
 @php
     $printChoices = [];
-    foreach ($restaurant->menus()->where('is_active', true)->get() as $printMenu) $printChoices['menu_'.$printMenu->id] = $printMenu->name.' menu';
+    if ($restaurant->isMenuOnly()) {
+        foreach ($restaurant->menus()->where('is_active', true)->get() as $printMenu) {
+            $printChoices['menu_'.$printMenu->id] = $printMenu->name;
+        }
+    } else {
+        foreach (['table' => 'Table cards', 'room' => 'Room cards'] as $kind => $title) {
+            if (!empty($previewCards[$kind]['qr'])) $printChoices[$kind] = $title;
+        }
+    }
     if ($restaurant->informationCardEnabled()) $printChoices['information']='Information card';
     if ($restaurant->reviewCardEnabled()) $printChoices['review']='Review card';
 @endphp
@@ -31,7 +42,7 @@
 <label>Orientation<select name="print_options[{{ $purpose }}][orientation]" data-print-orientation><option value="portrait" @selected($savedOrientation === 'portrait')>Portrait</option><option value="landscape" @selected($savedOrientation === 'landscape')>Landscape</option></select></label>
 <label>Card size<select name="print_options[{{ $purpose }}][size]" data-print-size>
 @foreach(['small'=>'Small','medium'=>'Medium','large'=>'Large'] as $size=>$sizeLabel)<option value="{{ $size }}" @selected(($printDesign['orientations'][$savedOrientation]['card_size'] ?? 'large') === $size)>{{ $sizeLabel }}</option>@endforeach
-</select></label><label>Copies<input type="number" name="print_options[{{ $purpose }}][copies]" min="1" max="50" value="1" style="background:#101116;color:white;border:1px solid #8886;border-radius:8px;padding:11px"></label></div><p data-print-dimensions></p></div></div>
+</select></label><label>{{ in_array($purpose, ['table', 'room']) ? "Copies per $purpose" : "Copies" }}<input type="number" name="print_options[{{ $purpose }}][copies]" min="1" max="50" value="1" style="background:#101116;color:white;border:1px solid #8886;border-radius:8px;padding:11px"></label></div><p data-print-dimensions></p></div></div>
 <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="print_options[{{ $purpose }}][a4]" value="1" data-print-a4> Enlarge onto its own A4 portrait sheet</label>
 </fieldset>
 @endforeach

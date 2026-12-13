@@ -52,9 +52,15 @@ class TableController extends Controller
         $restaurant = $this->restaurant($request, ! $request->filled('print') && ! $request->filled('preview_card'));
         $sample = $request->query('print') === 'sample';
         if ($sample || $request->query('print') === 'shared-cards') {
+            $this->sharedMenuContext = $restaurant->isMenuOnly();
+            $locations = $this->sharedMenuContext ? collect() : $restaurant->tables()
+                ->where('is_active', true)->orderBy('id')->get()
+                ->each(fn ($point) => $point->setRelation('restaurant', $restaurant))
+                ->groupBy(fn ($point) => $point->isRoomServicePoint() ? 'room' : 'table');
             if ($sample) {
-                $this->sharedMenuContext = true;
-                $cards = $restaurant->menus()->where('is_active', true)->pluck('id')->map(fn ($id) => 'menu_'.$id)->all();
+                $cards = $this->sharedMenuContext
+                    ? $restaurant->menus()->where('is_active', true)->pluck('id')->map(fn ($id) => 'menu_'.$id)->all()
+                    : $locations->keys()->all();
                 if ($restaurant->informationCardEnabled()) $cards[] = 'information';
                 if ($restaurant->reviewCardEnabled()) $cards[] = 'review';
             }
@@ -77,17 +83,19 @@ class TableController extends Controller
                 if (preg_match('/^menu_(\d+)$/', $key, $match)) {
                     $this->selectedMenu=$restaurant->menus()->findOrFail($match[1]);
                     $purpose='menu';
-                } elseif (!in_array($key,['menu','information','review'],true)) abort(422, 'Unknown card.');
-                abort_unless(match($purpose) {'menu'=>true, 'information'=>$restaurant->informationCardEnabled(), 'review'=>$restaurant->reviewCardEnabled()},403);
+                } elseif (!in_array($key,['menu','information','review','table','room'],true)) abort(422, 'Unknown card.');
+                abort_unless(match($purpose) {'menu'=>$this->sharedMenuContext, 'table','room'=>$locations->has($purpose), 'information'=>$restaurant->informationCardEnabled(), 'review'=>$restaurant->reviewCardEnabled()},403);
                 $designs=$this->qrCardDesigns($restaurant);
                 $type=$purpose==='menu'?'table':$purpose;
+                $points = $locations->get($purpose, collect([null]));
                 if ($sample) {
+                    $point = $points->first();
                     foreach (['landscape', 'portrait'] as $orientation) {
                         $sticker = $designs[$type]['orientations'][$orientation];
                         if ($this->needsBackground($sticker)) continue;
-                        $qrImage = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $sticker));
+                        $qrImage = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, $point, $sticker));
                         foreach (['small', 'medium', 'large'] as $size) {
-                            $printCards[] = ['sticker' => array_replace($sticker, ['card_size' => $size]), 'qrImage' => $qrImage];
+                            $printCards[] = ['sticker' => array_replace($sticker, ['card_size' => $size]), 'qrImage' => $qrImage, 'locationLabel' => $point?->displayLabel()];
                         }
                     }
                     $this->selectedMenu = $originalMenu;
@@ -102,9 +110,14 @@ class TableController extends Controller
                 }
                 $this->requirePrintBackground($sticker);
                 $sticker['card_size']=$a4 ? 'large' : ($settings['size']??$options[$purpose.'_size']??$sticker['card_size']);
-                for ($copy=0;$copy<($settings['copies']??1);$copy++) {
-                    abort_if(count($printCards)>=200,422,'Print up to 200 cards at a time.');
-                    $printCards[]=['a4'=>$a4,'sticker'=>$sticker,'qrImage'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant,null,$sticker))];
+                if ($request->boolean('preview')) $points = $points->take(1);
+                $copies = $settings['copies'] ?? 1;
+                abort_if(count($printCards) + $points->count() * $copies > 200, 422, 'Print up to 200 cards at a time.');
+                foreach ($points as $point) {
+                    $qrImage = 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, $point, $sticker));
+                    for ($copy = 0; $copy < $copies; $copy++) {
+                        $printCards[] = compact('a4', 'sticker', 'qrImage') + ['locationLabel' => $point?->displayLabel()];
+                    }
                 }
                 $this->selectedMenu=$originalMenu;
             }
