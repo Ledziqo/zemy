@@ -61,7 +61,7 @@
 .qr-preview.pan-locked [data-layer]{cursor:move}
 .qr-preview .qr-view-controls{flex-wrap:wrap;justify-content:center}
 .qr-studio .qr-view-controls [data-pan-lock][aria-pressed=true]{background:#fff0f3;border-color:#efbac5;color:#ad092a}
-.qr-view-controls[hidden]{display:none}
+.qr-controls label[hidden],.qr-view-controls[hidden]{display:none}
 .qr-view-controls{align-self:center;z-index:2;display:flex;align-items:center;gap:8px;background:#f4f5f7;padding:4px;border-radius:8px;cursor:default}
 .qr-preview .qr-nudge{background:#fff;border:1px solid #dfe2e8}
 .qr-studio .qr-advanced{background:#fff;border:1px solid #e1e4ea;border-radius:12px;padding:14px}
@@ -228,10 +228,16 @@
 </details>
 <details class="qr-advanced"><summary>Appearance and logo</summary>
 <fieldset><legend>Colors</legend>
+<input type="hidden" name="svg_palette" value="{{ old('svg_palette', $sticker['svg_palette'] ?? 'original') }}">
+<div data-svg-panel hidden>
+ <strong>Artwork colours</strong>
+ <div class="qr-controls" data-svg-swatches></div>
+ <button type="button" class="qr-reset" data-svg-reset>Restore artwork colours</button>
+</div>
 <div class="qr-presets"><button type="button" data-palette="signature">Signature</button><button type="button" data-palette="forest">Forest & cream</button><button type="button" data-palette="midnight">Midnight & gold</button><button type="button" data-palette="brand">Venue brand</button></div>
 <div class="qr-controls">
 @foreach(['background_color'=>'Card background','accent_color'=>'Abstract artwork','border_color'=>'Border & fine lines'] as $key=>$label)
-<label>{{ $label }}<input type="color" name="{{ $key }}" value="{{ old($key,$sticker[$key]) }}"></label>
+<label><span data-label="{{ $key }}">{{ $label }}</span><input type="color" name="{{ $key }}" value="{{ old($key,$sticker[$key]) }}"></label></label>
 @endforeach
 </div></fieldset>
 <button type="submit" name="apply_colors_to_all" value="1" formnovalidate class="qr-reset" id="qr-save-colors-all">Save these colours to all card layouts</button>
@@ -289,7 +295,7 @@
 <p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr']) && !$needsBackground) hidden @endif>{{ $needsBackground ? 'Upload a background to start this layout.' : 'Add an active table or room to preview this card.' }}</p>
 </aside>
 </form></section>
-<script src="{{ asset('assets/qr-editor.js') }}?v=14"></script>
+<script src="{{ asset('assets/qr-editor.js') }}?v=15"></script>
 <script>
 (() => {
  window.addEventListener('pageshow', event => {
@@ -417,13 +423,13 @@
   field(button.dataset.textReset).value = 'match';
   update();
  }));
- const scalarKeys=['orientation','card_size',...keys,...textKeys,'qr_module_shape','qr_corner_shape','qr_corner_ring','qr_corner_center','qr_color','qr_background_color','logo_size','logo_width','logo_x','logo_y','heading_x','heading_y','kicker_x','kicker_y','title_x','title_y','location_x','location_y','scan_x','scan_y','frame_x','frame_y','hint_x','hint_y','footer_x','footer_y','text_size','qr_size','detail_size','footer_size','art_opacity','scan_text','hint_text','kicker_text'];
+ const scalarKeys=['svg_palette','orientation','card_size',...keys,...textKeys,'qr_module_shape','qr_corner_shape','qr_corner_ring','qr_corner_center','qr_color','qr_background_color','logo_size','logo_width','logo_x','logo_y','heading_x','heading_y','kicker_x','kicker_y','title_x','title_y','location_x','location_y','scan_x','scan_y','frame_x','frame_y','hint_x','hint_y','footer_x','footer_y','text_size','qr_size','detail_size','footer_size','art_opacity','scan_text','hint_text','kicker_text'];
  function field(name){return form.elements.namedItem(name)}
  function activeDesign(cardType=type.value){return designs[cardType].orientations[activeOrientation]}
  function capture(cardType=type.value){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.background_url=activeDesign(cardType).background_url;state.background_required=activeDesign(cardType).background_required;state.menu_name=activeDesign(cardType).menu_name;state.menu_url=activeDesign(cardType).menu_url;state.qr_logo_path=activeDesign(cardType).qr_logo_path;state.logo_url=activeDesign(cardType).logo_url;state.restaurant_logo_url=activeDesign(cardType).restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[cardType][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
  function restoreFileInput(value){if(!logoInput)return;const transfer=new DataTransfer();if(value)transfer.items.add(value);logoInput.files=transfer.files}
  function applyDesign(state){
-  scalarKeys.forEach(key=>{const input=field(key);if(input)input.value=state[key]??(textKeys.includes(key)?'match':'')});
+  scalarKeys.forEach(key=>{const input=field(key);if(input)input.value=state[key]??(key==='svg_palette'?'original':textKeys.includes(key)?'match':'')});
   form.querySelectorAll('input[name^="elements["]').forEach(input=>{
    const [,name,dimension]=input.name.match(/^elements\[([^\]]+)\]\[([^\]]+)\]$/);
    input.value=state.elements?.[name]?.[dimension]??(['sx','sy'].includes(dimension)?1:0);
@@ -453,8 +459,62 @@
  el.replaceChildren();const name=document.createElement('span');name.textContent=parts[0];el.append(name);
  if(parts[1]){const number=document.createElement('strong');number.textContent=parts[1];el.append(number);}
  }
+ const panel=form.querySelector('[data-svg-panel]');
+ const swatches=panel.querySelector('[data-svg-swatches]');
+ const paintPattern=/(\b(?:fill|stroke|stop-color)\s*(?:=\s*["']|:)\s*#)([a-f0-9]{6}|[a-f0-9]{3})(?![a-f0-9])/gi;
+ const hex6=value=>value.toLowerCase().replace(/^(.)(.)(.)$/,'$1$1$2$2$3$3');
+ let sourceUrl, sourceSvg, blobUrl, lastPalette, qrKey;
+ function paintArtwork(){
+  const palette=field('svg_palette').value;
+  if(!sourceSvg || lastPalette===palette)return;
+  lastPalette=palette;
+  const map=new Map(palette.split(',').map(pair=>[pair.slice(0,6),pair.slice(6)]));
+  for(const picker of swatches.querySelectorAll('input')){
+   const original=picker.dataset.paint;
+   picker.value='#'+(map.get(original)||original);
+  }
+  const svg=sourceSvg.replace(paintPattern,(all,prefix,hex)=>prefix+(map.get(hex6(hex))||hex));
+  if(blobUrl)URL.revokeObjectURL(blobUrl);
+  blobUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  card.querySelector('.signature-background').src=blobUrl;
+ }
+ async function loadArtwork(image,url){
+  if(url===sourceUrl)return paintArtwork();
+  sourceUrl=url;
+  sourceSvg=lastPalette=null;
+  panel.hidden=true;
+  swatches.replaceChildren();
+  field('accent_color').closest('label').hidden=!!url;
+  form.querySelector('[data-label="background_color"]').textContent=url?'QR & logo backing':'Card background';
+  form.querySelector('[data-label="border_color"]').textContent=url?'QR border & details':'Border & fine lines';
+  if(!url){image.removeAttribute('src');return}
+  image.src=url;
+  try{
+   const response=await fetch(url);
+   if(!response.ok || !response.headers.get('content-type')?.includes('image/svg+xml'))return;
+   const text=await response.text();
+   if(sourceUrl!==url)return;
+   sourceSvg=text;
+   const colors=new Set();
+   const fills=new Set(Array.from(text.matchAll(paintPattern),([,prefix,hex])=>/stroke/i.test(prefix)?null:hex6(hex)));
+   for(const [,,hex] of text.matchAll(paintPattern)){
+    const original=hex6(hex);
+    if(colors.has(original))continue;
+    colors.add(original);
+    const label=document.createElement('label'),picker=document.createElement('input');
+    picker.type='color';
+    picker.dataset.paint=original;
+    label.append((fills.has(original)?'Fill':'Line')+' #'+original.toUpperCase(),picker);
+    swatches.append(label);
+    if(colors.size===32)break;
+   }
+   panel.hidden=!colors.size;
+   paintArtwork();
+  }catch(error){console.warn('Could not read artwork colours',error)}
+ }
+ panel.querySelector('[data-svg-reset]').onclick=()=>{field('svg_palette').value='original';update()};
  function renderQr(src){
- const svg=new DOMParser().parseFromString(atob(src.split(',')[1]),'image/svg+xml');
+
  const ink = field('qr_color').value;
  const paper = field('qr_background_color').value;
  form.querySelectorAll('[data-qr-color-for]').forEach(picker => {
@@ -464,6 +524,10 @@
   picker.disabled = matches;
   form.querySelector(`[data-qr-match-for="${picker.dataset.qrColorFor}"]`).checked = matches;
  });
+ const nextKey=[ink,paper,...['qr_corner_ring','qr_corner_center','qr_module_shape','qr_corner_shape'].map(key=>field(key).value)].join('|');
+ if(nextKey===qrKey?.settings && src===qrKey.src)return;
+ qrKey={settings:nextKey,src};
+ const svg=new DOMParser().parseFromString(atob(src.split(',')[1]),'image/svg+xml');
  const module = svg.querySelector('defs rect');
  module.setAttribute('fill', ink);
  module.setAttribute('rx', Number(module.getAttribute('width')) * ({rounded: .22, dots: .5}[field('qr_module_shape').value] ?? 0));
@@ -508,8 +572,7 @@
   const background = card?.querySelector('.signature-background');
   if(background) {
    background.hidden = !backgroundUrl;
-   if(!backgroundUrl) background.removeAttribute('src');
-   else if(background.getAttribute('src') !== backgroundUrl) background.src = backgroundUrl;
+   loadArtwork(background,backgroundUrl);
   }
   if(artwork) artwork.style.display = backgroundUrl || backgroundRequired ? 'none' : '';
   if(artwork){artwork.setAttribute('viewBox',orientation==='landscape'?'0 0 560 297':'0 0 297 560');card.querySelector('.signature-artwork-landscape')?.style.setProperty('display',orientation==='landscape'?'':'none');card.querySelector('.signature-artwork-portrait')?.style.setProperty('display',orientation==='portrait'?'':'none');}
@@ -607,7 +670,18 @@
  }if(event.submitter?.name==='sync_to_all')return;const current=`${type.value}:${activeOrientation}`,others=[...dirty].filter(key=>key!==current);if(others.length&&!confirm(`Only the ${activeOrientation} ${designName()} layout will be saved. Other unsaved card layouts will be discarded. Continue?`)){event.preventDefault();return}dirty.delete(current)});
  form.querySelectorAll('[data-palette]').forEach(button=>button.addEventListener('click',()=>{resetTextColors();keys.forEach((key,index)=>field(key).value=palettes[button.dataset.palette][index]);update()}));
  document.getElementById('qr-design-reset').addEventListener('click',()=>{resetTextColors();keys.forEach((key,index)=>field(key).value=palettes.signature[index]);Object.entries({orientation:activeOrientation,card_size:'large',qr_module_shape:'square',qr_corner_shape:'square',qr_corner_ring:'match',qr_corner_center:'match',qr_color:'#111111',qr_background_color:palettes.signature[0],logo_size:24,logo_width:53,logo_x:37,logo_y:18,heading_x:0,heading_y:0,kicker_x:0,kicker_y:0,title_x:0,title_y:0,location_x:0,location_y:0,scan_x:0,scan_y:-3,frame_x:0,frame_y:0,hint_x:0,hint_y:0,footer_x:0,footer_y:0,text_size:18,qr_size:activeOrientation==='portrait'?50:46,detail_size:7,footer_size:100,art_opacity:100,hint_text:type.value==='review'?'Scan to leave a review':type.value==='information'?'Scan for hotel details':'Scan to view the menu',scan_text:type.value==='review'?'Share Your Experience':type.value==='information'?'Hotel Information':type.value==='room'?'Room Service Menu':(/^(main menu)?$/i.test(activeDesign().menu_name||'')?'Restaurant Menu':/^room service(?: menu)?$/i.test(activeDesign().menu_name)?'Room Service Menu':activeDesign().menu_name)}).forEach(([key,value])=>field(key).value=value);fileDrafts[type.value][activeOrientation]=null;fileDraftIds[type.value][activeOrientation]=null;restoreFileInput(null);field('remove_qr_logo').checked=false;logoWrap?.classList.remove('is-selected');update()});
+ let colorTimer, paintFrame;
+ function finishColor(){
+  clearTimeout(colorTimer);
+  colorTimer=null;
+  update();
+ }
  form.addEventListener('input', event => {
+  if(event.target.dataset.paint){
+   field('svg_palette').value=Array.from(swatches.querySelectorAll('input'))
+    .filter(p=>p.dataset.paint!==p.value.slice(1))
+    .map(p=>p.dataset.paint+p.value.slice(1)).join(',')||'original';
+  }
   if (event.target.dataset.textPicker) field(event.target.dataset.textPicker).value = event.target.value;
   const colorField = event.target.dataset.qrColorFor;
   if (colorField) field(colorField).value = event.target.value;
@@ -615,7 +689,18 @@
   if (matchField) {
    field(matchField).value = event.target.checked ? 'match' : field('qr_color').value;
   }
+  if(event.target.type==='color'){
+   if(event.target.dataset.paint){
+    if(!paintFrame)paintFrame=requestAnimationFrame(()=>{paintFrame=null;paintArtwork()});
+   }else if(!colorTimer){
+    colorTimer=setTimeout(finishColor,50);
+   }
+   return;
+  }
   if (event.target !== type && event.target.name !== 'orientation') update();
+ });
+ form.addEventListener('change',event=>{
+  if(event.target.type==='color')finishColor()
  });
  field('card_size').addEventListener('change',()=>update());
  document.getElementById('qr-find-zemtab-pill').addEventListener('click',()=>{

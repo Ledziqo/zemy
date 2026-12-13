@@ -84,18 +84,43 @@ final class QrCardBackground
         throw ValidationException::withMessages(['qr_background' => 'Upload a static SVG. Embed images when exporting from Illustrator and remove links or interactive elements.']);
     }
 
+    // Replace only solid paint values, never IDs, URLs or embedded image data.
+    public static function recolor(string $svg, string $palette): string
+    {
+        $colors = [];
+        foreach (explode(',', $palette) as $pair) {
+            $colors[substr($pair, 0, 6)] = substr($pair, 6);
+        }
+        return preg_replace_callback(
+            '~(\b(?:fill|stroke|stop-color)\s*(?:=\s*["\x27]|:)\s*#)([a-f0-9]{6}|[a-f0-9]{3})(?![a-f0-9])~i',
+            static function ($match) use ($colors) {
+                $hex = strtolower($match[2]);
+                if (strlen($hex) === 3) {
+                    $hex = preg_replace('/(.)/', '$1$1', $hex);
+                }
+                return $match[1].($colors[$hex] ?? $match[2]);
+            },
+            $svg
+        );
+    }
+
     public static function response(string $id)
     {
         $disk = Storage::disk('local');
         foreach (self::TYPES as $extension => $mime) {
             $path = self::path($id, $extension);
             if ($disk->exists($path)) {
-                return $disk->response($path, null, [
+                $headers = [
                     'Content-Type' => $mime,
                     'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:",
                     'X-Content-Type-Options' => 'nosniff',
                     'Cache-Control' => 'public, max-age=86400',
-                ]);
+                ];
+                $palette = request()->query('palette');
+                if ($extension === 'svg' && is_string($palette) && preg_match('/\A[a-f0-9]{12}(?:,[a-f0-9]{12}){0,31}\z/', $palette)) {
+                    return response(self::recolor($disk->get($path), $palette), 200, $headers);
+                }
+                return $disk->response($path, null, $headers);
             }
         }
 

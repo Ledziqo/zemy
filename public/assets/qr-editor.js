@@ -213,7 +213,7 @@ window.initQrEditor = function (form, card) {
         drag=null;
         form.dispatchEvent(new CustomEvent('qr-editor-action-end'));
     }));
-    form.addEventListener('input',()=>requestAnimationFrame(outline));
+    form.addEventListener('input',event=>{if(event.target.type!=='color')requestAnimationFrame(outline)});
     form.addEventListener('load',()=>requestAnimationFrame(outline),true);
     form.addEventListener('toggle',()=>requestAnimationFrame(outline),true);
     window.addEventListener('resize',outline);

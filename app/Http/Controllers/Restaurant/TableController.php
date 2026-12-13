@@ -263,6 +263,7 @@ class TableController extends Controller
         foreach (['title_color', 'kicker_color', 'hint_color', 'location_color'] as $key) {
             $rules[$key] = ['sometimes', 'regex:/^(match|#[0-9a-fA-F]{6})$/'];
         }
+        $rules['svg_palette'] = ['sometimes', 'string', 'regex:/\A(?:original|[a-f0-9]{12}(?:,[a-f0-9]{12}){0,31})\z/'];
         $qrAppearanceRules = [
             'qr_module_shape' => ['sometimes', 'in:square,rounded,dots'],
             'qr_corner_shape' => ['sometimes', 'in:square,rounded,circle'],
