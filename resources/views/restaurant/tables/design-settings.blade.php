@@ -298,7 +298,7 @@
 <p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr']) && !$needsBackground) hidden @endif>{{ $needsBackground ? 'Upload a background to start this layout.' : 'Add an active table or room to preview this card.' }}</p>
 </aside>
 </form></section>
-<script src="{{ asset('assets/qr-editor.js') }}?v=15"></script>
+<script src="{{ asset('assets/qr-editor.js') }}?v=16"></script>
 <script>
 (() => {
  window.addEventListener('pageshow', event => {

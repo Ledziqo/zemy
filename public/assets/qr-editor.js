@@ -18,7 +18,7 @@ window.initQrEditor = function (form, card) {
         const el = element(key), s = state(key);
         if (!el) return;
         const visible = field(key, 'visible');
-        el.style.display = visible && visible.value === '0' ? 'none' : '';
+        el.style.setProperty('display', visible && visible.value === '0' ? 'none' : '', 'important');
         el.style.translate = s.x+'mm '+s.y+'mm';
         el.style.scale = s.sx+' '+s.sy;
         el.style.rotate = s.r+'deg';
