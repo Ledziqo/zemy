@@ -11,7 +11,7 @@ $checks=0;
 function reviewCheck($ok,$message) { global $checks; if (!$ok) throw new RuntimeException($message);$checks++; }
 $session=app('session')->driver();$session->start();
 view()->share('errors',new Illuminate\Support\ViewErrorBag());
-$r=Restaurant::create(['name'=>'Review Test','slug'=>'review-test','is_active'=>true,'settings'=>['reviews_enabled'=>true,'service_mode'=>'menu_only']]);
+$r=Restaurant::create(['name'=>'Review Test','slug'=>'review-test','is_active'=>true,'settings'=>['reviews_enabled'=>true,'qr_background_required'=>false,'service_mode'=>'menu_only']]);
 $other=Restaurant::create(['name'=>'Other','slug'=>'other','is_active'=>true]);
 $user=new App\Models\User(['role'=>'restaurant_owner','name'=>'Owner']);$user->setRelation('restaurant',$r);
 Illuminate\Support\Facades\Auth::setUser($user);$session->put('staff_profile_role','owner_manager');
@@ -24,8 +24,8 @@ reviewCheck(GuestReview::count()===1,'valid review stored once');
 GuestReview::create(['restaurant_id'=>$other->id,'rating'=>1,'comment'=>'OTHER VENUE SECRET']);
 $html=$controller->index(reviewRequest())->render();reviewCheck(!str_contains($html,'OTHER VENUE SECRET'),'tenant isolation');reviewCheck(str_contains($html,'&lt;script&gt;'),'review escaped');
 $tableController=new App\Http\Controllers\Restaurant\TableController;
-$q=reviewRequest();$html=$tableController->index($q)->render();reviewCheck(str_contains($html,'SCAN TO REVIEW'),'studio review headline');reviewCheck(str_contains($html,'How was your experience?'),'review prompt');reviewCheck(!str_contains($html,'Room 204</p>'),'no room label');
-foreach(['portrait','landscape'] as $orientation) {$q=reviewRequest();$q->query->set('print','review-card');$q->query->set('orientation',$orientation);$q->query->set('size','small');$html=$tableController->index($q)->render();reviewCheck(str_contains($html,'SCAN TO REVIEW'),'print '.$orientation);}
+$q=reviewRequest();$html=$tableController->index($q)->render();reviewCheck(str_contains($html,'Share Your Experience'),'studio review headline');reviewCheck(str_contains($html,'Scan to leave a review'),'review prompt');reviewCheck(!str_contains($html,'Room 204</p>'),'no room label');
+foreach(['portrait','landscape'] as $orientation) {$q=reviewRequest();$q->query->set('print','review-card');$q->query->set('orientation',$orientation);$q->query->set('size','small');$html=$tableController->index($q)->render();reviewCheck(str_contains($html,'Share Your Experience'),'print '.$orientation);}
 $q=reviewRequest();$data=$tableController->index($q)->getData();$sticker=$data['sticker'];$sticker['design_type']='review';$sticker['scan_text']='PLEASE REVIEW';$sticker['hint_text']='Tell us about your stay';$q=reviewRequest($sticker,'PATCH');$tableController->saveDesign($q);$r->refresh();reviewCheck(($r->settings['qr_sticker']['designs']['review']['orientations']['portrait']['review_scan_text']??null)==='PLEASE REVIEW','review design persists separately');
 reviewCheck(($r->settings['qr_sticker']['designs']['review']['orientations']['portrait']['hint_text']??null)==='Tell us about your stay','supporting text persists');
 $r->update(['settings'=>array_merge($r->settings??[],['information_board_enabled'=>true])]);
@@ -33,7 +33,7 @@ foreach ([['review'],['menu','review'],['menu','information','review']] as $purp
  $q=reviewRequest();$q->query->set('print','shared-cards');$q->query->set('print_cards',$purposes);$q->query->set('review_orientation','landscape');$q->query->set('review_size','small');
  $html=$tableController->index($q)->render();
  reviewCheck(substr_count($html,'<div class="print-card">')===count($purposes),'shared print includes selected cards');
- reviewCheck(str_contains($html,'SCAN TO REVIEW'),'shared print uses requested landscape review design');
+ reviewCheck(str_contains($html,'Share Your Experience'),'shared print uses requested landscape review design');
 }
 $r->update(['settings'=>array_merge($r->settings??[],['review_form'=>'hotel'])]);
 $session->forget('review_sent');reviewRequest();$html=$controller->show($r->slug)->getContent();

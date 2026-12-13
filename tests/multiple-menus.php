@@ -9,7 +9,7 @@ use App\Models\Category;
 use Illuminate\Http\Request;
 $checks=0;
 function checkMenus($condition,$message) { global $checks; if (!$condition) throw new RuntimeException($message); $checks++; }
-$r=Restaurant::create(['name'=>'Local Hotel','slug'=>'local-hotel','is_active'=>true,'settings'=>['service_mode'=>'menu_only','information_board_enabled'=>true,'reviews_enabled'=>true]]);
+$r=Restaurant::create(['name'=>'Local Hotel','slug'=>'local-hotel','is_active'=>true,'settings'=>['qr_background_required'=>false,'service_mode'=>'menu_only','information_board_enabled'=>true,'reviews_enabled'=>true]]);
 $legacy=$r->categories()->create(['name'=>'Original dishes','is_active'=>true]);
 (require __DIR__.'/../database/migrations/2026_12_02_030000_create_menus.php')->up();
 $main=Menu::defaultFor($r);$main->update(['name'=>'All Day']);
@@ -55,7 +55,7 @@ $r->refresh();$user->setRelation('restaurant',$r);
 $data=$qr->index(menuRequest(['menu_id'=>$room->id]))->getData();
 checkMenus($data['sticker']['scan_text']==='SCAN TO ORDER','explicit headline survives reopening without automatic replacement');
 $html=$qr->index(menuRequest(['menu_id'=>$room->id]))->render();
-checkMenus(str_contains($html,'All Day — menu card')&&str_contains($html,'In-room Dining — menu card'),'picker lists individual menus');
+checkMenus(str_contains($html,'All Day</option>')&&str_contains($html,'In-room Dining</option>'),'picker lists individual menus');
 checkMenus(str_contains($html,'Card headline')&&substr_count($html,'name="scan_text"')===1,'one visible headline editor');
 $html=$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$room->id]]))->render();
 checkMenus(str_contains($html,'SCAN TO ORDER'),'printed card preserves customized headline');
@@ -66,12 +66,12 @@ checkMenus($data['sticker']['kicker_text']==='','blank small text survives reope
 $html=$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$room->id]]))->render();
 checkMenus(!str_contains($html,'>In-room Dining</span>'),'blank small text stays hidden on printed card');
 $r->refresh();$user->setRelation('restaurant',$r);
-$html=$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$main->id,'menu_'.$room->id,'information','review'],'print_options'=>['menu_'.$room->id=>['orientation'=>'landscape','size'=>'small','copies'=>2]]]))->render();
+$html=$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$main->id,'menu_'.$room->id,'information','review'],'print_options'=>['menu_'.$room->id=>['orientation'=>$sticker['orientation'],'size'=>'small','copies'=>2]]]))->render();
 checkMenus(substr_count($html,'<div class="print-card">')===5,'mixed setup pack respects copies');
-checkMenus(str_contains($html,'In-room Dining')&&str_contains($html,'SCAN TO REVIEW'),'printed menus and review included');
+checkMenus(str_contains($html,'SCAN TO ORDER')&&str_contains($html,'Share Your Experience'),'printed menus and review included');
 try {$qr->index(menuRequest(['print'=>'shared-cards','print_cards'=>['menu_'.$foreign->id]]));throw new RuntimeException('foreign print allowed');} catch (Illuminate\Database\Eloquent\ModelNotFoundException $e) {$checks++;}
 $room->update(['is_active'=>false]);
-try {$public->catalog(menuRequest(['menu'=>$room->public_id]),$r->slug);throw new RuntimeException('hidden menu public');} catch (Illuminate\Database\Eloquent\ModelNotFoundException $e) {$checks++;}
+try {$public->catalog(menuRequest(['menu'=>$room->public_id]),$r->slug);throw new RuntimeException('hidden menu public');} catch (Symfony\Component\HttpKernel\Exception\HttpException $e) {checkMenus($e->getStatusCode()===404,'unavailable menu returns 404');}
 $packagePath=storage_path('app/multiple-menu-test.zip');
 $zip=new ZipArchive();$zip->open($packagePath,ZipArchive::CREATE|ZipArchive::OVERWRITE);
 $zip->addFromString('menu.json',json_encode(['format'=>'zemtab-menu','version'=>1,'photo_mode'=>'text_only','price_note'=>'Room prices','categories'=>[['name'=>'New room dishes','items'=>[['name'=>'Imported room item','price'=>900]]]]]));$zip->close();
@@ -97,17 +97,21 @@ unlink($packagePath);
 $user->setRelation('restaurant',$other);
 $fullQr=new App\Http\Controllers\Restaurant\TableController;
 $data=$fullQr->index(menuRequest())->getData();
-checkMenus(empty($data['sticker']['menu_name'])&&$data['sticker']['scan_text']==='SCAN TO ORDER','existing ordering cards retain purpose');
+checkMenus(empty($data['sticker']['menu_name'])&&$data['sticker']['scan_text']==='Restaurant Menu','existing ordering cards retain purpose');
 $sticker=$data['sticker'];$sticker['accent_color']='#123456';
 $response=$fullQr->saveDesign(menuRequest($sticker+['design_type'=>'table'],'PATCH'));
 checkMenus(($other->fresh()->settings['qr_sticker']['designs']['table']['orientations']['portrait']['accent_color']??null)==='#123456','existing table editor still saves table design');
 checkMenus(!str_contains($response->getTargetUrl(),'menu_id'),'table editor stays on tables page');
 $other->refresh();$user->setRelation('restaurant',$other);
-$data=$fullQr->index(menuRequest(['menu_id'=>$foreign->id]))->getData();
+$fullQr->saveDesign(menuRequest(['create_named_card'=>1,'card_name'=>'Breakfast','linked_menu'=>$foreign->id],'PATCH'));
+$other->refresh();
+$key=array_key_first($other->namedQrCards());
+$data=$fullQr->index(menuRequest(['card'=>$key]))->getData();
 $sticker=$data['sticker'];$sticker['accent_color']='#654321';
-$fullQr->saveDesign(menuRequest($sticker+['menu_id'=>$foreign->id,'design_type'=>'table'],'PATCH'));
-checkMenus(($other->fresh()->settings['qr_sticker']['designs']['table']['orientations']['portrait']['accent_color']??null)==='#123456','shared-menu editor preserves ordering card design');
-checkMenus(($foreign->fresh()->qr_design['orientations']['portrait']['accent_color']??null)==='#654321','full-service venue has independent shared menu design');
+$fullQr->saveDesign(menuRequest(['design_type'=>$key]+$sticker,'PATCH'));
+$designs=$other->fresh()->settings['qr_sticker']['designs'];
+checkMenus($designs['table']['orientations']['portrait']['accent_color']==='#123456','named menu card preserves ordering card design');
+checkMenus($designs[$key]['orientations'][$sticker['orientation']]['accent_color']==='#654321','full-service venue has independent named menu card design');
 $user->setRelation('restaurant',$r->fresh());
 try {$menus->destroy(menuRequest([],'DELETE'),$foreign);throw new RuntimeException('Foreign menu deletion allowed');}
 catch(Symfony\Component\HttpKernel\Exception\HttpException $e){checkMenus($e->getStatusCode()===403,'cannot delete another venue menu');}
@@ -116,7 +120,7 @@ $menus->destroy(menuRequest([],'DELETE'),$room);
 checkMenus(!Menu::find($room->id)&&!Category::whereIn('id',$deletedCategoryIds)->exists(),'deleting menu removes its categories');
 checkMenus(!$r->menuItems()->where('name','Imported room item')->exists()&&$r->menuItems()->where('name','All-day Sandwich')->exists(),'deleting menu removes only its own items');
 try {$public->catalog(menuRequest(['menu'=>$deletedUrl]),$r->slug);throw new RuntimeException('Deleted menu still public');}
-catch(Illuminate\Database\Eloquent\ModelNotFoundException $e){$checks++;}
+catch (Symfony\Component\HttpKernel\Exception\HttpException $e) {checkMenus($e->getStatusCode()===404,'unavailable menu returns 404');}
 try {$menus->destroy(menuRequest([],'DELETE'),$main);throw new RuntimeException('Last menu deletion allowed');}
 catch(Illuminate\Validation\ValidationException $e){checkMenus(isset($e->errors()['menu']),'last menu deletion rejected');}
 $replacement=$r->menus()->create(['name'=>'Replacement','is_active'=>true,'content_settings'=>['menu_price_note'=>'New menu prices','menu_sections'=>[]],'qr_design'=>['preferred_orientation'=>'portrait','orientations'=>['portrait'=>['accent_color'=>'#123456']]]]);

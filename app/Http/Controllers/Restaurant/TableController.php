@@ -30,9 +30,12 @@ class TableController extends Controller
         $this->selectedMenu = \App\Models\Menu::selected($request, $restaurant);
         $this->sharedMenuContext = $restaurant->isMenuOnly() || ($request->filled('menu_id') && $request->filled('print')) || $request->query('print') === 'shared-cards';
         view()->share('selectedMenu', $this->selectedMenu);
+        view()->share('qrMenuDesigns', []);
+        if (!$restaurant->isMenuOnly() || !$includeMenuPreviews) return $restaurant;
         $original=$this->selectedMenu; $menuDesigns=[]; $originalContext=$this->sharedMenuContext;
         $this->sharedMenuContext=true;
         foreach ($restaurant->menus()->get() as $menu) {
+            $menu->setRelation('restaurant', $restaurant);
             $this->selectedMenu=$menu;
             $menuDesigns['menu_'.$menu->id]=['name'=>$menu->name, 'has_custom_card'=>!empty($menu->qr_design)]+$this->qrCardDesigns($restaurant)['table'];
             if ($includeMenuPreviews) {
@@ -49,7 +52,7 @@ class TableController extends Controller
 
     public function index(Request $request)
     {
-        $restaurant = $this->restaurant($request, ! $request->filled('print') && ! $request->filled('preview_card'));
+        $restaurant = $this->restaurant($request, !$request->filled('download') && ! $request->filled('print') && ! $request->filled('preview_card'));
         $sample = $request->query('print') === 'sample';
         if ($sample || $request->query('print') === 'shared-cards') {
             $this->sharedMenuContext = $restaurant->isMenuOnly();
@@ -128,6 +131,9 @@ class TableController extends Controller
             return view('restaurant.tables.menu-print',compact('restaurant','printCards','sample'));
         }
         if ($request->query('card') === 'review') {
+            abort_unless($restaurant->reviewCardEnabled(), 403);
+        }
+        if ($request->query('card') === 'review' && ($this->sharedMenuContext || $request->filled('print'))) {
             abort_unless($restaurant->reviewCardEnabled(), 403);
             $designs = $this->qrCardDesigns($restaurant);
             $options = $request->validate(['orientation'=>['sometimes','in:portrait,landscape'], 'size'=>['sometimes','in:small,medium,large']]);
@@ -214,23 +220,32 @@ class TableController extends Controller
         $activeTables = $restaurant->tables()->where('is_active', true)->get();
         $activeTables->each(fn (RestaurantTable $table) => $table->setRelation('restaurant', $restaurant));
         $previewCards = [];
+        $current = $request->boolean('studio_qr') ? $request->query('card') : old('design_type', $request->query('card', 'table'));
+        $preview = function ($key, $point = null) use ($restaurant, $designs, $current) {
+            if ($key !== $current) return route('restaurant.tables.index', ['card'=>$key, 'studio_qr'=>1], false);
+            $layout = $designs[$key]['orientations'][$designs[$key]['preferred_orientation']];
+            return 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, $point, $layout));
+        };
         foreach (['table', 'room'] as $type) {
             $previewTable = $activeTables->first(fn (RestaurantTable $table) => $type === 'room' ? $table->isRoomServicePoint() : ! $table->isRoomServicePoint());
             $previewCards[$type] = [
-                'qr' => $previewTable ? 'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, $previewTable)) : null,
+                'qr' => $previewTable ? $preview($type, $previewTable) : null,
                 'label' => $previewTable?->displayLabel() ?? ($type === 'room' ? 'Room 204' : 'Table 1'),
             ];
         }
-        if ($restaurant->reviewCardEnabled()) $previewCards['review'] = $this->sharedPreviewCards($restaurant, $designs)['review'];
-        if ($restaurant->informationCardEnabled()) $previewCards['information'] = $this->sharedPreviewCards($restaurant, $designs)['information'];
-        foreach ($restaurant->namedQrCards() as $key => $name) {
-            $layout = $designs[$key]['orientations'][$designs[$key]['preferred_orientation']];
-            $previewCards[$key] = ['label'=>'', 'qr'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $layout))];
+        $standalone = array_keys($restaurant->namedQrCards());
+        if ($restaurant->reviewCardEnabled()) $standalone[] = 'review';
+        if ($restaurant->informationCardEnabled()) $standalone[] = 'information';
+        foreach ($standalone as $key) {
+            $previewCards[$key] = ['label'=>'', 'qr'=>$preview($key)];
+        }
+        if ($request->boolean('studio_qr')) {
+            $qr = $previewCards[$request->query('card')]['qr'] ?? null;
+            abort_unless(is_string($qr) && str_starts_with($qr, 'data:'), 404);
+            return response($qr)->header('Content-Type','text/plain')->header('Cache-Control','private, no-store');
         }
         $allowedTypes = array_keys($previewCards);
-        if ($restaurant->informationCardEnabled()) $allowedTypes[] = 'information';
-        if ($restaurant->reviewCardEnabled()) $allowedTypes[] = 'review';
-        $requestedType = old('design_type', $request->query('card', 'table'));
+        $requestedType = $current;
         $designType = in_array($requestedType, $allowedTypes, true) ? $requestedType : 'table';
         $designOrientation = old('orientation', $designs[$designType]['preferred_orientation']);
         $designOrientation = in_array($designOrientation, ['portrait', 'landscape'], true) ? $designOrientation : $designs[$designType]['preferred_orientation'];
@@ -817,10 +832,36 @@ class TableController extends Controller
         $type = $table?->isRoomServicePoint() ? 'room' : 'table';
         $sticker ??= $this->qrCardDesigns($restaurant)[$type]['orientations'][$type === 'room' ? 'landscape' : 'portrait'];
 
+        $url = ($sticker['card_purpose'] ?? null) === 'review' ? route('reviews.show', $restaurant->slug) : (($sticker['card_purpose'] ?? null) === 'information' ? PublicMenuCache::informationUrl($restaurant) : ($table ? route('menu.show', [$restaurant->slug, $table->table_number]) : ($sticker['menu_url'] ?? PublicMenuCache::catalogUrl($restaurant))));
+        $style = array_intersect_key($sticker, array_flip(['qr_color','qr_background_color','qr_module_shape',
+            'qr_corner_shape','qr_corner_ring','qr_corner_center','center_backing']));
+        $key = 'qr_svg_v1:'.hash('sha256', serialize([$restaurant->id, $url]));
+        $version = hash('sha256', serialize([$style,
+            @filemtime(public_path('logo/zemtab-pantone-1795-c-icon-transparent.png'))]));
+        // Keep one revision per destination even after repeated colour edits.
+        try {
+            $cache = \Illuminate\Support\Facades\Cache::store('file');
+            $entry = $cache->get($key);
+            if (($entry['version'] ?? null) === $version) return $entry['svg'];
+        } catch (\Exception $error) {
+            report($error);
+            return $this->renderQrSvg($url, $sticker);
+        }
+        $svg = $this->renderQrSvg($url, $sticker);
+        try {
+            $cache->put($key, compact('version', 'svg'), 86400);
+        } catch (\Exception $error) {
+            report($error);
+        }
+        return $svg;
+    }
+
+    private function renderQrSvg(string $url, array $sticker)
+    {
         $result = (new Builder(
             writer: new SvgWriter(),
             writerOptions: [SvgWriter::WRITER_OPTION_COMPACT => false],
-            data: ($sticker['card_purpose'] ?? null) === 'review' ? route('reviews.show', $restaurant->slug) : (($sticker['card_purpose'] ?? null) === 'information' ? PublicMenuCache::informationUrl($restaurant) : ($table ? route('menu.show', [$restaurant->slug, $table->table_number]) : ($sticker['menu_url'] ?? PublicMenuCache::catalogUrl($restaurant)))),
+            data: $url,
             errorCorrectionLevel: ErrorCorrectionLevel::High,
             size: 500,
             margin: 20,
@@ -1054,11 +1095,7 @@ class TableController extends Controller
                         $design['scan_text']=$design['table_scan_text']='SCAN FOR MENU';
                     }
                 }
-                $legacyHeading = in_array(strtoupper(trim($design['scan_text'])), [
-                    'SCAN FOR MENU', 'SCAN TO VIEW MENU', 'SCAN TO ORDER', 'SCAN FOR ROOM SERVICE',
-                    'SCAN FOR ROOM SERVICE MENU', 'SCAN FOR INFORMATION', 'SCAN TO REVIEW',
-                ], true);
-                if (empty($design['headline_customized']) || $legacyHeading) {
+                if (empty($design['headline_customized'])) {
                     $design['scan_text'] = $design[$type.'_scan_text'] = match ($type) {
                         'review' => 'Share Your Experience',
                         'information' => 'Hotel Information',

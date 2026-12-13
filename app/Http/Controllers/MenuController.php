@@ -42,6 +42,27 @@ class MenuController extends Controller
             ->header('Vary', 'Cookie, Accept-Encoding');
     }
 
+    private function guestOrder(Request $request, Restaurant $restaurant, $table, $id): Order
+    {
+        abort_unless(is_scalar($id) && ctype_digit((string) $id), 404);
+        $token = $request->cookie(app(\App\Support\GuestVisitManager::class)->cookieName($restaurant, $table));
+        abort_unless(is_string($token) && $token !== '', 404);
+        // Guests may still read their own receipt after checkout.
+        $visit = \App\Models\GuestSession::where('restaurant_id', $restaurant->id)
+            ->where('table_id', $table->id)->where('token', $token)->value('id');
+        abort_unless($visit, 404);
+        return $restaurant->orders()->where('table_id', $table->id)
+            ->where('guest_session_id', $visit)->findOrFail($id);
+    }
+
+    public function orderStatus(Request $request, string $restaurant_slug, string $table_number, string $order)
+    {
+        [$restaurant, $table] = $this->publicMenuPayload($restaurant_slug, $table_number);
+        abort_if($restaurant->isMenuOnly(), 404);
+        $receipt = $this->guestOrder($request, $restaurant, $table, $order);
+        return response()->json(['status' => $receipt->status])->header('Cache-Control', 'private, no-store');
+    }
+
     public function confirmation(Request $request, string $restaurant_slug, string $table_number)
     {
         [$restaurant, $restaurantTable] = $this->publicMenuPayload($restaurant_slug, $table_number);

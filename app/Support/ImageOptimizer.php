@@ -60,6 +60,7 @@ class ImageOptimizer
 
         $source = @file_get_contents($sourcePath);
         $image = $source !== false ? @imagecreatefromstring($source) : false;
+        unset($source);
         if (! $image) {
             return false;
         }
@@ -105,6 +106,7 @@ class ImageOptimizer
         $source = @file_get_contents($file->getRealPath());
         $image = $source !== false && function_exists('imagecreatefromstring') ? @imagecreatefromstring($source) : false;
 
+        unset($source);
         if (! $image) {
             $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
             $file->move($directory, $filename);
@@ -129,6 +131,7 @@ class ImageOptimizer
         imagecopyresampled($target, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
         imagesavealpha($target, true);
 
+        unset($image);
         $filename = Str::uuid().'.webp';
         $path = $directory.DIRECTORY_SEPARATOR.$filename;
         $saved = function_exists('imagewebp') && imagewebp($target, $path, $quality);
@@ -139,12 +142,11 @@ class ImageOptimizer
                 @mkdir($fallbackDirectory, 0755, true);
             }
             if (is_dir($fallbackDirectory) && function_exists('imagejpeg')) {
-                imagejpeg($target, $fallbackDirectory.DIRECTORY_SEPARATOR.pathinfo($filename, PATHINFO_FILENAME).'.jpg', 82);
+                imagejpeg($target, $fallbackDirectory.DIRECTORY_SEPARATOR.pathinfo($filename, PATHINFO_FILENAME).'.jpg', 75);
             }
         }
 
-        imagedestroy($image);
-        imagedestroy($target);
+        unset($target);
 
         if (! $saved) {
             $filename = Str::uuid().'.'.$file->getClientOriginalExtension();

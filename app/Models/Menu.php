@@ -17,6 +17,14 @@ class Menu extends Model
 
     protected static function booted(): void
     {
+        $invalidate = static function (self $menu): void {
+            if ($menu->wasRecentlyCreated || $menu->wasChanged(['name', 'is_active', 'content_settings', 'is_default']) || !$menu->exists) {
+                $restaurant = $menu->restaurant;
+                if ($restaurant) \App\Support\PublicMenuCache::bump($restaurant);
+            }
+        };
+        static::saved($invalidate);
+        static::deleted($invalidate);
         static::creating(fn ($menu) => $menu->public_id ??= (string) Str::uuid());
     }
 

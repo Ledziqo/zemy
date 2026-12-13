@@ -523,7 +523,25 @@
   }catch(error){console.warn('Could not read artwork colours',error)}
  }
  panel.querySelector('[data-svg-reset]').onclick=()=>{field('svg_palette').value='original';update()};
+ const qrRequests = new Map();
  function renderQr(src){
+  const target=card.querySelector('.signature-frame img');
+  if(!src.startsWith('data:')){
+   const key=type.value;
+   target.removeAttribute('src');
+   if(qrRequests.has(src))return;
+   const pending=fetch(src,{headers:{Accept:'text/plain'}})
+    .then(response=>response.ok ? response.text() : Promise.reject())
+    .then(data=>{
+     if(!data.startsWith('data:image/svg+xml;base64,'))throw new Error();
+     previewCards[key].qr=data;
+     if(type.value===key)renderQr(data);
+    })
+    .catch(()=>{if(type.value===key)status.textContent='QR preview unavailable. Select this card again to retry.'})
+    .finally(()=>qrRequests.delete(src));
+   qrRequests.set(src,pending);
+   return;
+  }
 
  const ink = field('qr_color').value;
  const paper = field('qr_background_color').value;
@@ -537,7 +555,7 @@
  const backing = key => field(key).value === 'match' ? paper : field(key).value;
  card.style.setProperty('--logo-backing', backing('logo_backing'));
  const nextKey=[ink,paper,...['qr_corner_ring','qr_corner_center','logo_backing','center_backing','qr_module_shape','qr_corner_shape'].map(key=>field(key).value)].join('|');
- if(nextKey===qrKey?.settings && src===qrKey.src)return;
+ if(nextKey===qrKey?.settings && src===qrKey.src && target.hasAttribute('src'))return;
  qrKey={settings:nextKey,src};
  const svg=new DOMParser().parseFromString(atob(src.split(',')[1]),'image/svg+xml');
  const module = svg.querySelector('defs rect');

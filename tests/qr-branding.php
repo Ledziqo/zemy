@@ -21,7 +21,7 @@ $check($xml instanceof SimpleXMLElement, 'The QR code is valid SVG.');
 $images = $xml->xpath('//*[local-name()="image"]') ?: [];
 $rectangles = $xml->xpath('//*[local-name()="rect"]') ?: [];
 $check(count($images) === 1, 'The generated QR contains one embedded brand mark.');
-$check(count($rectangles) === 2, 'The QR retains its background and adds a logo knockout.');
+$check(count($rectangles) >= 2 && count($xml->xpath('//*[local-name()="rect" and @data-qr-part="logo"]')) === 1, 'The QR retains its background and adds a logo knockout.');
 $href = (string) ($images[0]['href'] ?? '');
 $check(str_starts_with($href, 'data:image/png;base64,'), 'The logo is embedded and does not depend on an external image URL.');
 $embeddedLogo = base64_decode(substr($href, strlen('data:image/png;base64,')), true);

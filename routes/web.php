@@ -105,6 +105,8 @@ Route::prefix('/r/{slug}/room/{number}/services')->middleware('locale')->name('h
 Route::post('/r/{restaurant_slug}/table/{table_number}/orders', [OrderController::class, 'store'])->middleware(['locale', 'throttle:30,1'])->name('orders.store');
 Route::patch('/r/{restaurant_slug}/table/{table_number}/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
 Route::post('/r/{restaurant_slug}/table/{table_number}/service-requests', [ServiceRequestController::class, 'store'])->middleware(['locale', 'throttle:30,1'])->name('service-requests.store');
+Route::get('/r/{restaurant_slug}/table/{table_number}/orders/{order}/status', [MenuController::class, 'orderStatus'])
+    ->whereNumber('order')->middleware('throttle:120,1')->name('menu.order-status');
 Route::get('/r/{restaurant_slug}/table/{table_number}/confirmation', [MenuController::class, 'confirmation'])->middleware('locale')->name('menu.confirmation');
 
 Route::middleware(['auth', 'role:restaurant_owner,staff', 'locale'])->prefix('restaurant')->name('restaurant.')->group(function () {

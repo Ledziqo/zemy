@@ -4,7 +4,7 @@ $app = require __DIR__.'/e2e-bootstrap.php';
 config(['database.connections.sqlite.database' => ':memory:', 'session.driver' => 'array']);
 Illuminate\Support\Facades\DB::purge('sqlite');
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== ':memory:') throw new RuntimeException('Not isolated');
-foreach (['0001_01_01_000000_create_users_table', '2026_06_01_000000_create_zemtab_tables', '2026_06_03_000000_add_dashboard_access_to_restaurants', '2026_06_06_000000_add_guest_sessions_and_payment_proofs', '2026_06_24_210000_create_staff_profiles_and_order_enhancements', '2026_06_25_000000_add_confirmed_at_to_orders', '2026_09_20_000000_add_client_request_id_to_orders'] as $file) (require __DIR__.'/../database/migrations/'.$file.'.php')->up();
+foreach (['0001_01_01_000000_create_users_table', '2026_06_01_000000_create_zemtab_tables', '2026_06_03_000000_add_dashboard_access_to_restaurants', '2026_06_06_000000_add_guest_sessions_and_payment_proofs', '2026_06_24_210000_create_staff_profiles_and_order_enhancements', '2026_06_25_000000_add_confirmed_at_to_orders', '2026_09_20_000000_add_client_request_id_to_orders', '2026_12_02_030000_create_menus'] as $file) (require __DIR__.'/../database/migrations/'.$file.'.php')->up();
 use App\Models\Restaurant;
 use App\Models\GuestSession;
 use App\Models\Order;

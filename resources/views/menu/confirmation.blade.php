@@ -19,8 +19,13 @@
         <h1 class="mt-3 text-3xl font-bold">{{ $order ? __('Order received') : __('Your order') }}</h1>
         @if($order)
             <p class="mt-2 font-bold">{{ __('Order') }} #{{ $order->id }}</p>
-            <section class="guest-progress">
-                <div><h2>{{ $statusLabels[$order->status][0] ?? $order->status }}</h2><p>{{ $statusLabels[$order->status][1] ?? '' }}</p></div>
+            <section class="guest-progress" aria-live="polite"
+                @if(\Illuminate\Support\Facades\Route::has('menu.order-status'))
+                x-data="guestOrderProgress(@js(route('menu.order-status', [$restaurant->slug, $table, $order->id])), @js($order->status), @js($statusLabels))"
+                @else
+                x-data="{label: () => @js($statusLabels[$order->status][0] ?? $order->status), detail: () => @js($statusLabels[$order->status][1] ?? '')}"
+                @endif>
+                <div><h2 x-text="label()">{{ $statusLabels[$order->status][0] ?? $order->status }}</h2><p x-text="detail()">{{ $statusLabels[$order->status][1] ?? '' }}</p></div>
             </section>
             <ul class="guest-receipt">
                 @foreach($order->items as $item)

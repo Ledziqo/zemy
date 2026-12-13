@@ -27,10 +27,8 @@ class DashboardController extends Controller
             : null;
 
         $billingRows = $hasSubscriptions
-            ? Restaurant::with(['subscriptions' => function ($query) {
-                $query->latest('starts_at')->latest('id');
-            }])->orderBy('name')->get()->map(function ($restaurant) {
-                $subscription = $restaurant->latestSubscription();
+            ? Restaurant::with('currentSubscription')->orderBy('name')->get()->map(function ($restaurant) {
+                $subscription = $restaurant->currentSubscription;
                 $daysRemaining = $subscription?->daysRemaining();
 
                 if (! $subscription) {

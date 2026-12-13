@@ -140,6 +140,7 @@ Illuminate\Support\Facades\Cache::store('file')->forget(App\Support\PublicMenuCa
 // and must deny old/crafted URLs before loading a table or creating a guest visit.
 Illuminate\Support\Facades\DB::extend('menu_mode_fixture', fn () => new class(null, 'test') extends Illuminate\Database\MySqlConnection {
     public function select($query, $bindings = [], $useReadPdo = true) {
+        if (str_contains($query, '`menus`')) return [['id'=>1,'restaurant_id'=>777,'name'=>'Main menu','is_default'=>1,'is_active'=>1]];
         if (! str_contains($query, '`restaurants`')) throw new RuntimeException('Menu-only endpoint performed a forbidden query: '.$query);
         return [['id' => 777, 'name' => 'Test', 'slug' => 'test', 'is_active' => 1,
             'settings' => json_encode(['service_mode' => 'menu_only'])]];
