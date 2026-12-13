@@ -257,6 +257,10 @@ class TableController extends Controller
             DB::transaction(function () use ($restaurant) {
                 $venue = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
                 $settings = $venue->settings ?? [];
+                if (! empty($settings['qr_backgrounds'])) {
+                    $settings['qr_backgrounds_archived'][] = $settings['qr_backgrounds'];
+                }
+                unset($settings['qr_backgrounds']);
                 unset($settings['qr_sticker']);
                 $settings['qr_background_required'] = true;
                 $venue->update(['settings' => $settings]);
@@ -264,7 +268,7 @@ class TableController extends Controller
             });
             QrSetupPackStore::invalidate((int) $restaurant->id);
             return redirect()->route('restaurant.tables.index', $this->sharedMenuContext ? ['menu_id' => $this->selectedMenu?->id] : [], 303)
-                ->with('success', 'This hotel’s saved legacy card layouts were reset. Its uploaded SVG backgrounds are unchanged.');
+                ->with('success', 'This hotel’s legacy layouts were reset and its old SVG backgrounds detached. Upload a fresh SVG to continue.');
         }
         if ($request->boolean('upload_qr_background') || $request->boolean('remove_qr_background')) {
             return $this->uploadBackground($request);
@@ -467,6 +471,7 @@ class TableController extends Controller
                 $settings = $venue->settings ?? [];
                 $previous = $settings['qr_backgrounds']['shared'][$orientation] ?? null;
                 $settings['qr_backgrounds']['shared'][$orientation] = $id;
+                unset($settings['qr_backgrounds_archived']);
                 $venue->update(['settings' => $settings]);
 
                 return $previous;
