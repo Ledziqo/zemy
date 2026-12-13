@@ -59,6 +59,7 @@
 .qr-preview.is-panning{cursor:grabbing;user-select:none}
 .qr-preview.is-navigable.pan-locked{cursor:default}
 .qr-preview.pan-locked [data-layer]{cursor:move}
+.qr-preview .signature-card .signature-location[hidden]{display:none!important}
 #qr-design-form[data-uploaded-artwork] .signature-art,
 #qr-design-form[data-needs-background] .signature-art{display:none!important}
 .qr-preview .qr-view-controls{flex-wrap:wrap;justify-content:center}
@@ -88,14 +89,13 @@
 <form method="post" action="{{ $designSaveUrl }}" id="qr-design-form" class="qr-studio-body" @if($needsBackground) data-needs-background @endif @if(!empty($sticker['background_url'])) data-uploaded-artwork @endif enctype="multipart/form-data">
 @csrf @method('PATCH')
 @if(isset($selectedMenu))
-<input type="hidden" name="menu_id" value="{{ $restaurant->isMenuOnly() || request()->filled('menu_id') ? $selectedMenu->id : '' }}">
+<input type="hidden" name="menu_id" value="{{ $restaurant->isMenuOnly() ? $selectedMenu->id : '' }}">
 @endif
 <input type="hidden" name="design_type" id="qr-design-type-value" value="{{ $designType }}">
 <input type="hidden" name="qr_background_color" value="{{ old('qr_background_color',$sticker['qr_background_color']) }}">
 @php
     $studioCards = [];
-    $menuContext = $restaurant->isMenuOnly() || request()->filled('menu_id');
-    $hasCustomMenuCard = !$restaurant->isMenuOnly() && $restaurant->menus()->whereNotNull('qr_design')->exists();
+    $menuContext = $restaurant->isMenuOnly();
     $addStudioCard = function ($value, $label, $query = [], $icon = '▦') use (&$studioCards) {
         $studioCards[$value] = ['label' => $label, 'url' => route('restaurant.tables.index', $query), 'icon' => $icon];
     };
@@ -103,17 +103,11 @@
         $addStudioCard('table', 'Table cards');
         $addStudioCard('room', 'Room cards', ['card' => 'room'], '♨');
     }
-    // Full hotel accounts edit their standard table and room cards here.
-    // A standalone menu card is an optional, explicitly selected layout.
-    if ($menuContext || request()->filled('menu_id') || $hasCustomMenuCard) {
+    if ($menuContext) {
         foreach ($restaurant->menus()->get() as $cardMenu) {
-            $key = $menuContext && ($selectedMenu->id ?? null) === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id;
-            $addStudioCard($key, $cardMenu->name.($menuContext ? '' : ' · Menu'), ['menu_id' => $cardMenu->id], stripos($cardMenu->name, 'room service') !== false ? '♨' : '▦');
+            $key = ($selectedMenu->id ?? null) === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id;
+            $addStudioCard($key, $cardMenu->name, ['menu_id' => $cardMenu->id], stripos($cardMenu->name, 'room service') !== false ? '♨' : '▦');
         }
-    }
-    if (!$restaurant->isMenuOnly() && request()->filled('menu_id')) {
-        $addStudioCard('studio_table', 'Table cards');
-        $addStudioCard('studio_room', 'Room cards', ['card' => 'room'], '♨');
     }
     $cardContext = $menuContext && isset($selectedMenu) ? ['menu_id' => $selectedMenu->id] : [];
     if ($restaurant->informationCardEnabled()) {
@@ -153,7 +147,7 @@
     </div>
 </dialog>
 <div class="qr-studio-links">
-@if(isset($selectedMenu) && ($restaurant->isMenuOnly() || request()->filled('menu_id')))
+@if(isset($selectedMenu) && ($restaurant->isMenuOnly()))
 <a data-studio-action="table" @if($designType !== 'table') hidden @endif href="{{ $selectedMenu->publicUrl() }}" target="_blank" rel="noopener">Open menu</a>
 @endif
 @if($restaurant->reviewCardEnabled())
@@ -298,7 +292,7 @@
 <button type="button" data-nudge="right" aria-label="Move selected element right">→</button>
 </div>
 </div>
-@if(!$restaurant->isMenuOnly() && !in_array($designType, ['information','review'], true))<p class="qr-preview-location" @if($needsBackground) hidden @endif><strong>Preview label:</strong> <span id="qr-preview-label">{{ $previewCards[$designType]['label'] }}</span></p>@endif
+@if(!$restaurant->isMenuOnly())<p class="qr-preview-location" @if($needsBackground || empty($previewCards[$designType]['label'])) hidden @endif><strong>Preview label:</strong> <span id="qr-preview-label">{{ $previewCards[$designType]['label'] }}</span></p>@endif
 @endif
 <p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr']) && !$needsBackground) hidden @endif>{{ $needsBackground ? 'Upload a background to start this layout.' : 'Add an active table or room to preview this card.' }}</p>
 </aside>
@@ -310,7 +304,7 @@
   if (event.persisted) window.location.reload();
  });
  const form=document.getElementById('qr-design-form'),card=form.querySelector('.signature-card'),preview=form.querySelector('.qr-preview'),type=document.getElementById('qr-preview-type'),typeValue=document.getElementById('qr-design-type-value'),status=document.getElementById('qr-design-status'),logoInput=form.elements.namedItem('qr_logo'),logoWrap=card?.querySelector('.signature-logo-wrap'),logoSizeInput=form.elements.namedItem('logo_size'),logoWidthInput=form.elements.namedItem('logo_width');
- const menuOnly=@json($restaurant->isMenuOnly() || request()->filled('menu_id'));
+ const menuOnly=@json($restaurant->isMenuOnly());
  const workspace = preview.querySelector('.qr-preview-workspace');
  const backgroundDialog = document.getElementById('qr-background-dialog');
  document.getElementById('qr-open-background').addEventListener('click', () => backgroundDialog.showModal());
@@ -464,9 +458,11 @@
   logo.hidden=false;
  }
  function renderLocation(label){
+ label=String(label??'');
  const el=card.querySelector('.signature-location'),parts=label.trim().split(/\s+(?=\S+$)/u);
  if(!el)return;
- el.style.display=!label||['information','review'].includes(type.value)?'none':'';
+ el.hidden=!label || !['room','table'].includes(type.value);
+ el.style.display=field('elements[location][visible]')?.value==='0'?'none':'';
  el.replaceChildren();const name=document.createElement('span');name.textContent=parts[0];el.append(name);
  if(parts[1]){const number=document.createElement('strong');number.textContent=parts[1];el.append(number);}
  }
@@ -607,7 +603,7 @@
   if(card && hasQr){card.dataset.purpose=/room service/i.test(activeDesign().menu_name||'')?'room':typeValue.value;card.classList.toggle('is-review',type.value==='review');card.querySelector('.signature-hint').textContent=field('hint_text').value;card.querySelector('.signature-kicker-text').textContent=field('kicker_text').value;card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
   if(markDirty){designs[type.value].orientations[activeOrientation]=capture();form.classList.add("has-edits");dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
- const menuDesigns=@json($qrMenuDesigns ?? []);
+ const menuDesigns=menuOnly ? @json($qrMenuDesigns ?? []) : {};
  const originalMenuId=field('menu_id')?.value||'';
  let activeCard=type.value;
  for (const [key, menu] of Object.entries(menuDesigns)) {
@@ -616,21 +612,6 @@
   previewCards[key]={qr:menu.qr,label:''};
   fileDrafts[key]={portrait:null,landscape:null};
   fileDraftIds[key]={portrait:null,landscape:null};
- }
- // If this hotel has a menu with its own saved card design, open that design
- // by default so the editor does not briefly show it then fall back to table.
- if(!originalMenuId && !@json($restaurant->isMenuOnly()) && type.value==='table'){
-  const savedCard=Object.entries(menuDesigns).find(([key,menu])=>menu.has_custom_card&&designs[key]);
-  if(savedCard){
-   const [key,menu]=savedCard;
-   type.value=key;
-   typeValue.value='table';
-   activeCard=key;
-   if(field('menu_id'))field('menu_id').value=key.slice(5);
-   activeOrientation=menu.preferred_orientation;
-   form.querySelectorAll('input[name="orientation"]').forEach(input=>input.checked=input.value===activeOrientation);
-   applyDesign(menu.orientations[activeOrientation]);
-  }
  }
  const syncDialog=document.getElementById('qr-sync-from-dialog'),syncSource=document.getElementById('qr-sync-source'),syncOrientation=document.getElementById('qr-sync-source-orientation');
  document.getElementById('qr-sync-from').addEventListener('click',()=>{

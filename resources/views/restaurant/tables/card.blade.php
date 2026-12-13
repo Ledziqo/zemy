@@ -49,7 +49,8 @@
         <p class="signature-title" data-layer="title" style="{{ $elementStyle('title') }}">{{ $scanText }}</p>
         <p class="signature-hint" data-layer="hint" style="{{ $elementStyle('hint') }}">{{ $sticker['hint_text'] ?? '' }}</p>
     </div>
-    @if(!empty($locationLabel ?? null))<p class="signature-location" data-layer="location" style="{{ $elementStyle('location') }}">@php($labelParts = preg_split('/\s+(?=\S+$)/u', trim($locationLabel), 2))<span>{{ $labelParts[0] }}</span>@if(isset($labelParts[1]))<strong>{{ $labelParts[1] }}</strong>@endif</p>@endif
+    @if(!empty($locationLabel) || (!empty($editorPreview) && !$restaurant->isMenuOnly()))
+    <p class="signature-location" @if(empty($locationLabel)) hidden @endif data-layer="location" style="{{ $elementStyle('location') }}">@php($labelParts = preg_split('/\s+(?=\S+$)/u', trim($locationLabel ?? ''), 2))<span>{{ $labelParts[0] }}</span>@if(isset($labelParts[1]))<strong>{{ $labelParts[1] }}</strong>@endif</p>@endif
     <div class="signature-scan">
         <div class="signature-frame" data-layer="frame" style="{{ $elementStyle('frame') }}">
             <img src="{{ $qrImage }}" alt="QR code" width="500" height="500" data-print-resource>

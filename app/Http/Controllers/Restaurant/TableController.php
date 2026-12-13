@@ -28,7 +28,7 @@ class TableController extends Controller
     private function restaurant(Request $request, bool $includeMenuPreviews = false) {
         $restaurant = $request->user()->restaurant;
         $this->selectedMenu = \App\Models\Menu::selected($request, $restaurant);
-        $this->sharedMenuContext = $restaurant->isMenuOnly() || $request->filled('menu_id') || $request->query('print') === 'shared-cards';
+        $this->sharedMenuContext = $restaurant->isMenuOnly() || ($request->filled('menu_id') && $request->filled('print')) || $request->query('print') === 'shared-cards';
         view()->share('selectedMenu', $this->selectedMenu);
         $original=$this->selectedMenu; $menuDesigns=[]; $originalContext=$this->sharedMenuContext;
         $this->sharedMenuContext=true;
@@ -149,7 +149,7 @@ class TableController extends Controller
             return view('restaurant.tables.menu-print', compact('restaurant', 'printCards'));
         }
         if ($request->query('card') === 'information') abort_unless($restaurant->informationCardEnabled(), 403);
-        if ($restaurant->isMenuOnly() || $request->filled('menu_id') || $request->query('card') === 'information') {
+        if ($restaurant->isMenuOnly() || ($request->filled('menu_id') && $request->filled('print')) || ($request->query('card') === 'information' && ($request->filled('print') || $request->filled('download')))) {
             if ($request->query('download') === 'menu-qr') return $this->menuQr($request);
             if ($request->query('print') === 'menu-card') {
                 $options = $request->validate([
@@ -402,7 +402,7 @@ class TableController extends Controller
                 $menu->update(['qr_design'=>$target]);
             }
         }
-        if ($this->selectedMenu && (!$this->selectedMenu->is_default || (!$restaurant->isMenuOnly() && $this->sharedMenuContext))) {
+        if ($this->sharedMenuContext && $this->selectedMenu && (!$this->selectedMenu->is_default || !$restaurant->isMenuOnly())) {
             if (!$syncToAll) $this->selectedMenu->update(['qr_design'=>$qrSticker['designs']['table']]);
             if (!$syncToAll) {
                 if ($originalTableDesign === null) unset($qrSticker['designs']['table']);
