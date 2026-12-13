@@ -57,6 +57,10 @@
 .qr-preview-workspace{width:100%;gap:20px;transform-origin:0 0}
 .qr-preview.is-navigable{overflow:hidden;cursor:grab;touch-action:pan-y}
 .qr-preview.is-panning{cursor:grabbing;user-select:none}
+.qr-preview.is-navigable.pan-locked{cursor:default}
+.qr-preview.pan-locked [data-layer]{cursor:move}
+.qr-preview .qr-view-controls{flex-wrap:wrap;justify-content:center}
+.qr-studio .qr-view-controls [data-pan-lock][aria-pressed=true]{background:#fff0f3;border-color:#efbac5;color:#ad092a}
 .qr-view-controls[hidden]{display:none}
 .qr-view-controls{align-self:center;z-index:2;display:flex;align-items:center;gap:8px;background:#f4f5f7;padding:4px;border-radius:8px;cursor:default}
 .qr-preview .qr-nudge{background:#fff;border:1px solid #dfe2e8}
@@ -250,7 +254,8 @@
 </div>
 <aside class="qr-preview" tabindex="0" aria-label="Card preview">
 <div class="qr-view-controls" hidden>
-<button type="button" class="qr-reset" data-view-reset title="Drag the background or hold Space and drag. Scroll to zoom.">Reset view</button>
+<button type="button" class="qr-reset" data-pan-lock aria-label="Lock canvas movement" aria-pressed="true">Unlock canvas</button>
+<button type="button" class="qr-reset" data-view-reset title="Center the card at 100% zoom">Reset view</button>
 <output data-view-zoom aria-label="Zoom level">100%</output>
 </div>
 
@@ -284,7 +289,7 @@
 <p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr']) && !$needsBackground) hidden @endif>{{ $needsBackground ? 'Upload a background to start this layout.' : 'Add an active table or room to preview this card.' }}</p>
 </aside>
 </form></section>
-<script src="{{ asset('assets/qr-editor.js') }}?v=13"></script>
+<script src="{{ asset('assets/qr-editor.js') }}?v=14"></script>
 <script>
 (() => {
  window.addEventListener('pageshow', event => {
@@ -304,8 +309,25 @@
   let panY = 0;
   let gesture = null;
   let spaceHeld = false;
+  const lockButton = viewControls.querySelector('[data-pan-lock]');
+  let panLocked = true;
+  try { panLocked = localStorage.getItem('zemtab.qr.panLocked') !== 'false'; } catch {}
+  function showPanMode() {
+   preview.classList.toggle('pan-locked', panLocked);
+   lockButton.setAttribute('aria-pressed', String(panLocked));
+   lockButton.textContent = panLocked ? 'Unlock canvas' : 'Lock canvas';
+   lockButton.title = panLocked ? 'Canvas fixed. Drag elements to edit, scroll to zoom.' : 'Drag the background to pan, scroll to zoom.';
+  }
+  showPanMode();
+  lockButton.addEventListener('click', () => {
+   panLocked = !panLocked;
+   spaceHeld = false;
+   showPanMode();
+   try { localStorage.setItem('zemtab.qr.panLocked', String(panLocked)); } catch {}
+  });
   const paintView = () => {
    workspace.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+   form.updateQrOutline?.();
    viewControls.querySelector('[data-view-zoom]').textContent = `${Math.round(zoom * 100)}%`;
   };
   preview.classList.add('is-navigable');
@@ -316,7 +338,7 @@
    paintView();
   });
   window.addEventListener('keydown', event => {
-   if (event.code !== 'Space' || event.target.closest?.('input,select,textarea,button,a,[contenteditable]')) return;
+   if (panLocked || event.code !== 'Space' || event.target.closest?.('input,select,textarea,button,a,[contenteditable]')) return;
    if (!preview.matches(':hover') && !preview.contains(document.activeElement)) return;
    event.preventDefault();
    spaceHeld = true;
@@ -326,7 +348,13 @@
   preview.addEventListener('pointerdown', event => {
    if (gesture || workspace.hidden || event.pointerType === 'touch' || (event.button !== 0 && event.button !== 1)) return;
    if (event.target.closest('button,a,input,select,textarea')) return;
-   if (!spaceHeld && event.button !== 1 && event.target.closest('[data-layer],[data-axis],[data-rotate]')) return;
+   // The selection overlay sits above the layer and must receive repeat drags.
+   const onElement = event.target.closest('[data-layer],.qr-selection');
+   if (panLocked) {
+    if (!onElement && event.button === 0 && !event.target.closest('.qr-view-controls')) form.clearQrSelection?.();
+    return;
+   }
+   if (!spaceHeld && event.button !== 1 && onElement) return;
    event.preventDefault();
    event.stopPropagation();
    gesture = {
@@ -353,7 +381,7 @@
    if (event.pointerId === gesture?.id && !gesture.moved && gesture.clearsSelection) form.clearQrSelection?.();
   });
   preview.addEventListener('click', event => {
-   if (event.pointerType === 'touch' && !event.target.closest('[data-layer],button,a,input,select,textarea')) {
+   if (event.pointerType === 'touch' && !event.target.closest('[data-layer],.qr-selection,.qr-view-controls,button,a,input,select,textarea')) {
     form.clearQrSelection?.();
    }
   });

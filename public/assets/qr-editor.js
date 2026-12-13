@@ -26,8 +26,16 @@ window.initQrEditor = function (form, card) {
         box.hidden = !el;
         if (!el || !card.getBoundingClientRect().width) return;
         const r = el.getBoundingClientRect(), c = card.getBoundingClientRect();
-        Object.assign(box.style,{left:(r.left-c.left-card.clientLeft)+'px',top:(r.top-c.top-card.clientTop)+'px',width:Math.max(28,r.width)+'px',height:Math.max(28,r.height)+'px'});
+        // Bounding rectangles include canvas zoom, but the outline is inside that zoom.
+        const scale = c.width / card.offsetWidth;
+        Object.assign(box.style, {
+            left: ((r.left - c.left) / scale - card.clientLeft) + 'px',
+            top: ((r.top - c.top) / scale - card.clientTop) + 'px',
+            width: Math.max(28, r.width / scale) + 'px',
+            height: Math.max(28, r.height / scale) + 'px',
+        });
     }
+    form.updateQrOutline = outline;
     function choose(key) {
         selected = element(key) ? key : null;
         select.value = selected ?? '';
