@@ -260,6 +260,9 @@ class TableController extends Controller
         foreach (['background_color', 'border_color', 'text_color', 'accent_color', 'qr_color'] as $key) {
             $rules[$key] = ['required', 'regex:/^#[0-9a-fA-F]{6}$/'];
         }
+        foreach (['title_color', 'kicker_color', 'hint_color', 'location_color'] as $key) {
+            $rules[$key] = ['sometimes', 'regex:/^(match|#[0-9a-fA-F]{6})$/'];
+        }
         $qrAppearanceRules = [
             'qr_module_shape' => ['sometimes', 'in:square,rounded,dots'],
             'qr_corner_shape' => ['sometimes', 'in:square,rounded,circle'],
@@ -809,6 +812,10 @@ class TableController extends Controller
             'background_color' => '#F8F2E6',
             'border_color' => '#B99349',
             'text_color' => '#39251B',
+            'title_color' => 'match',
+            'kicker_color' => 'match',
+            'hint_color' => 'match',
+            'location_color' => 'match',
             'accent_color' => '#41291D',
             'qr_color' => '#111111',
             'qr_background_color' => '#F8F2E6',

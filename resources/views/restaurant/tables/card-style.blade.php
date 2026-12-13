@@ -130,6 +130,10 @@
 .signature-card.is-landscape .signature-footer{left:calc(100% - 27.5mm);right:auto;bottom:6mm;transform:translateX(-50%) translate(var(--footer-x),var(--footer-y)) scale(var(--footer-scale))}
 .signature-card:not(.is-landscape) .signature-location,.signature-card.is-landscape .signature-location{left:3mm;top:2mm;width:auto;height:auto;max-width:25%;display:block;color:var(--card-border);text-align:left;line-height:1}
 .signature-location strong,.signature-card.is-landscape .signature-location strong{display:inline;font-size:var(--detail-size);writing-mode:horizontal-tb;letter-spacing:0;margin-left:.7mm}
+.signature-card .signature-title{color:var(--title-color,var(--card-text))}
+.signature-card .signature-kicker-text{color:var(--kicker-color,var(--card-text))}
+.signature-card .signature-heading .signature-hint,.signature-card.is-review .signature-heading .signature-hint{color:var(--hint-color,var(--card-text))}
+.signature-card:not(.is-landscape) .signature-location,.signature-card.is-landscape .signature-location{color:var(--location-color,var(--card-border))}
 </style>
 <script>
 window.fitSignatureTitles = function(root = document) {
