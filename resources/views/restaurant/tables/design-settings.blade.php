@@ -100,8 +100,9 @@
         $addStudioCard('table', 'Table cards');
         $addStudioCard('room', 'Room cards', ['card' => 'room'], '♨');
     }
-    $showMenuCards = $restaurant->isMenuOnly() || ($restaurant->settings['guest_services_menu'] ?? true);
-    if (($menuContext || isset($selectedMenu)) && $showMenuCards) {
+    // Full hotel accounts edit their standard table and room cards here.
+    // A standalone menu card is an optional, explicitly selected layout.
+    if ($menuContext || request()->filled('menu_id')) {
         foreach ($restaurant->menus()->get() as $cardMenu) {
             $key = $menuContext && ($selectedMenu->id ?? null) === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id;
             $addStudioCard($key, $cardMenu->name.($menuContext ? '' : ' · Menu'), ['menu_id' => $cardMenu->id], stripos($cardMenu->name, 'room service') !== false ? '♨' : '▦');
