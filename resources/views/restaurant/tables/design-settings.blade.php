@@ -453,7 +453,10 @@
   if(!card)return;
   if(!src){if(logo){logo.remove();logo=null}return}
   if(!logo){logo=document.createElement('img');logo.className='signature-logo';logo.dataset.layer='logo';logo.alt='QR logo';logo.setAttribute('data-print-resource','');logoWrap.appendChild(logo)}
-  if(logo.getAttribute('src')!==src)logo.src=src;
+  if(logo.getAttribute('src')!==src){
+   logo.onload=()=>form.updateQrOutline?.();
+   logo.src=src;
+  }
   const dimension=(key,fallback)=>field(`elements[logo][${key}]`)?.value??fallback;
   logo.style.translate=`${dimension('x',0)}mm ${dimension('y',0)}mm`;
   logo.style.scale=`${dimension('sx',1)} ${dimension('sy',1)}`;
@@ -682,7 +685,56 @@
  type.addEventListener('change', updateCardPicker);
  updateCardPicker();
  form.querySelectorAll('input[name="orientation"]').forEach(input=>input.addEventListener('change',()=>{const next=input.value;if(next===activeOrientation)return;designs[type.value].orientations[activeOrientation]=capture();if(logoInput?.files?.[0])fileDrafts[type.value][activeOrientation]=logoInput.files[0];activeOrientation=next;field('qr_background').value='';applyDesign(designs[type.value].orientations[activeOrientation]);clearUndo();document.getElementById('qr-design-save').textContent=`Save ${activeOrientation} ${designName()} card design`;status.textContent=`Editing the independent ${activeOrientation} ${designName()} layout.`}));
- logoInput?.addEventListener('change',()=>{const file=logoInput.files?.[0]||null;fileDrafts[type.value][activeOrientation]=file;const id=file?`${Date.now()}-${Math.random()}`:null;fileDraftIds[type.value][activeOrientation]=id;if(id)qrFileRegistry.set(id,file);update();});
+ async function prepareLogo(file) {
+  if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  const image=await createImageBitmap(file);
+  try {
+   const w=image.width,h=image.height;
+   if(w*h>16000000)return file;
+   const canvas=document.createElement('canvas');
+   canvas.width=w;
+   canvas.height=h;
+   const ctx=canvas.getContext('2d');
+   ctx.drawImage(image,0,0);
+   const pixels=ctx.getImageData(0,0,w,h).data;
+   const corners=[0,w-1,w*(h-1),w*h-1].map(n=>n*4);
+   const white=i=>pixels[i]>=245 && pixels[i+1]>=245 && pixels[i+2]>=245;
+   const transparent=corners.some(i=>pixels[i+3]<54);
+   if(!transparent && !corners.every(white))return file;
+   let left=w,top=h,right=-1,bottom=-1;
+   for(let y=0,i=0;y<h;y++){
+    for(let x=0;x<w;x++,i+=4){
+     if(transparent ? pixels[i+3]<32 : white(i))continue;
+     left=Math.min(left,x);
+     top=Math.min(top,y);
+     right=Math.max(right,x);
+     bottom=Math.max(bottom,y);
+    }
+   }
+   if(right<left)return file;
+   left=Math.max(0,left-2);
+   top=Math.max(0,top-2);
+   canvas.width=Math.min(w,right+3)-left;
+   canvas.height=Math.min(h,bottom+3)-top;
+   ctx.drawImage(image,-left,-top);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   return blob && blob.size<=4194304 ? new File([blob],'logo.png',{type:'image/png'}) : file;
+  } finally {
+   image.close();
+  }
+ }
+ logoInput?.addEventListener('change',async ()=>{
+  const original=logoInput.files?.[0]||null;
+  const key=type.value, orientation=activeOrientation;
+  const file=await prepareLogo(original).catch(()=>original);
+  if(key!==type.value || orientation!==activeOrientation || (logoInput.files?.[0]||null)!==original)return;
+  if(file!==original)restoreFileInput(file);
+  fileDrafts[key][orientation]=file;
+  const id=file?Date.now()+'-'+Math.random():null;
+  fileDraftIds[key][orientation]=id;
+  if(id)qrFileRegistry.set(id,file);
+  update();
+ });
  form.elements.namedItem('remove_qr_logo').addEventListener('change',()=>update());
  form.addEventListener('submit',event=>{
  if(event.submitter?.name==='upload_qr_background'){

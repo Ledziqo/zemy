@@ -27,7 +27,20 @@ window.initQrEditor = function (form, card) {
         const el = element(selected);
         box.hidden = !el;
         if (!el || !card.getBoundingClientRect().width) return;
-        const r = el.getBoundingClientRect(), c = card.getBoundingClientRect();
+        let r = el.getBoundingClientRect();
+        const c = card.getBoundingClientRect();
+        // object-fit: contain leaves unused space in the fixed logo slot.
+        if (selected === 'logo' && el.naturalWidth && el.naturalHeight && !state(selected).r) {
+            const {width, height} = getComputedStyle(el);
+            const w = parseFloat(width), h = parseFloat(height);
+            if (w && h) {
+                const fit = Math.min(w / el.naturalWidth, h / el.naturalHeight);
+                const visibleWidth = r.width * el.naturalWidth * fit / w;
+                const visibleHeight = r.height * el.naturalHeight * fit / h;
+                r = new DOMRect(r.left + (r.width - visibleWidth) / 2,
+                    r.top + (r.height - visibleHeight) / 2, visibleWidth, visibleHeight);
+            }
+        }
         // Bounding rectangles include canvas zoom, but the outline is inside that zoom.
         const scale = c.width / card.offsetWidth;
         Object.assign(box.style, {

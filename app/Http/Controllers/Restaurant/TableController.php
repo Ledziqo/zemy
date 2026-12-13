@@ -354,7 +354,7 @@ class TableController extends Controller
         $data[$type.'_scan_text'] = $scanText;
         $data['headline_customized'] = true;
         if ($request->hasFile('qr_logo')) {
-            $data['qr_logo_path'] = ImageOptimizer::storeUpload($request->file('qr_logo'), 'restaurants/qr-logos', 2000, 95);
+            $data['qr_logo_path'] = ImageOptimizer::storeUpload($request->file('qr_logo'), 'restaurants/qr-logos-previewed', 2000, 95);
         } elseif ($request->boolean('remove_qr_logo')) {
             $data['qr_logo_path'] = null;
         }
@@ -1021,7 +1021,10 @@ class TableController extends Controller
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];
                 // A missing or removed custom logo always falls back to the venue logo.
                 $logoPath = $design['qr_logo_path'] ?? $restaurant->logo_path;
-                $design['logo_url'] = ImageOptimizer::qrLogoUrl($logoPath);
+                // Studio already prepared the visible bounds before the user sized this logo.
+                $design['logo_url'] = str_starts_with($logoPath ?? '', 'uploads/restaurants/qr-logos-previewed/')
+                    ? asset($logoPath)
+                    : ImageOptimizer::qrLogoUrl($logoPath);
                 $design['restaurant_logo_url'] = $restaurantLogoUrl;
                 $designs[$type]['orientations'][$orientation] = $design;
             }
