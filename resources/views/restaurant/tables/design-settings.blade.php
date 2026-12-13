@@ -93,6 +93,7 @@
 @php
     $studioCards = [];
     $menuContext = $restaurant->isMenuOnly() || request()->filled('menu_id');
+    $hasCustomMenuCard = !$restaurant->isMenuOnly() && $restaurant->menus()->whereNotNull('qr_design')->exists();
     $addStudioCard = function ($value, $label, $query = [], $icon = '▦') use (&$studioCards) {
         $studioCards[$value] = ['label' => $label, 'url' => route('restaurant.tables.index', $query), 'icon' => $icon];
     };
@@ -102,7 +103,7 @@
     }
     // Full hotel accounts edit their standard table and room cards here.
     // A standalone menu card is an optional, explicitly selected layout.
-    if ($menuContext || request()->filled('menu_id')) {
+    if ($menuContext || request()->filled('menu_id') || $hasCustomMenuCard) {
         foreach ($restaurant->menus()->get() as $cardMenu) {
             $key = $menuContext && ($selectedMenu->id ?? null) === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id;
             $addStudioCard($key, $cardMenu->name.($menuContext ? '' : ' · Menu'), ['menu_id' => $cardMenu->id], stripos($cardMenu->name, 'room service') !== false ? '♨' : '▦');
