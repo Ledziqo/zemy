@@ -568,6 +568,7 @@
   Object.entries(properties).forEach(([key,property])=>{const input=form.elements.namedItem(key),unit=input.dataset.unit||(/_[xy]$/.test(key)?'mm':''),value=['art_opacity','footer_size'].includes(key)?Number(input.value)/100:input.value+unit;if(card)card.style.setProperty(property,value);const output=form.querySelector('[data-value="'+key+'"]');if(output)output.textContent=input.value+unit;});
   if(card){card.style.setProperty('--logo-half-width',(Number(logoWidthInput.value)/2)+'mm');card.style.setProperty('--logo-half-height',(Number(logoSizeInput.value)/2)+'mm');}
   const orientation=field('orientation').value;
+  document.getElementById('qr-sync-all').textContent='Sync to all '+orientation+' cards';
   const sizeScale={small:2/3,medium:5/6,large:1}[field('card_size').value]||1;
   card?.style.setProperty('--card-size-scale',sizeScale);
   const sizeLabels={small:'50 × 93 mm',medium:'62.5 × 116.7 mm',large:'75 × 140 mm'};

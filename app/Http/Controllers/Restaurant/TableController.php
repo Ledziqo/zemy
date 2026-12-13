@@ -383,23 +383,39 @@ class TableController extends Controller
             ]);
             $appearanceKeys[] = 'qr_logo_path';
             $appearance = array_intersect_key($orientationDesigns[$orientation], array_flip($appearanceKeys));
+            $syncLayout = static function (array $target, array $fallback) use ($orientation, $appearance, $qrSticker) {
+                // Preserve old single-layout cards when adding their second orientation.
+                if ($target && !isset($target['orientations'])) {
+                    $old = $target['orientation'] ?? $qrSticker['orientation'] ?? 'portrait';
+                    $target = ['preferred_orientation' => $old, 'orientations' => [$old => $target]];
+                }
+                $target['preferred_orientation'] ??= $fallback['preferred_orientation'];
+                $target['orientations'][$orientation] = array_merge(
+                    $target['orientations'][$orientation] ?? $fallback['orientations'][$orientation],
+                    $appearance
+                );
+                return $target;
+            };
+            $customMenu = $this->sharedMenuContext && $this->selectedMenu && !$this->selectedMenu->is_default;
+            $sourceTable = $qrSticker['designs']['table'] ?? [];
+            if ($customMenu) {
+                $qrSticker['designs']['table'] = $originalTableDesign ?? [];
+                $this->sharedMenuContext = false;
+                $designs['table'] = $this->qrCardDesigns($restaurant)['table'];
+                $this->sharedMenuContext = true;
+            }
             foreach (['table', 'room', 'information', 'review'] as $targetType) {
                 if ($targetType === 'information' && !$restaurant->informationCardEnabled()) continue;
                 if ($targetType === 'review' && !$restaurant->reviewCardEnabled()) continue;
-                foreach (['portrait', 'landscape'] as $targetOrientation) {
-                    $target = $qrSticker['designs'][$targetType]['orientations'][$targetOrientation]
-                        ?? $designs[$targetType]['orientations'][$targetOrientation];
-                    $qrSticker['designs'][$targetType]['orientations'][$targetOrientation] = array_merge($target, $appearance);
-                }
-                $qrSticker['designs'][$targetType]['preferred_orientation'] ??= $designs[$targetType]['preferred_orientation'];
+                $qrSticker['designs'][$targetType] = $syncLayout(
+                    $qrSticker['designs'][$targetType] ?? [], $designs[$targetType]
+                );
             }
-        }
-        if ($syncToAll) {
             foreach ($restaurant->menus()->get() as $menu) {
                 if ($menu->is_default && $restaurant->isMenuOnly()) continue;
-                $target=$menu->qr_design ?? $designs['table'];
-                foreach (['portrait','landscape'] as $layout) $target['orientations'][$layout]=array_merge($target['orientations'][$layout]??$designs['table']['orientations'][$layout],$appearance);
-                $menu->update(['qr_design'=>$target]);
+                $target = $customMenu && $menu->is($this->selectedMenu) && $type === 'table'
+                    ? $sourceTable : ($menu->qr_design ?? []);
+                $menu->update(['qr_design' => $syncLayout($target, $designs['table'])]);
             }
         }
         if ($this->sharedMenuContext && $this->selectedMenu && (!$this->selectedMenu->is_default || !$restaurant->isMenuOnly())) {
@@ -416,7 +432,7 @@ class TableController extends Controller
             $venue->update(['settings' => $settings]);
         });
         QrSetupPackStore::invalidate((int) $restaurant->id);
-        return redirect()->route('restaurant.tables.index', array_merge($this->sharedMenuContext ? ['menu_id'=>$this->selectedMenu?->id] : [], in_array($type, ['information','review'], true) ? ['card' => $type] : []), 303)->with('success', $syncToAll ? 'Design synced to all cards and both orientations.' : 'QR design saved. Open the setup pack to print your updated cards.');
+        return redirect()->route('restaurant.tables.index', array_merge($this->sharedMenuContext ? ['menu_id'=>$this->selectedMenu?->id] : [], in_array($type, ['information','review'], true) ? ['card' => $type] : []), 303)->with('success', $syncToAll ? "Design synced to all {$orientation} cards." : 'QR design saved. Open the setup pack to print your updated cards.');
     }
 
     private function uploadBackground(Request $request)
