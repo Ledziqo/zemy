@@ -336,6 +336,8 @@ class HotelGuestServiceController extends Controller
         $data = $request->validate([
             'enabled' => ['required', 'boolean'], 'menu' => ['required', 'boolean'], 'dnd' => ['sometimes', 'boolean'],
             'services' => ['sometimes', 'array'], 'services.*' => [Rule::in(array_keys(self::SERVICES))],
+            'placement' => ['sometimes', 'array'],
+            'placement.*' => [Rule::in(['off', 'room', 'separate', 'both'])],
             'routing' => ['sometimes', 'array:'.implode(',', array_keys(self::SERVICES))],
             'routing.*' => [Rule::in(self::DEPARTMENTS)],
         ]);
@@ -347,6 +349,7 @@ class HotelGuestServiceController extends Controller
                 'guest_services_dnd' => (bool) ($data['dnd'] ?? false),
                 'guest_services' => $data['services'] ?? [],
                 'guest_services_routing' => $data['routing'] ?? [],
+                'guest_service_placements' => array_replace($hotel->settings['guest_service_placements'] ?? [], $data['placement'] ?? []),
             ])]);
             if (!$data['enabled']) {
                 $hotel->tables()->update(['guest_service_code' => null, 'do_not_disturb' => false]);
