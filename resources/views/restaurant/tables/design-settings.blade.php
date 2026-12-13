@@ -59,6 +59,8 @@
 .qr-preview.is-panning{cursor:grabbing;user-select:none}
 .qr-preview.is-navigable.pan-locked{cursor:default}
 .qr-preview.pan-locked [data-layer]{cursor:move}
+#qr-design-form[data-uploaded-artwork] .signature-art,
+#qr-design-form[data-needs-background] .signature-art{display:none!important}
 .qr-preview .qr-view-controls{flex-wrap:wrap;justify-content:center}
 .qr-studio .qr-view-controls [data-pan-lock][aria-pressed=true]{background:#fff0f3;border-color:#efbac5;color:#ad092a}
 .qr-controls label[hidden],.qr-view-controls[hidden]{display:none}
@@ -83,7 +85,7 @@
 @php
     $designSaveUrl = \Illuminate\Support\Facades\Route::has('restaurant.tables.design') ? route('restaurant.tables.design', [], false) : '/restaurant/tables/qr/design';
 @endphp
-<form method="post" action="{{ $designSaveUrl }}" id="qr-design-form" class="qr-studio-body" @if($needsBackground) data-needs-background @endif enctype="multipart/form-data">
+<form method="post" action="{{ $designSaveUrl }}" id="qr-design-form" class="qr-studio-body" @if($needsBackground) data-needs-background @endif @if(!empty($sticker['background_url'])) data-uploaded-artwork @endif enctype="multipart/form-data">
 @csrf @method('PATCH')
 @if(isset($selectedMenu))
 <input type="hidden" name="menu_id" value="{{ $restaurant->isMenuOnly() || request()->filled('menu_id') ? $selectedMenu->id : '' }}">
@@ -572,6 +574,8 @@
   const {background_url: backgroundUrl, background_required: backgroundRequired} = activeDesign();
   const needsBackground = backgroundRequired && !backgroundUrl;
   form.toggleAttribute('data-needs-background', needsBackground);
+  // Layer updates clear inline display styles. Keep legacy art hidden independently.
+  form.toggleAttribute('data-uploaded-artwork', Boolean(backgroundUrl));
   document.getElementById('qr-background-title').textContent = backgroundUrl ? 'Card background' : 'Upload your design';
   document.getElementById('qr-background-upload').textContent = backgroundUrl ? 'Replace background' : 'Upload background';
   document.getElementById('qr-background-dimensions').textContent = `Illustrator artboard ${orientation==='portrait'?'75 × 140 mm':'140 × 75 mm'}. Background artwork only, up to 2 MB.`;
