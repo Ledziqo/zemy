@@ -29,6 +29,9 @@
             if (!empty($previewCards[$kind]['qr'])) $printChoices[$kind] = $title;
         }
     }
+    foreach ($restaurant->namedQrCards() as $key => $name) {
+        if ($restaurant->linkedMenu($key)?->is_active) $printChoices[$key] = $name;
+    }
     if ($restaurant->informationCardEnabled()) $printChoices['information']='Information card';
     if ($restaurant->reviewCardEnabled()) $printChoices['review']='Review card';
 @endphp

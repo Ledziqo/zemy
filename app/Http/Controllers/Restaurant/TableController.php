@@ -61,6 +61,9 @@ class TableController extends Controller
                 $cards = $this->sharedMenuContext
                     ? $restaurant->menus()->where('is_active', true)->pluck('id')->map(fn ($id) => 'menu_'.$id)->all()
                     : $locations->keys()->all();
+                foreach ($restaurant->namedQrCards() as $key => $name) {
+                    if ($restaurant->linkedMenu($key)?->is_active) $cards[] = $key;
+                }
                 if ($restaurant->informationCardEnabled()) $cards[] = 'information';
                 if ($restaurant->reviewCardEnabled()) $cards[] = 'review';
             }
@@ -83,8 +86,8 @@ class TableController extends Controller
                 if (preg_match('/^menu_(\d+)$/', $key, $match)) {
                     $this->selectedMenu=$restaurant->menus()->findOrFail($match[1]);
                     $purpose='menu';
-                } elseif (!in_array($key,['menu','information','review','table','room'],true)) abort(422, 'Unknown card.');
-                abort_unless(match($purpose) {'menu'=>$this->sharedMenuContext, 'table','room'=>$locations->has($purpose), 'information'=>$restaurant->informationCardEnabled(), 'review'=>$restaurant->reviewCardEnabled()},403);
+                } elseif (!isset($restaurant->namedQrCards()[$key]) && !in_array($key,['menu','information','review','table','room'],true)) abort(422, 'Unknown card.');
+                abort_unless(match($purpose) {'menu'=>$this->sharedMenuContext, 'table','room'=>$locations->has($purpose), 'information'=>$restaurant->informationCardEnabled(), 'review'=>$restaurant->reviewCardEnabled(), default=>$restaurant->linkedMenu($key)?->is_active},403);
                 $designs=$this->qrCardDesigns($restaurant);
                 $type=$purpose==='menu'?'table':$purpose;
                 $points = $locations->get($purpose, collect([null]));
@@ -220,7 +223,11 @@ class TableController extends Controller
         }
         if ($restaurant->reviewCardEnabled()) $previewCards['review'] = $this->sharedPreviewCards($restaurant, $designs)['review'];
         if ($restaurant->informationCardEnabled()) $previewCards['information'] = $this->sharedPreviewCards($restaurant, $designs)['information'];
-        $allowedTypes = ['table', 'room'];
+        foreach ($restaurant->namedQrCards() as $key => $name) {
+            $layout = $designs[$key]['orientations'][$designs[$key]['preferred_orientation']];
+            $previewCards[$key] = ['label'=>'', 'qr'=>'data:image/svg+xml;base64,'.base64_encode($this->buildQr($restaurant, null, $layout))];
+        }
+        $allowedTypes = array_keys($previewCards);
         if ($restaurant->informationCardEnabled()) $allowedTypes[] = 'information';
         if ($restaurant->reviewCardEnabled()) $allowedTypes[] = 'review';
         $requestedType = old('design_type', $request->query('card', 'table'));
@@ -265,6 +272,30 @@ class TableController extends Controller
 
     public function saveDesign(Request $request)
     {
+        if ($request->boolean('create_named_card')) {
+            $hotel = $request->user()->restaurant;
+            abort_if($hotel->isMenuOnly(), 403);
+            $input = $request->validate([
+                'card_name' => ['required','string','max:40'],
+                'linked_menu' => ['required','integer'],
+            ]);
+            $key = 'card_'.\Illuminate\Support\Str::uuid();
+            DB::transaction(function () use ($hotel, $input, $key) {
+                $account = Restaurant::lockForUpdate()->findOrFail($hotel->id);
+                $menu = $account->menus()->where('is_active', true)->findOrFail($input['linked_menu']);
+                $settings = $account->settings ?? [];
+                if (in_array(mb_strtolower($input['card_name']), array_map('mb_strtolower', array_merge(
+                    array_values($account->menuQrChoices()), ['Hotel information','Guest reviews']
+                )), true)) {
+                    throw ValidationException::withMessages(['card_name'=>'Choose a different card name.']);
+                }
+                $settings['named_qr_cards'][$key] = $input['card_name'];
+                $settings['qr_menu_links'][$key] = $menu->id;
+                $account->update(['settings'=>$settings]);
+            });
+            PublicMenuCache::bump($hotel->fresh());
+            return redirect()->route('restaurant.tables.index', ['card'=>$key])->with('success','Card created. You can edit its layout below.');
+        }
         if ($request->boolean('reset_legacy_qr_layout')) {
             $restaurant = $this->restaurant($request);
             DB::transaction(function () use ($restaurant) {
@@ -323,7 +354,7 @@ class TableController extends Controller
             $rules[$key] = ['required', 'integer', "between:$min,$max"];
         }
         $rules += $qrAppearanceRules;
-        $rules['design_type'] = ['required', 'in:table,room,information,review'];
+        $rules['design_type'] = ['required', \Illuminate\Validation\Rule::in(array_merge(['table','room','information','review'], array_keys($request->user()->restaurant->namedQrCards())))];
         $rules['scan_text'] = ['required', 'string', 'max:40'];
         $rules['kicker_text'] = ['sometimes', 'nullable', 'string', 'max:100'];
         $rules['hint_text'] = ['sometimes', 'required', 'string', 'max:80'];
@@ -417,7 +448,7 @@ class TableController extends Controller
                 $designs['table'] = $this->qrCardDesigns($restaurant)['table'];
                 $this->sharedMenuContext = true;
             }
-            foreach (['table', 'room', 'information', 'review'] as $targetType) {
+            foreach (array_keys($designs) as $targetType) {
                 if ($targetType === 'information' && !$restaurant->informationCardEnabled()) continue;
                 if ($targetType === 'review' && !$restaurant->reviewCardEnabled()) continue;
                 $qrSticker['designs'][$targetType] = $syncLayout(
@@ -445,7 +476,7 @@ class TableController extends Controller
             $venue->update(['settings' => $settings]);
         });
         QrSetupPackStore::invalidate((int) $restaurant->id);
-        return redirect()->route('restaurant.tables.index', array_merge($this->sharedMenuContext ? ['menu_id'=>$this->selectedMenu?->id] : [], in_array($type, ['information','review'], true) ? ['card' => $type] : []), 303)->with('success', $syncToAll ? "Design synced to all {$orientation} cards." : 'QR design saved. Open the setup pack to print your updated cards.');
+        return redirect()->route('restaurant.tables.index', array_merge($this->sharedMenuContext ? ['menu_id'=>$this->selectedMenu?->id] : [], $type !== 'table' ? ['card' => $type] : []), 303)->with('success', $syncToAll ? "Design synced to all {$orientation} cards." : 'QR design saved. Open the setup pack to print your updated cards.');
     }
 
     private function uploadBackground(Request $request)
@@ -456,7 +487,7 @@ class TableController extends Controller
 
         if ($request->boolean('remove_qr_background')) {
             $data = $request->validate([
-                'design_type' => ['required', 'in:table,room,information,review'],
+                'design_type' => ['required', \Illuminate\Validation\Rule::in(array_merge(['table','room','information','review'], array_keys($request->user()->restaurant->namedQrCards())))],
                 'orientation' => ['required', 'in:portrait,landscape'],
             ]);
             $restaurant = $this->restaurant($request);
@@ -484,7 +515,7 @@ class TableController extends Controller
         }
 
         $data = $request->validate([
-            'design_type' => ['required', 'in:table,room,information,review'],
+            'design_type' => ['required', \Illuminate\Validation\Rule::in(array_merge(['table','room','information','review'], array_keys($request->user()->restaurant->namedQrCards())))],
             'orientation' => ['required', 'in:portrait,landscape'],
             'qr_background' => ['required', 'file', 'extensions:svg', 'max:2048'],
         ]);
@@ -556,7 +587,7 @@ class TableController extends Controller
             $settings = $account->settings ?? [];
             $sticker = $settings['qr_sticker'] ?? [];
             $preferred = $sticker['orientation'] ?? 'portrait';
-            foreach (['table', 'room', 'information', 'review'] as $type) {
+            foreach (array_merge(['table','room','information','review'], array_keys($account->namedQrCards())) as $type) {
                 $sticker['designs'][$type] = $this->withCardSettings($sticker['designs'][$type] ?? [], $settingsToApply, $preferred);
             }
             $settings['qr_sticker'] = $sticker;
@@ -575,7 +606,7 @@ class TableController extends Controller
         QrSetupPackStore::invalidate((int) $restaurant->id);
         $card = $request->input('design_type');
         $query = $this->sharedMenuContext ? ['menu_id' => $this->selectedMenu?->id] : [];
-        if (in_array($card, ['room', 'information', 'review'], true)) $query['card'] = $card;
+        if (is_string($card) && (isset($restaurant->namedQrCards()[$card]) || in_array($card, ['room', 'information', 'review'], true))) $query['card'] = $card;
         return redirect()->route('restaurant.tables.index', $query, 303)
             ->with('success', $message);
     }
@@ -969,7 +1000,8 @@ class TableController extends Controller
         $base = array_merge($defaults, $root);
         $restaurantLogoUrl = ImageOptimizer::qrLogoUrl($restaurant->logo_path);
         $designs = [];
-        foreach (['table', 'room', 'information', 'review'] as $type) {
+        $namedCards = $restaurant->namedQrCards();
+        foreach (array_merge(['table','room','information','review'], array_keys($namedCards)) as $type) {
             $typeDesign = $storedDesigns[$type] ?? [];
             $orientationDesigns = $typeDesign['orientations'] ?? [];
             if (! array_key_exists('orientations', $typeDesign)) {
@@ -1013,7 +1045,7 @@ class TableController extends Controller
                 $design['information_scan_text'] = $design['information_scan_text'] ?? 'SCAN FOR INFORMATION';
                 $design['hint_text'] = $design['hint_text'] ?? ($type === 'review' ? 'How was your experience?' : 'Scan. Tap. Enjoy.');
                 $design['card_purpose'] = $type;
-                $design['scan_text'] = $design[$type.'_scan_text'];
+                $design['scan_text'] = $design[$type.'_scan_text'] ?? $namedCards[$type] ?? '';
                 unset($design['menu_name'], $design['menu_url']);
                 if ($type === 'table' && $this->selectedMenu && $this->sharedMenuContext) {
                     $design['menu_name']=$this->selectedMenu->name;
@@ -1045,6 +1077,12 @@ class TableController extends Controller
                         'information' => 'Scan for hotel details',
                         default => 'Scan to view the menu',
                     };
+                }
+                if (isset($namedCards[$type])) {
+                    $design['menu_url'] = PublicMenuCache::catalogUrl($restaurant).'?qr_card='.$type;
+                    $design['menu_name'] = $namedCards[$type];
+                    if (empty($design['headline_customized'])) $design['scan_text'] = $namedCards[$type];
+                    $design[$type.'_scan_text'] = $design['scan_text'];
                 }
                 $design['kicker_text'] = !empty($design['kicker_text_customized']) ? (string) ($design['kicker_text'] ?? '') : 'AT YOUR SERVICE';
                 $storedOrientation = $orientationDesigns[$orientation] ?? [];

@@ -16,7 +16,7 @@
     }
     $previewCards = $previewCards ?? ['table' => ['qr' => $previewQr ?? null, 'label' => $previewTable?->displayLabel() ?? 'Table 1'], 'room' => ['qr' => $previewQr ?? null, 'label' => 'Room 204']];
     $requestedDesignType = old('design_type', $designType ?? 'table');
-    $designType = in_array($requestedDesignType, ['table', 'room', 'information', 'review'], true) ? $requestedDesignType : 'table';
+    $designType = isset($qrCardDesigns[$requestedDesignType]) ? $requestedDesignType : 'table';
     $designOrientation = old('orientation', $designOrientation ?? $sticker['orientation'] ?? 'portrait');
     $designOrientation = in_array($designOrientation, ['portrait', 'landscape'], true) ? $designOrientation : 'portrait';
     $sticker = $qrCardDesigns[$designType]['orientations'][$designOrientation] ?? $sticker;
@@ -102,6 +102,9 @@
     if (!$menuContext) {
         $addStudioCard('table', 'Table cards');
         $addStudioCard('room', 'Room cards', ['card' => 'room'], '♨');
+    }
+    foreach ($restaurant->namedQrCards() as $key => $name) {
+        $addStudioCard($key, $name, ['card'=>$key]);
     }
     if ($menuContext) {
         foreach ($restaurant->menus()->get() as $cardMenu) {
@@ -202,7 +205,7 @@
 @endforeach
 </div>
 </details>
-<button class="qr-save" id="qr-design-save">Save {{ $designOrientation }} {{ $designType === 'information' ? 'information' : ($restaurant->isMenuOnly() ? 'menu' : $designType) }} card design</button> <button type="button" class="qr-reset" id="qr-design-reset">Reset this layout</button>
+<button class="qr-save" id="qr-design-save">Save {{ $designOrientation }} {{ $designType === 'information' ? 'information' : ($restaurant->isMenuOnly() ? 'menu' : ($restaurant->namedQrCards()[$designType] ?? $designType)) }} card design</button> <button type="button" class="qr-reset" id="qr-design-reset">Reset this layout</button>
 <details class="qr-advanced" open>
 <summary>QR appearance</summary>
 <div class="qr-controls">
@@ -410,7 +413,7 @@
    paintView();
   }, {passive: false});
  }
- const designName=()=>type.value.startsWith('menu_')?'menu':type.value==='review'?'review':type.value==='information'?'information':(menuOnly?'menu':type.value);
+ const designName=()=>type.value.startsWith('card_')?activeDesign().menu_name:type.value.startsWith('menu_')?'menu':type.value==='review'?'review':type.value==='information'?'information':(menuOnly?'menu':type.value);
  const designs=@json($qrCardDesigns),previewCards=@json($previewCards),fileDrafts={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},fileDraftIds={table:{portrait:null,landscape:null},room:{portrait:null,landscape:null},information:{portrait:null,landscape:null},review:{portrait:null,landscape:null}},qrFileRegistry=new Map(),dirty=new Set();
  let activeOrientation=field('orientation').value;
  let logo=card?.querySelector('.signature-logo');
@@ -605,6 +608,10 @@
   if(markDirty){designs[type.value].orientations[activeOrientation]=capture();form.classList.add("has-edits");dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
  const menuDesigns=menuOnly ? @json($qrMenuDesigns ?? []) : {};
+ for(const key of Object.keys(designs).filter(key=>key.startsWith('card_'))){
+  fileDrafts[key]={portrait:null,landscape:null};
+  fileDraftIds[key]={portrait:null,landscape:null};
+ }
  const originalMenuId=field('menu_id')?.value||'';
  let activeCard=type.value;
  for (const [key, menu] of Object.entries(menuDesigns)) {

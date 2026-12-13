@@ -10,6 +10,23 @@ class Restaurant extends Model
     public const BUSINESS_TYPES = ['restaurant', 'hotel', 'both'];
     public const SERVICE_MODES = ['full', 'menu_only'];
 
+    public function namedQrCards(): array
+    {
+        return $this->isMenuOnly() ? [] : ($this->settings['named_qr_cards'] ?? []);
+    }
+
+    public function menuQrChoices(): array
+    {
+        return $this->isMenuOnly() ? [] : ['table' => 'Table cards', 'room' => 'Room cards'] + $this->namedQrCards();
+    }
+
+    public function linkedMenu(string $key): ?Menu
+    {
+        $id = $this->settings['qr_menu_links'][$key] ?? null;
+        if (!$id) return in_array($key, ['table', 'room'], true) ? Menu::defaultFor($this) : null;
+        return $this->relationLoaded('menus') ? $this->menus->find($id) : $this->menus()->find($id);
+    }
+
     public function guestServicesEnabled(): bool
     {
         return ($this->isHotel() || $this->isBoth()) && (bool) ($this->settings['guest_services_enabled'] ?? false);

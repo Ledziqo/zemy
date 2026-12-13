@@ -36,10 +36,17 @@ class OrderController extends Controller
             'items.*.note' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $restaurantTable->setRelation('restaurant', $restaurant);
+        $menu = $restaurant->linkedMenu($restaurantTable->isRoomServicePoint() ? 'room' : 'table');
+        abort_unless($menu?->is_active, 404);
         $menuItems = MenuItem::where('restaurant_id', $restaurant->id)
             ->whereIn('id', collect($data['items'])->pluck('id'))
             ->where('is_available', true)
-            ->whereHas('category', fn ($query) => $query->where('restaurant_id', $restaurant->id)->where('is_active', true))
+            ->whereHas('category', fn ($query) => $query->where('restaurant_id', $restaurant->id)->where('is_active', true)
+                ->where(function ($categories) use ($menu) {
+                    $categories->where('menu_id', $menu->id);
+                    if ($menu->is_default) $categories->orWhereNull('menu_id');
+                }))
             ->get()
             ->keyBy('id');
 

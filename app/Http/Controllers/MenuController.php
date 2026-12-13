@@ -28,12 +28,16 @@ class MenuController extends Controller
             $roomMenuReadOnly = $restaurantTable->isRoomServicePoint() && !$restaurantTable->hasGuestServiceAccess($request);
         }
 
-        $defaultMenu = \App\Models\Menu::defaultFor($restaurant);
-        abort_unless($defaultMenu->is_active, 404);
+        $defaultMenu = $restaurant->linkedMenu($restaurantTable->isRoomServicePoint() ? 'room' : 'table');
+        abort_unless($defaultMenu?->is_active, 404);
+        if ($defaultMenu->content_settings !== null) {
+            $restaurant->settings = array_merge($restaurant->settings ?? [], $defaultMenu->content_settings);
+        }
+
         return response()->view(($restaurant->isMenuOnly() || $roomMenuReadOnly) ? 'menu.catalog' : 'menu.show', [
             'restaurant' => $restaurant,
             'table' => $restaurantTable,
-            'categories' => $restaurant->categories->where('is_active', true)->filter(fn ($category) => $category->menu_id === null || $category->menu_id === $defaultMenu->id),
+            'categories' => $restaurant->categories->where('is_active', true)->filter(fn ($category) => ($defaultMenu->is_default && $category->menu_id === null) || $category->menu_id === $defaultMenu->id),
         ])->header('Cache-Control', 'private, no-cache, must-revalidate')
             ->header('Vary', 'Cookie, Accept-Encoding');
     }
@@ -59,7 +63,11 @@ class MenuController extends Controller
             abort_unless($restaurant->informationBoardEnabled(), 404);
             return response()->view('menu.information', ['restaurant' => $restaurant])->header('Cache-Control', 'no-store');
         }
-        $menu = $request->filled('menu')
+        if ($request->filled('qr_card')) {
+            $key = $request->query('qr_card');
+            abort_unless(is_string($key) && isset($restaurant->namedQrCards()[$key]), 404);
+            $menu = $restaurant->linkedMenu($key);
+        } else $menu = $request->filled('menu')
             ? $restaurant->menus->where('public_id', $request->query('menu'))->where('is_active', true)->first()
             : \App\Models\Menu::defaultFor($restaurant);
         abort_unless($menu && $menu->is_active, 404);

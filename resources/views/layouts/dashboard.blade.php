@@ -20,7 +20,7 @@
     $supportedLocales = ['en' => 'English', 'am' => 'አማርኛ', 'ar' => 'العربية', 'zh' => '中文'];
 
     $pageDescription = match(request()->route()?->getName()) {
-        'restaurant.menus.index' => 'Create and manage your menus, each with its own QR code.',
+        'restaurant.menus.index' => 'Manage menus and choose which QR cards open them.',
         'restaurant.menu-items.index' => 'Keep your dishes, prices and availability up to date.',
         'restaurant.categories.index' => 'Organise your menu so guests can find their favourites.',
         'restaurant.tables.index' => 'Design your QR cards and prepare a printout in a few simple steps.',

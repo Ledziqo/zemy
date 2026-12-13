@@ -6,6 +6,26 @@
 @php($tablePackOrientation = $qrCardDesigns['table']['preferred_orientation'])
 @php($roomPackOrientation = $qrCardDesigns['room']['preferred_orientation'])
 @include('restaurant.tables.shared-print-options')
+<details class="mb-4 rounded-xl border border-zem-border bg-zem-card p-4">
+    <summary class="cursor-pointer font-bold">+ Create menu QR card</summary>
+    <form method="post" action="{{ route('restaurant.tables.design') }}" class="mt-4 flex flex-wrap items-end gap-3">
+        @csrf
+        <input type="hidden" name="create_named_card" value="1">
+        <label class="grid gap-2">Card name
+            <input name="card_name" required maxlength="40" placeholder="e.g. Rooftop bar" class="rounded-lg border border-zem-border bg-zem-bg p-3">
+        </label>
+        <label class="grid gap-2">Link to menu
+            <select name="linked_menu" required class="rounded-lg border border-zem-border bg-zem-bg p-3">
+                <option value="">Choose a published menu</option>
+                @foreach($restaurant->menus()->where('is_active', true)->get() as $targetMenu)
+                    <option value="{{ $targetMenu->id }}">{{ $targetMenu->name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <button class="rounded-lg bg-zem-gold px-5 py-3 font-bold text-white">Create card</button>
+    </form>
+    <p class="mt-3 text-sm text-zem-muted">Standalone cards open a menu for browsing. Use table or room cards for ordering. Change links in <a class="underline" href="{{ route('restaurant.menus.index') }}">Menus</a>.</p>
+</details>
 <details class="mb-6 rounded-xl border border-zem-border p-4">
 <summary class="cursor-pointer font-bold">Manage table and room QR codes</summary>
 <div class="my-4 flex flex-wrap items-center justify-between gap-3">
