@@ -13,7 +13,7 @@
                             <h3 class="font-bold">Where each service appears</h3>
                             <p class="text-sm text-zem-muted">Enabled services go on the main room QR by default. Choose a separate card for services you want guests to scan on their own.</p>
                             @foreach($qrServices as $key => $label)
-                                @php($placement = $restaurant->settings['guest_service_placements'][$key] ?? 'room')
+                                @php($placement = $restaurant->settings['guest_service_placements'][$key] ?? (in_array($key, ['information', 'review'], true) ? 'both' : 'room'))
                                 <label class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zem-border p-2">
                                     <span>{{ $label }}</span>
                                     <select name="placement[{{ $key }}]" aria-label="{{ $label }} placement" class="rounded-lg border border-zem-border bg-zem-bg p-2">

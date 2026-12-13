@@ -17,9 +17,10 @@ class Restaurant extends Model
 
     public function guestServiceOnQr(string $service, string $qr): bool
     {
-        // Newly configured services live together on the main room QR. Existing
-        // explicit placements remain unchanged for hotels with their own cards.
-        $placement = $this->settings['guest_service_placements'][$service] ?? 'room';
+        // Older hotels had independent information and review cards by default.
+        // Keep those cards visible until an admin explicitly changes placement.
+        $placement = $this->settings['guest_service_placements'][$service]
+            ?? (in_array($service, ['information', 'review'], true) ? 'both' : 'room');
 
         return $placement === 'both' || $placement === $qr;
     }
