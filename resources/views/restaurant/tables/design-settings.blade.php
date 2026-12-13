@@ -602,6 +602,21 @@
   fileDrafts[key]={portrait:null,landscape:null};
   fileDraftIds[key]={portrait:null,landscape:null};
  }
+ // If this hotel has a menu with its own saved card design, open that design
+ // by default so the editor does not briefly show it then fall back to table.
+ if(!originalMenuId && !@json($restaurant->isMenuOnly()) && type.value==='table'){
+  const savedCard=Object.entries(menuDesigns).find(([key,menu])=>menu.has_custom_card&&designs[key]);
+  if(savedCard){
+   const [key,menu]=savedCard;
+   type.value=key;
+   typeValue.value='table';
+   activeCard=key;
+   if(field('menu_id'))field('menu_id').value=key.slice(5);
+   activeOrientation=menu.preferred_orientation;
+   form.querySelectorAll('input[name="orientation"]').forEach(input=>input.checked=input.value===activeOrientation);
+   applyDesign(menu.orientations[activeOrientation]);
+  }
+ }
  const syncDialog=document.getElementById('qr-sync-from-dialog'),syncSource=document.getElementById('qr-sync-source'),syncOrientation=document.getElementById('qr-sync-source-orientation');
  document.getElementById('qr-sync-from').addEventListener('click',()=>{
   syncSource.replaceChildren();

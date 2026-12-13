@@ -34,7 +34,7 @@ class TableController extends Controller
         $this->sharedMenuContext=true;
         foreach ($restaurant->menus()->get() as $menu) {
             $this->selectedMenu=$menu;
-            $menuDesigns['menu_'.$menu->id]=['name'=>$menu->name]+$this->qrCardDesigns($restaurant)['table'];
+            $menuDesigns['menu_'.$menu->id]=['name'=>$menu->name, 'has_custom_card'=>!empty($menu->qr_design)]+$this->qrCardDesigns($restaurant)['table'];
             if ($includeMenuPreviews) {
                 $design = $menuDesigns['menu_'.$menu->id];
                 $layout = $design['orientations'][$design['preferred_orientation']];
