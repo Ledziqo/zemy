@@ -100,7 +100,8 @@
         $addStudioCard('table', 'Table cards');
         $addStudioCard('room', 'Room cards', ['card' => 'room'], '♨');
     }
-    if ($menuContext || isset($selectedMenu)) {
+    $showMenuCards = $restaurant->isMenuOnly() || ($restaurant->settings['guest_services_menu'] ?? true);
+    if (($menuContext || isset($selectedMenu)) && $showMenuCards) {
         foreach ($restaurant->menus()->get() as $cardMenu) {
             $key = $menuContext && ($selectedMenu->id ?? null) === $cardMenu->id ? 'table' : 'menu_'.$cardMenu->id;
             $addStudioCard($key, $cardMenu->name.($menuContext ? '' : ' · Menu'), ['menu_id' => $cardMenu->id], stripos($cardMenu->name, 'room service') !== false ? '♨' : '▦');
