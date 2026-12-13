@@ -222,16 +222,16 @@
 </label>
 @endforeach
 <label>Pattern color<input type="color" name="qr_color" value="{{ old('qr_color', $sticker['qr_color']) }}"></label>
-@foreach(['qr_corner_ring' => 'Corner ring color', 'qr_corner_center' => 'Corner center color'] as $key => $label)
+@foreach(['qr_corner_ring' => 'Corner ring color', 'qr_corner_center' => 'Corner center color', 'logo_backing' => 'ZemTab logo backing', 'center_backing' => 'QR center logo backing'] as $key => $label)
 <div>
 <label>{{ $label }}<input type="color" data-qr-color-for="{{ $key }}"></label>
 <input type="hidden" name="{{ $key }}" value="{{ old($key, $sticker[$key] ?? 'match') }}">
-<label><input type="checkbox" data-qr-match-for="{{ $key }}" @checked(old($key, $sticker[$key] ?? 'match') === 'match')> Match pattern color</label>
+<label><input type="checkbox" data-qr-match-for="{{ $key }}" @checked(old($key, $sticker[$key] ?? 'match') === 'match')> {{ str_ends_with($key, '_backing') ? 'Match QR background' : 'Match pattern color' }}</label>
 </div>
 @endforeach
 </div>
 <button type="submit" name="apply_qr_appearance_to_all" value="1" formnovalidate class="qr-reset mt-4">Sync QR appearance to all</button>
-<p class="qr-notice">Applies the QR pattern and corner settings to every card in both orientations.</p>
+<p class="qr-notice">Applies the QR pattern, corners and logo backings to every card in both orientations.</p>
 </details>
 <details class="qr-advanced"><summary>Appearance and logo</summary>
 <fieldset><legend>Colors</legend>
@@ -431,7 +431,7 @@
   field(button.dataset.textReset).value = 'match';
   update();
  }));
- const scalarKeys=['svg_palette','orientation','card_size',...keys,...textKeys,'qr_module_shape','qr_corner_shape','qr_corner_ring','qr_corner_center','qr_color','qr_background_color','logo_size','logo_width','logo_x','logo_y','heading_x','heading_y','kicker_x','kicker_y','title_x','title_y','location_x','location_y','scan_x','scan_y','frame_x','frame_y','hint_x','hint_y','footer_x','footer_y','text_size','qr_size','detail_size','footer_size','art_opacity','scan_text','hint_text','kicker_text'];
+ const scalarKeys=['svg_palette','orientation','card_size',...keys,...textKeys,'qr_module_shape','qr_corner_shape','qr_corner_ring','qr_corner_center','logo_backing','center_backing','qr_color','qr_background_color','logo_size','logo_width','logo_x','logo_y','heading_x','heading_y','kicker_x','kicker_y','title_x','title_y','location_x','location_y','scan_x','scan_y','frame_x','frame_y','hint_x','hint_y','footer_x','footer_y','text_size','qr_size','detail_size','footer_size','art_opacity','scan_text','hint_text','kicker_text'];
  function field(name){return form.elements.namedItem(name)}
  function activeDesign(cardType=type.value){return designs[cardType].orientations[activeOrientation]}
  function capture(cardType=type.value){const state={};scalarKeys.forEach(key=>{if(key==='orientation')state[key]=activeOrientation;else state[key]=field(key).value});state.elements={};['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','credit','zemtab','art'].forEach(name=>{state.elements[name]={};['x','y','sx','sy','r','visible'].forEach(d=>{const input=field(`elements[${name}][${d}]`);if(input)state.elements[name][d]=input.value})});state.background_url=activeDesign(cardType).background_url;state.background_required=activeDesign(cardType).background_required;state.menu_name=activeDesign(cardType).menu_name;state.menu_url=activeDesign(cardType).menu_url;state.qr_logo_path=activeDesign(cardType).qr_logo_path;state.logo_url=activeDesign(cardType).logo_url;state.restaurant_logo_url=activeDesign(cardType).restaurant_logo_url;state.qr_logo_draft_id=fileDraftIds[cardType][activeOrientation];state.remove_qr_logo=field('remove_qr_logo').checked;return state}
@@ -493,7 +493,7 @@
   panel.hidden=true;
   swatches.replaceChildren();
   field('accent_color').closest('label').hidden=!!url;
-  form.querySelector('[data-label="background_color"]').textContent=url?'QR & logo backing':'Card background';
+  form.querySelector('[data-label="background_color"]').textContent=url?'QR background':'Card background';
   form.querySelector('[data-label="border_color"]').textContent=url?'QR border & details':'Border & fine lines';
   if(!url){image.removeAttribute('src');return}
   image.src=url;
@@ -528,11 +528,13 @@
  form.querySelectorAll('[data-qr-color-for]').forEach(picker => {
   const value = field(picker.dataset.qrColorFor).value;
   const matches = value === 'match';
-  picker.value = /^#[0-9a-f]{6}$/i.test(value) ? value : ink;
+  picker.value = /^#[0-9a-f]{6}$/i.test(value) ? value : (picker.dataset.qrColorFor.endsWith('_backing') ? paper : ink);
   picker.disabled = matches;
   form.querySelector(`[data-qr-match-for="${picker.dataset.qrColorFor}"]`).checked = matches;
  });
- const nextKey=[ink,paper,...['qr_corner_ring','qr_corner_center','qr_module_shape','qr_corner_shape'].map(key=>field(key).value)].join('|');
+ const backing = key => field(key).value === 'match' ? paper : field(key).value;
+ card.style.setProperty('--logo-backing', backing('logo_backing'));
+ const nextKey=[ink,paper,...['qr_corner_ring','qr_corner_center','logo_backing','center_backing','qr_module_shape','qr_corner_shape'].map(key=>field(key).value)].join('|');
  if(nextKey===qrKey?.settings && src===qrKey.src)return;
  qrKey={settings:nextKey,src};
  const svg=new DOMParser().parseFromString(atob(src.split(',')[1]),'image/svg+xml');
@@ -542,6 +544,10 @@
  const cornerRadius = {rounded: .14, circle: .5}[field('qr_corner_shape').value] ?? 0;
  svg.documentElement.querySelectorAll(':scope > rect').forEach(rect => {
   const part = rect.getAttribute('data-qr-part');
+  if (part === 'logo') {
+   rect.setAttribute('fill', backing('center_backing'));
+   return;
+  }
   const color = ['ring', 'center'].includes(part) ? field('qr_corner_' + part).value : null;
   rect.setAttribute('fill', color === null ? paper : /^#[0-9a-f]{6}$/i.test(color) ? color : ink);
   if (part && part !== 'paper') rect.setAttribute('rx', Number(rect.getAttribute('width')) * cornerRadius);
@@ -702,7 +708,7 @@
   return;
  }if(event.submitter?.name==='sync_to_all')return;const current=`${type.value}:${activeOrientation}`,others=[...dirty].filter(key=>key!==current);if(others.length&&!confirm(`Only the ${activeOrientation} ${designName()} layout will be saved. Other unsaved card layouts will be discarded. Continue?`)){event.preventDefault();return}dirty.delete(current)});
  form.querySelectorAll('[data-palette]').forEach(button=>button.addEventListener('click',()=>{resetTextColors();keys.forEach((key,index)=>field(key).value=palettes[button.dataset.palette][index]);update()}));
- document.getElementById('qr-design-reset').addEventListener('click',()=>{resetTextColors();keys.forEach((key,index)=>field(key).value=palettes.signature[index]);Object.entries({orientation:activeOrientation,card_size:'large',qr_module_shape:'square',qr_corner_shape:'square',qr_corner_ring:'match',qr_corner_center:'match',qr_color:'#111111',qr_background_color:palettes.signature[0],logo_size:24,logo_width:53,logo_x:37,logo_y:18,heading_x:0,heading_y:0,kicker_x:0,kicker_y:0,title_x:0,title_y:0,location_x:0,location_y:0,scan_x:0,scan_y:-3,frame_x:0,frame_y:0,hint_x:0,hint_y:0,footer_x:0,footer_y:0,text_size:18,qr_size:activeOrientation==='portrait'?50:46,detail_size:7,footer_size:100,art_opacity:100,hint_text:type.value==='review'?'Scan to leave a review':type.value==='information'?'Scan for hotel details':'Scan to view the menu',scan_text:type.value==='review'?'Share Your Experience':type.value==='information'?'Hotel Information':type.value==='room'?'Room Service Menu':(/^(main menu)?$/i.test(activeDesign().menu_name||'')?'Restaurant Menu':/^room service(?: menu)?$/i.test(activeDesign().menu_name)?'Room Service Menu':activeDesign().menu_name)}).forEach(([key,value])=>field(key).value=value);fileDrafts[type.value][activeOrientation]=null;fileDraftIds[type.value][activeOrientation]=null;restoreFileInput(null);field('remove_qr_logo').checked=false;logoWrap?.classList.remove('is-selected');update()});
+ document.getElementById('qr-design-reset').addEventListener('click',()=>{resetTextColors();keys.forEach((key,index)=>field(key).value=palettes.signature[index]);Object.entries({orientation:activeOrientation,card_size:'large',qr_module_shape:'square',qr_corner_shape:'square',qr_corner_ring:'match',qr_corner_center:'match',logo_backing:'match',center_backing:'match',qr_color:'#111111',qr_background_color:palettes.signature[0],logo_size:24,logo_width:53,logo_x:37,logo_y:18,heading_x:0,heading_y:0,kicker_x:0,kicker_y:0,title_x:0,title_y:0,location_x:0,location_y:0,scan_x:0,scan_y:-3,frame_x:0,frame_y:0,hint_x:0,hint_y:0,footer_x:0,footer_y:0,text_size:18,qr_size:activeOrientation==='portrait'?50:46,detail_size:7,footer_size:100,art_opacity:100,hint_text:type.value==='review'?'Scan to leave a review':type.value==='information'?'Scan for hotel details':'Scan to view the menu',scan_text:type.value==='review'?'Share Your Experience':type.value==='information'?'Hotel Information':type.value==='room'?'Room Service Menu':(/^(main menu)?$/i.test(activeDesign().menu_name||'')?'Restaurant Menu':/^room service(?: menu)?$/i.test(activeDesign().menu_name)?'Room Service Menu':activeDesign().menu_name)}).forEach(([key,value])=>field(key).value=value);fileDrafts[type.value][activeOrientation]=null;fileDraftIds[type.value][activeOrientation]=null;restoreFileInput(null);field('remove_qr_logo').checked=false;logoWrap?.classList.remove('is-selected');update()});
  let colorTimer, paintFrame;
  function finishColor(){
   clearTimeout(colorTimer);
@@ -720,7 +726,7 @@
   if (colorField) field(colorField).value = event.target.value;
   const matchField = event.target.dataset.qrMatchFor;
   if (matchField) {
-   field(matchField).value = event.target.checked ? 'match' : field('qr_color').value;
+   field(matchField).value = event.target.checked ? 'match' : field(matchField.endsWith('_backing') ? 'background_color' : 'qr_color').value;
   }
   if(event.target.type==='color'){
    if(event.target.dataset.paint){

@@ -288,6 +288,8 @@ class TableController extends Controller
             'qr_corner_ring' => ['sometimes', 'regex:/^(match|#[0-9a-fA-F]{6})$/'],
             'qr_corner_center' => ['sometimes', 'regex:/^(match|#[0-9a-fA-F]{6})$/'],
         ];
+        $qrAppearanceRules['logo_backing'] = $qrAppearanceRules['qr_corner_center'];
+        $qrAppearanceRules['center_backing'] = $qrAppearanceRules['qr_corner_center'];
         if ($request->boolean('apply_qr_appearance_to_all')) {
             $appearance = $request->validate(array_map(
                 static fn (array $rule) => ['required', $rule[1]],
@@ -728,7 +730,7 @@ class TableController extends Controller
     {
         $type = $table->isRoomServicePoint() ? 'room' : 'table';
         $sticker ??= $this->qrCardDesigns($restaurant)[$type]['orientations'][$type === 'room' ? 'landscape' : 'portrait'];
-        $signature = sha1(route('menu.show', [$restaurant->slug, $table->table_number]).'|'.$sticker['qr_color'].'|'.$sticker['qr_background_color'].'|zemtab-center-mark-v4|'.json_encode(array_intersect_key($sticker, array_flip(['qr_module_shape', 'qr_corner_shape', 'qr_corner_ring', 'qr_corner_center']))));
+        $signature = sha1(route('menu.show', [$restaurant->slug, $table->table_number]).'|'.$sticker['qr_color'].'|'.$sticker['qr_background_color'].'|zemtab-center-mark-v4|'.json_encode(array_intersect_key($sticker, array_flip(['qr_module_shape', 'qr_corner_shape', 'qr_corner_ring', 'qr_corner_center', 'center_backing']))));
         $relativePath = 'uploads/qr-codes/'.$restaurant->id.'/'.$table->id.'-'.$signature.'.svg';
         $absolutePath = public_path($relativePath);
 
@@ -830,7 +832,8 @@ class TableController extends Controller
         $backing->addAttribute('width', (string) $backingWidth);
         $backing->addAttribute('height', (string) $backingHeight);
         $backing->addAttribute('rx', '8');
-        $backing->addAttribute('fill', $sticker['qr_background_color']);
+        $backing->addAttribute('data-qr-part', 'logo');
+        $backing->addAttribute('fill', ($sticker['center_backing'] ?? 'match') === 'match' ? $sticker['qr_background_color'] : $sticker['center_backing']);
 
         $logo = $svg->addChild('image', null, 'http://www.w3.org/2000/svg');
         $logo->addAttribute('x', (string) ($center - $logoWidth / 2));
@@ -873,6 +876,8 @@ class TableController extends Controller
             'qr_corner_shape' => 'square',
             'qr_corner_ring' => 'match',
             'qr_corner_center' => 'match',
+            'logo_backing' => 'match',
+            'center_backing' => 'match',
             'design' => 'classic',
             'orientation' => 'portrait',
             'card_size' => 'large',
