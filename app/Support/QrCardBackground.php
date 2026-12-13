@@ -8,38 +8,45 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use League\Flysystem\FilesystemException;
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 
 final class QrCardBackground
 {
+    // Older cards may still reference PNG or JPEG backgrounds.
     private const TYPES = ['svg' => 'image/svg+xml', 'png' => 'image/png', 'jpg' => 'image/jpeg'];
 
     public static function store(UploadedFile $file): string
     {
-        $extension = strtolower($file->getClientOriginalExtension());
-        $extension = $extension === 'jpeg' ? 'jpg' : $extension;
-        $content = $file->get();
-        if ($extension === 'svg') {
-            $content = self::staticSvg($content);
-        } else {
-            $image = @getimagesizefromstring($content);
-            if (! isset(self::TYPES[$extension]) || ($image['mime'] ?? null) !== self::TYPES[$extension]) {
-                throw ValidationException::withMessages(['qr_background' => 'Upload a valid PNG or JPG image, or a static SVG.']);
-            }
-            if ($image[0] * $image[1] > 24_000_000) {
-                throw ValidationException::withMessages(['qr_background' => 'Use a background image no larger than 24 megapixels.']);
-            }
+        if (strtolower($file->getClientOriginalExtension()) !== 'svg') {
+            self::invalid();
         }
+
+        try {
+            $content = $file->get();
+        } catch (FileNotFoundException $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['qr_background' => 'The uploaded file could not be read. Select it and try again.']);
+        }
+        $content = self::staticSvg($content);
 
         $id = (string) Str::uuid();
-        if (! Storage::disk('local')->put(self::path($id, $extension), $content)) {
-            throw ValidationException::withMessages(['qr_background' => 'The background could not be saved. Try again.']);
+        try {
+            if (Storage::disk('local')->put(self::path($id, 'svg'), $content)) {
+                return $id;
+            }
+        } catch (FilesystemException $exception) {
+            report($exception);
         }
 
-        return $id;
+        throw ValidationException::withMessages(['qr_background' => 'ZemTab could not write the background to server storage. Please contact support if this continues.']);
     }
 
     private static function staticSvg(string $content): string
     {
+        if (! class_exists(DOMDocument::class)) {
+            throw ValidationException::withMessages(['qr_background' => 'SVG processing is unavailable on this server. Please contact support.']);
+        }
         $svg = new DOMDocument();
         if ($content === '' || ! @$svg->loadXML($content, LIBXML_NONET) || $svg->doctype !== null) {
             self::invalid();
@@ -97,7 +104,11 @@ final class QrCardBackground
 
     public static function delete(string $id): void
     {
-        Storage::disk('local')->delete(array_map(fn ($extension) => self::path($id, $extension), array_keys(self::TYPES)));
+        try {
+            Storage::disk('local')->delete(array_map(fn ($extension) => self::path($id, $extension), array_keys(self::TYPES)));
+        } catch (FilesystemException $exception) {
+            report($exception);
+        }
     }
 
     private static function path(string $id, string $extension): string

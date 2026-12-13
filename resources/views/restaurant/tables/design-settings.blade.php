@@ -132,7 +132,8 @@
 <button type="button" class="qr-reset" id="qr-open-background">Upload design</button>
 <dialog id="qr-background-dialog" aria-labelledby="qr-background-title">
     <h3 class="mb-2 text-lg font-bold" id="qr-background-title">Upload your design</h3>
-    <label>Background artwork (PNG, JPG, or SVG)<input type="file" name="qr_background" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" class="mt-2 block w-full"></label>
+    <label>Background artwork (static SVG only)<input type="file" name="qr_background" accept=".svg,image/svg+xml" class="mt-2 block w-full"></label>
+    @error('qr_background')<p class="mt-2 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
     <p class="qr-notice" id="qr-background-dimensions">Illustrator artboard {{ $designOrientation === 'portrait' ? '75 × 140 mm' : '140 × 75 mm' }}. Background artwork only, up to 2 MB.</p>
     <p class="qr-notice">Applies to every card in the selected orientation at this hotel.</p>
     <div class="flex flex-wrap gap-2">
@@ -166,6 +167,9 @@
 <p>Drag an element to move it. Use the top handle or rotation control to turn it. Side handles resize width or height; the corner keeps the proportions.</p>
 </details>
 @if($errors->any())<p role="alert" class="mb-4 text-red-500">{{ $errors->first() }}</p>@endif
+@unless(\Illuminate\Support\Facades\Route::has('qr.card-background'))
+    <p role="alert" class="mb-4 text-red-700">Card backgrounds are temporarily unavailable. Ask a platform admin to clear the route cache in /setup.</p>
+@endunless
 <fieldset class="qr-background-control"><legend>Orientation</legend>
 <div class="qr-orientation" role="radiogroup" aria-label="Card orientation">
 <label><input type="radio" name="orientation" value="portrait" @checked($designOrientation === 'portrait')><span><strong>Portrait</strong><small>Tall card layout</small></span></label>
@@ -279,6 +283,7 @@
  const backgroundDialog = document.getElementById('qr-background-dialog');
  document.getElementById('qr-open-background').addEventListener('click', () => backgroundDialog.showModal());
  document.getElementById('qr-close-background').addEventListener('click', () => backgroundDialog.close());
+ if (@json($errors->has('qr_background'))) backgroundDialog.showModal();
  const viewControls = preview.querySelector('.qr-view-controls');
  if (workspace) {
   let zoom = 1;

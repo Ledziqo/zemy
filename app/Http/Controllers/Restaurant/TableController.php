@@ -16,6 +16,8 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 
 class TableController extends Controller
 {
@@ -394,10 +396,14 @@ class TableController extends Controller
 
     private function uploadBackground(Request $request)
     {
+        if (! Route::has('qr.card-background')) {
+            throw ValidationException::withMessages(['qr_background' => 'Background uploads are unavailable until a platform admin clears the route cache in /setup.']);
+        }
+
         $data = $request->validate([
             'design_type' => ['required', 'in:table,room,information,review'],
             'orientation' => ['required', 'in:portrait,landscape'],
-            'qr_background' => ['required', 'file', 'extensions:svg,png,jpg,jpeg', 'max:2048'],
+            'qr_background' => ['required', 'file', 'extensions:svg', 'max:2048'],
         ]);
         $restaurant = $this->restaurant($request);
         $type = $data['design_type'];
@@ -854,6 +860,7 @@ class TableController extends Controller
     {
         $root = $restaurant->settings['qr_sticker'] ?? [];
         $backgroundRequired = $restaurant->settings['qr_background_required'] ?? null;
+        $backgroundRouteReady = Route::has('qr.card-background');
         $backgrounds = $restaurant->settings['qr_backgrounds'] ?? [];
         $sharedBackgrounds = $backgrounds['shared'] ?? [];
         foreach (['portrait', 'landscape'] as $orientation) {
@@ -898,10 +905,10 @@ class TableController extends Controller
                 $design = array_merge($base, $orientationDefaults, $orientationDesigns[$orientation] ?? []);
                 $design['orientation'] = $orientation;
                 $backgroundId = $sharedBackgrounds[$orientation] ?? $backgrounds[$this->backgroundKey($type)][$orientation] ?? null;
-                $design['background_url'] = $backgroundId ? route('qr.card-background', ['id' => $backgroundId]) : null;
-                $design['background_required'] = $backgroundRequired ?? ! $this->hasSavedLegacyLayout(
+                $design['background_url'] = $backgroundId && $backgroundRouteReady ? route('qr.card-background', ['id' => $backgroundId]) : null;
+                $design['background_required'] = (bool) $backgroundId || ($backgroundRequired ?? ! $this->hasSavedLegacyLayout(
                     $root, $type, $orientation, $orientationDesigns[$orientation] ?? [],
-                );
+                ));
                 if (! in_array($design['card_size'] ?? null, ['small', 'medium', 'large'], true)) {
                     $design['card_size'] = 'large';
                 }
