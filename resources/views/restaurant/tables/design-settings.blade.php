@@ -137,6 +137,7 @@
 <button type="submit" name="sync_to_all" value="1" class="qr-save" id="qr-sync-all">Sync to all</button>
 <button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button>
 <button type="button" class="qr-reset" id="qr-open-background">Upload design</button>
+<button type="submit" name="remove_qr_background" value="1" class="qr-reset" id="qr-remove-background" formnovalidate>Remove uploaded design</button>
 <dialog id="qr-background-dialog" aria-labelledby="qr-background-title">
     <h3 class="mb-2 text-lg font-bold" id="qr-background-title">Upload your design</h3>
     <label>Background artwork (static SVG only)<input type="file" name="qr_background" accept=".svg,image/svg+xml" class="mt-2 block w-full"></label>
@@ -677,6 +678,10 @@
   const input=field('qr_background');
   if(!input.files.length){event.preventDefault();input.required=true;input.reportValidity();input.required=false;return;}
   if(dirty.size&&!confirm('Upload the background and discard unsaved layout edits?'))event.preventDefault();
+  return;
+ }
+ if(event.submitter?.name==='remove_qr_background'){
+  if(!confirm('Remove this hotel’s uploaded artwork from all card layouts? You can upload a new SVG right after.'))event.preventDefault();
   return;
  }
  if(event.submitter?.name==='apply_qr_appearance_to_all'){

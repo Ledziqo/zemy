@@ -252,7 +252,7 @@ class TableController extends Controller
 
     public function saveDesign(Request $request)
     {
-        if ($request->boolean('upload_qr_background')) {
+        if ($request->boolean('upload_qr_background') || $request->boolean('remove_qr_background')) {
             return $this->uploadBackground($request);
         }
 
@@ -403,6 +403,35 @@ class TableController extends Controller
     {
         if (! Route::has('qr.card-background')) {
             throw ValidationException::withMessages(['qr_background' => 'Background uploads are unavailable until a platform admin clears the route cache in /setup.']);
+        }
+
+        if ($request->boolean('remove_qr_background')) {
+            $data = $request->validate([
+                'design_type' => ['required', 'in:table,room,information,review'],
+                'orientation' => ['required', 'in:portrait,landscape'],
+            ]);
+            $restaurant = $this->restaurant($request);
+            $removed = DB::transaction(function () use ($restaurant) {
+                $venue = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
+                $settings = $venue->settings ?? [];
+                $backgrounds = $settings['qr_backgrounds'] ?? [];
+                $ids = [];
+                array_walk_recursive($backgrounds, static function ($value) use (&$ids) {
+                    if (is_string($value) && \Illuminate\Support\Str::isUuid($value)) $ids[] = $value;
+                });
+                unset($settings['qr_backgrounds']);
+                $settings['qr_background_required'] = true;
+                $venue->update(['settings' => $settings]);
+                return array_values(array_unique($ids));
+            });
+            foreach ($removed as $id) QrCardBackground::delete($id);
+            QrSetupPackStore::invalidate((int) $restaurant->id);
+            $type = $data['design_type'];
+            $query = $type === 'table' && $this->sharedMenuContext ? ['menu_id' => $this->selectedMenu->id] : [];
+            if ($type !== 'table') $query['card'] = $type;
+            return redirect()->route('restaurant.tables.index', $query, 303)
+                ->withInput(['orientation' => $data['orientation']])
+                ->with('success', 'Uploaded backgrounds removed. Upload a new SVG to use your own card artwork.');
         }
 
         $data = $request->validate([
