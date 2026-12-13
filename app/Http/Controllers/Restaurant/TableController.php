@@ -296,7 +296,8 @@ class TableController extends Controller
         $rules['hint_text'] = ['sometimes', 'required', 'string', 'max:80'];
         $rules['elements'] = ['sometimes', 'array'];
         foreach (['logo','cross','line_left','line_right','kicker_text','title','location','frame','hint','stars','footer','credit','zemtab','art'] as $element) {
-            $rules['elements.'.$element] = ['sometimes', 'array:x,y,sx,sy,r'];
+            $rules['elements.'.$element] = ['sometimes', 'array:x,y,sx,sy,r,visible'];
+            $rules['elements.'.$element.'.visible'] = ['sometimes', 'boolean'];
             foreach (['x','y','sx','sy','r'] as $dimension) {
                 $rules['elements.'.$element.'.'.$dimension] = ['sometimes', 'numeric', in_array($dimension, ['sx','sy'], true) ? 'between:0.02,20' : ($dimension === 'r' ? 'between:-360,360' : 'between:-1000,1000')];
             }

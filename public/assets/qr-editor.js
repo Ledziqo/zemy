@@ -17,6 +17,8 @@ window.initQrEditor = function (form, card) {
     function apply(key) {
         const el = element(key), s = state(key);
         if (!el) return;
+        const visible = field(key, 'visible');
+        el.style.display = visible && visible.value === '0' ? 'none' : '';
         el.style.translate = s.x+'mm '+s.y+'mm';
         el.style.scale = s.sx+' '+s.sy;
         el.style.rotate = s.r+'deg';
@@ -40,7 +42,7 @@ window.initQrEditor = function (form, card) {
         selected = element(key) ? key : null;
         select.value = selected ?? '';
         const inactive = selected === null;
-        [width, height, rotation, form.querySelector('#qr-layer-reset'), ...form.querySelectorAll('[data-nudge]')].forEach(control => {
+        [width, height, rotation, form.querySelector('#qr-layer-reset'), form.querySelector('#qr-layer-delete'), ...form.querySelectorAll('[data-nudge]')].forEach(control => {
             control.disabled = inactive;
         });
         if (inactive) {
@@ -51,6 +53,9 @@ window.initQrEditor = function (form, card) {
         width.value = Math.round(state(key).sx*100);
         height.value = Math.round(state(key).sy*100);
         rotation.value = Math.round(state(key).r);
+        const visible = field(key, 'visible');
+        const deleteButton = form.querySelector('#qr-layer-delete');
+        if (visible && deleteButton) deleteButton.textContent = visible.value === '0' ? 'Show selected element' : 'Hide selected element';
         outline();
     }
     form.clearQrSelection = () => choose(null);
@@ -147,6 +152,14 @@ window.initQrEditor = function (form, card) {
         ['x','y','sx','sy'].forEach(d=>field(selected,d).value=d.startsWith('s')?1:0);
         field(selected,'r').value=0;
         rotation.value=0;
+        form.dispatchEvent(new CustomEvent('qr-editor-change'));
+        changed();choose(selected);
+    });
+    form.querySelector('#qr-layer-delete').addEventListener('click',()=>{
+        if (!selected) return;
+        const visible = field(selected, 'visible');
+        if (!visible) return;
+        visible.value = visible.value === '0' ? '1' : '0';
         form.dispatchEvent(new CustomEvent('qr-editor-change'));
         changed();choose(selected);
     });
