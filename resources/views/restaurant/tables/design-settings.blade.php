@@ -138,6 +138,7 @@
 <button type="button" class="qr-reset" id="qr-sync-from">Sync from other</button>
 <button type="button" class="qr-reset" id="qr-open-background">Upload design</button>
 <button type="submit" name="remove_qr_background" value="1" class="qr-reset" id="qr-remove-background" formnovalidate>Remove uploaded design</button>
+<button type="submit" name="reset_legacy_qr_layout" value="1" class="qr-reset" id="qr-reset-legacy-layout" formnovalidate>Reset this hotel’s old card layout</button>
 <dialog id="qr-background-dialog" aria-labelledby="qr-background-title">
     <h3 class="mb-2 text-lg font-bold" id="qr-background-title">Upload your design</h3>
     <label>Background artwork (static SVG only)<input type="file" name="qr_background" accept=".svg,image/svg+xml" class="mt-2 block w-full"></label>
@@ -682,6 +683,10 @@
  }
  if(event.submitter?.name==='remove_qr_background'){
   if(!confirm('Remove this hotel’s uploaded artwork from all card layouts? You can upload a new SVG right after.'))event.preventDefault();
+  return;
+ }
+ if(event.submitter?.name==='reset_legacy_qr_layout'){
+  if(!confirm('Reset this hotel’s saved card layouts and menu card designs? Uploaded SVG backgrounds will be kept.'))event.preventDefault();
   return;
  }
  if(event.submitter?.name==='apply_qr_appearance_to_all'){

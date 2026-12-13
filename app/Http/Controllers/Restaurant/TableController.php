@@ -252,6 +252,20 @@ class TableController extends Controller
 
     public function saveDesign(Request $request)
     {
+        if ($request->boolean('reset_legacy_qr_layout')) {
+            $restaurant = $this->restaurant($request);
+            DB::transaction(function () use ($restaurant) {
+                $venue = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
+                $settings = $venue->settings ?? [];
+                unset($settings['qr_sticker']);
+                $settings['qr_background_required'] = true;
+                $venue->update(['settings' => $settings]);
+                $venue->menus()->update(['qr_design' => null]);
+            });
+            QrSetupPackStore::invalidate((int) $restaurant->id);
+            return redirect()->route('restaurant.tables.index', $this->sharedMenuContext ? ['menu_id' => $this->selectedMenu?->id] : [], 303)
+                ->with('success', 'This hotel’s saved legacy card layouts were reset. Its uploaded SVG backgrounds are unchanged.');
+        }
         if ($request->boolean('upload_qr_background') || $request->boolean('remove_qr_background')) {
             return $this->uploadBackground($request);
         }
