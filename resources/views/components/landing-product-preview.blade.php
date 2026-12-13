@@ -6,5 +6,9 @@
     <div class="photo-phone-group" aria-label="Burgundy iPhone displaying the Ginas Bakery menu">
         <img class="photo-phone-composite" src="{{ asset('uploads/product/iphone-menu-mockup.png') }}" alt="Burgundy iPhone showing the Ginas Bakery menu at Pepe’s Table" width="1440" height="1080" decoding="async">
     </div>
-    <div class="hero-showcase-caption">{{ __('Your real menu. Your live workboard. One connected experience.') }}</div>
+    <div class="sample-requests" aria-label="{{ __('Example guest requests') }}">
+        <span><b>{{ __('Room') }} 401</b>{{ __('Extra towels') }}</span>
+        <span><b>{{ __('Room') }} 204</b>{{ __('Room service') }}</span>
+    </div>
+    <div class="hero-showcase-caption">{{ __('Room service orders and guest requests, sent straight to your team.') }}</div>
 </div>

@@ -7,3 +7,4 @@
 @if(request()->routeIs('home', 'demo'))
 <link rel="stylesheet" href="{{ asset('assets/marketing.css') }}?v={{ substr(hash_file('sha256', public_path('assets/marketing.css')), 0, 12) }}">
 @endif
+<script defer src="{{ asset('assets/interaction.js') }}?v={{ filemtime(public_path('assets/interaction.js')) }}"></script>

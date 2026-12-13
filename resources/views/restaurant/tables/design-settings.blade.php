@@ -226,14 +226,14 @@
 </div></fieldset>
 <fieldset><legend>Logo</legend>
 <label class="qr-logo-upload">Insert a logo for the QR cards<input type="file" name="qr_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="mt-2 block w-full rounded-md border border-zem-border bg-zem-bg px-3 py-2"></label>
-<label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_qr_logo" value="1"> Remove the custom QR logo and use the restaurant logo again</label>
-<p class="qr-notice">The uploaded logo replaces the current logo on printed QR cards only. It does not change the restaurant’s main logo. PNG, JPG, WEBP, or SVG up to 4 MB.</p>
+<label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_qr_logo" value="1"> Remove the custom QR logo and use the hotel logo again</label>
+<p class="qr-notice">The uploaded logo replaces the current logo on printed QR cards only. It does not change the hotel’s main logo. PNG, JPG, WEBP, or SVG up to 4 MB.</p>
 </fieldset>
 </details>
 @foreach(['logo_x'=>37,'logo_y'=>18,'heading_x'=>0,'heading_y'=>0,'kicker_x'=>0,'kicker_y'=>0,'title_x'=>0,'title_y'=>0,'location_x'=>0,'location_y'=>0,'scan_x'=>0,'scan_y'=>-3,'frame_x'=>0,'frame_y'=>0,'hint_x'=>0,'hint_y'=>0,'footer_x'=>0,'footer_y'=>0] as $key=>$default)
 <input type="hidden" name="{{ $key }}" value="{{ old($key,$sticker[$key] ?? $default) }}">
 @endforeach
-<p id="qr-design-status" class="qr-notice" role="status">Preview of saved settings.</p>
+<p id="qr-design-status" class="qr-notice" role="status">Saved design preview.</p>
 </div>
 <aside class="qr-preview" tabindex="0" aria-label="Card preview">
 <div class="qr-view-controls" hidden>
@@ -465,7 +465,7 @@
   const previewLabel = document.getElementById('qr-preview-label');
   if(previewLabel) previewLabel.parentElement.hidden = !hasQr || needsBackground;
   if(card && hasQr){card.dataset.purpose=/room service/i.test(activeDesign().menu_name||'')?'room':typeValue.value;card.classList.toggle('is-review',type.value==='review');card.querySelector('.signature-hint').textContent=field('hint_text').value;card.querySelector('.signature-kicker-text').textContent=field('kicker_text').value;card.querySelector('.signature-title').textContent=field('scan_text').value;renderLocation(previewCards[type.value].label);renderQr(previewCards[type.value].qr);const label=document.getElementById('qr-preview-label');if(label){label.textContent=previewCards[type.value].label;label.parentElement.style.display=['information','review'].includes(type.value)?'none':'';}const uploaded=fileDrafts[type.value][activeOrientation];setLogo(uploaded?logoDraftUrl(uploaded):(field('remove_qr_logo').checked?activeDesign().restaurant_logo_url:(activeDesign().logo_url||activeDesign().restaurant_logo_url)));window.fitSignatureTitles(form);}
-  if(markDirty){designs[type.value].orientations[activeOrientation]=capture();dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
+  if(markDirty){designs[type.value].orientations[activeOrientation]=capture();form.classList.add("has-edits");dirty.add(`${type.value}:${activeOrientation}`);status.textContent=`Unsaved ${activeOrientation} ${designName()} design — save to apply this exact layout to the print pack.`;}
  }
  const menuDesigns=@json($qrMenuDesigns ?? []);
  const originalMenuId=field('menu_id')?.value||'';

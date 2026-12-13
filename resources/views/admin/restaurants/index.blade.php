@@ -42,7 +42,7 @@
 </form>
 <p class="mb-2 text-sm text-zem-muted">{{ $restaurants->total() }} {{ \Illuminate\Support\Str::plural('account', $restaurants->total()) }}</p>
 <div class="overflow-x-auto rounded-xl border border-zem-border bg-zem-card">
-    <table class="w-full text-left text-sm">
+    <table class="accounts-table w-full text-left text-sm">
         <thead class="border-b border-zem-border bg-zem-soft text-zem-muted">
             <tr><th scope="col" class="p-3">Hotel account</th><th scope="col" class="p-3">Dashboard access</th><th scope="col" class="p-3">Subscription</th><th scope="col" class="p-3">Next payment</th><th scope="col" class="p-3"><span class="sr-only">Manage</span></th></tr>
         </thead>
@@ -54,13 +54,22 @@
                     $access = $restaurant->serviceAccessAllowed($subscription);
                 @endphp
                 <tr class="border-b border-zem-border last:border-b-0">
-                    <th scope="row" class="p-3 text-left">
+                    <th scope="row" class="hotel-cell p-3 text-left">
+                        @if($restaurant->logo_path)
+                            <img class="hotel-thumb" loading="lazy" alt="" src="{{ \App\Support\MenuImage::url($restaurant->logo_path) }}">
+                        @else
+                            <span class="hotel-thumb" aria-hidden="true">{{ mb_substr($restaurant->name, 0, 1) }}</span>
+                        @endif
                         <a class="font-bold hover:underline" href="{{ route('admin.restaurants.show', $restaurant) }}">{{ $restaurant->name }}</a>
                         <p class="mt-1 break-words text-xs font-normal text-zem-muted">{{ implode(' · ', array_filter([$restaurant->location, $owner?->email ?? $restaurant->email])) }}</p>
                     </th>
                     <td class="p-3"><span class="whitespace-nowrap rounded-full px-2 py-1 text-xs font-bold {{ $access ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">{{ $access ? 'Active' : 'Locked' }}</span></td>
-                    <td class="p-3">{{ $subscription ? ucfirst(str_replace('_', ' ', $subscription->effectiveStatus())) : 'No subscription' }}</td>
-                    <td class="whitespace-nowrap p-3">{{ $subscription?->paymentDueAt()?->format('M j, Y') ?? '—' }}</td>
+                    <td class="p-3"><small class="mobile-plan">Subscription</small>{{ $subscription ? ucfirst(str_replace('_', ' ', $subscription->effectiveStatus())) : 'No subscription' }}</td>
+                    <td class="whitespace-nowrap p-3">@if($due = $subscription?->paymentDueAt())
+                        {{ $due->format('M j, Y') }}
+                        @php($days = (int) today()->diffInDays($due->copy()->startOfDay(), false))
+                        <small class="block text-zem-muted">{{ $days === 0 ? 'Due today' : abs($days).' '.\Illuminate\Support\Str::plural('day', abs($days)).($days < 0 ? ' past due' : ' left') }}</small>
+                    @else — @endif</td>
                     <td class="p-3 text-right"><a href="{{ route('admin.restaurants.show', $restaurant) }}" aria-label="Manage {{ $restaurant->name }}" class="inline-block rounded-lg border border-zem-border px-3 py-2 font-bold hover:bg-zem-soft">Manage</a></td>
                 </tr>
             @empty

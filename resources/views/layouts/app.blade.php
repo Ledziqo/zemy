@@ -54,7 +54,7 @@
 <body class="bg-zem-bg text-zem-cream font-sans antialiased{{ !empty($guestAppearance) ? ' guest-appearance' : '' }}" @if(!empty($guestAppearance)) style="{{ \App\Support\GuestAppearance::style($guestAppearance) }}" @endif>
     <div class="min-h-screen">
         @if(session('success'))
-            <div class="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-zem-green/40 bg-zem-green px-4 py-3 text-sm font-semibold text-white shadow-xl">{{ session('success') }}</div>
+            <div data-flash role="status" class="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-zem-green/40 bg-zem-green px-4 py-3 text-sm font-semibold text-white shadow-xl">{{ session('success') }}</div>
         @endif
         @if($errors->any())
             <div class="fixed top-4 left-1/2 z-50 max-w-md -translate-x-1/2 rounded-lg border border-red-400/50 bg-red-950 px-4 py-3 text-sm text-white shadow-xl">{{ $errors->first() }}</div>

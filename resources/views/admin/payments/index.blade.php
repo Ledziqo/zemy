@@ -69,7 +69,10 @@
             <div>
                 @if($subscription)
                     <p class="text-sm font-semibold">{{ $subscription->paymentDueAt()?->format('M j, Y') ?? 'Date unavailable' }}</p>
-                    <p class="text-xs text-zem-muted">Next payment due</p>
+                    @if($due = $subscription->paymentDueAt())
+                        @php($remaining = (int) today()->diffInDays($due->copy()->startOfDay(), false))
+                        <p class="text-xs text-zem-muted">{{ $remaining === 0 ? 'Due today' : abs($remaining).' '.\Illuminate\Support\Str::plural('day', abs($remaining)).($remaining < 0 ? ' past due' : ' until payment') }}</p>
+                    @endif
                 @endif
             </div>
             @if($subscription)

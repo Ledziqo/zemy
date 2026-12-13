@@ -131,3 +131,141 @@
     background-image: linear-gradient(color-mix(in srgb, var(--dnd-tint) 9%, transparent), color-mix(in srgb, var(--dnd-tint) 9%, transparent));
 }
 .guest-dnd-toggle { border: 1px solid currentColor; background-color: transparent; color: inherit; }
+/* Workspace hierarchy and keyboard feedback */
+@media screen {
+  :where(a,button,summary,input,textarea,select):focus-visible {outline:3px solid currentColor;outline-offset:3px}
+  .zem-dashboard {--zem-muted:87 99 119;--zem-border:222 227 235}
+  .dark .zem-dashboard {--zem-muted:176 188 205;--zem-border:55 63 78}
+  .zem-dashboard .dashboard-page-header {padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid rgb(var(--zem-border))}
+  .dashboard-page-header>div:first-child>p:first-child {font-weight:650;letter-spacing:.035em}
+  .zem-dashboard .dashboard-nav a[aria-current=page] {font-weight:700;box-shadow:inset 3px 0 #d22630!important}
+  .dashboard-main :is(section.bg-zem-card,div:has(>.metric-value)) {box-shadow:0 2px 5px #12243905,0 6px 20px #12243904;border-radius:15px}
+  .dashboard-main div:has(>.metric-value) {position:relative;overflow:hidden}
+  .dashboard-main div:has(>.metric-value)>p:first-child {font-weight:650;color:rgb(var(--zem-text))}
+  .dashboard-main .metric-value {font-size:clamp(21px,2vw,30px);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  .dashboard-main :is(td,time,[data-created-at]) {font-variant-numeric:tabular-nums}
+  .dashboard-main tbody tr {transition:background .16s}
+  .dashboard-main table tbody th.hotel-cell {position:relative;padding-left:62px;background:transparent;letter-spacing:normal;font-size:14px;text-transform:none;color:inherit}
+  .hotel-thumb {position:absolute;top:50%;left:12px;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;border-radius:10px;object-fit:contain;background:rgb(var(--zem-soft));font-weight:700}
+  img.hotel-thumb {background:white;padding:3px}
+  .hotel-find {position:relative;max-width:100%}
+  .hotel-find input {width:202px;padding-right:40px}
+  .hotel-find button {position:absolute;right:0;top:0;height:100%;width:36px}
+  .room-line {display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;padding:13px 0;border-bottom:1px solid rgb(var(--zem-border))}
+  .room-line small {margin-top:3px}
+  .board-count {display:block;color:rgb(var(--zem-muted));font-size:12px;font-weight:500;margin-top:3px}
+  [data-stage] {white-space:nowrap}
+  [data-stage=new],[data-stage=pending] {background:#e6f1ff;color:#164b99;border-color:#bedaff}
+  [data-stage=preparing],[data-stage=in_progress],[data-stage=acknowledged] {background:#fff2d6;color:#874300;border-color:#ffdc96}
+  [data-stage=completed],[data-stage=paid],[data-stage=served] {background:#dcf8ed;color:#116043;border-color:#abe8cf}
+  .dashboard-main :is([data-order-id],[data-request-id],#hotel-request-queue article) {border-radius:13px;border-inline-start:4px solid rgb(var(--zem-border))}
+  .dashboard-main :is([data-status=new],[data-status=pending],#hotel-request-queue [data-state=pending]) {border-inline-start-color:#478bf3}
+  .dashboard-main :is([data-status=preparing],[data-status=acknowledged],#hotel-request-queue [data-state=in_progress]) {border-inline-start-color:#e39317}
+  .dashboard-main #hotel-request-queue [data-state=overdue] {border-inline-start-color:#d22630;background:#d2263009}
+  #hotel-request-queue article>p:first-child,[data-request-id] strong {font-size:18px;letter-spacing:-.02em}
+  #hotel-request-queue article>p:nth-of-type(2) {font-size:14px;color:rgb(var(--zem-muted));margin-block:5px}
+  #hotel-request-queue article button {min-height:44px}
+  .dashboard-main [data-order-id] h2+p {font-size:17px;font-weight:650;color:rgb(var(--zem-text))}
+  [data-order-id] [data-created-at] {font-size:13px;color:rgb(var(--zem-muted));font-weight:500}
+  .dashboard-main [data-order-id] .bg-yellow-500 {color:#372600}
+  .zem-dashboard [data-flash] {position:fixed;inset:18px 18px auto auto;z-index:90;max-width:min(410px,90vw);background:rgb(var(--zem-card));box-shadow:0 10px 38px #11182722;display:flex;align-items:center;gap:16px;border-left:4px solid #199465}
+  [data-flash] button {font-size:22px;min-width:28px}
+  .dashboard-main form[aria-busy=true] button[type=submit],button[data-sending] {opacity:.68;cursor:progress}
+  .dashboard-main .qr-studio .qr-studio-toolbar {padding:12px 16px;gap:8px}
+  .dashboard-main .qr-studio .qr-studio-inspector {padding:16px;scrollbar-width:thin}
+  .qr-studio .qr-studio-inspector summary {min-height:32px}
+  .qr-studio .qr-preview .signature-card {box-shadow:0 8px 26px #141e3220}
+  .qr-studio #qr-background-dialog input[type=file] {max-width:100%;padding:14px;border:1px dashed #9faabb;border-radius:12px;background:#f6f8fc}
+  #qr-design-form.has-edits #qr-design-status {background:#fff4df;color:#764200;padding:10px;border-radius:10px}
+  #qr-design-form.has-edits #qr-design-save:before {content:'● ';color:#ffdb9d}
+  #guest-room-home :is(header,details,nav>a),.guest-menu .guest-item-card,.guest-confirmation section {box-shadow:0 3px 12px #12243908}
+  #guest-room-home :is(header,details,nav>a),.guest-menu .guest-item-card {border-radius:16px}
+  #guest-room-home details[open] {border-color:currentColor}
+  #guest-room-home details summary {min-height:48px;letter-spacing:-.01em}
+  #guest-room-home :is(nav,summary) .ui-icon {stroke-width:1.8}
+  .guest-menu [role=dialog]>div {box-shadow:0 20px 64px #0d172534}
+  .guest-actions {box-shadow:0 -5px 24px #1018200a}
+  .guest-actions .guest-action-button {min-height:46px}
+  .guest-menu .guest-item-card img:not([src^="data:"]) {background:linear-gradient(105deg,#8881,#8882,#8881)}
+  @media(max-width:640px){
+    .dashboard-page-header>div {max-width:100%}
+    .dashboard-main .dashboard-page-header {gap:12px;padding-top:10px}
+    .dashboard-main .hotel-find,.hotel-find input {width:100%}
+    .dashboard-main :is(summary,form button[type=submit]):not(.qr-studio *) {min-height:42px}
+    .dashboard-main .metric-value {font-size:20px}
+    .dashboard-main .metric-value+p {line-height:1.45}
+    .dashboard-main form:has(input[name=q]) label {min-width:0}
+    .dashboard-main .qr-studio .qr-studio-toolbar {padding:10px}
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  @keyframes zt-in {from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+  :where(.dashboard-main,.guest-menu,#guest-room-home,.public-demo) :where(button,a,summary) {transition:background-color .16s,border-color .16s,box-shadow .16s,opacity .16s}
+  :where(.dashboard-main,.guest-menu,#guest-room-home,.public-demo) button:active:not(.qr-studio *) {scale:.985}
+  [data-flash],.guest-toast,.guest-confirmation>div,#guest-room-home details[open]>form,.guest-menu [role=dialog]>div {animation:zt-in .18s ease-out}
+  @supports (animation-timeline:view()){
+    :is(#features,#workflow) article {animation:zt-in linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+  }
+}
+@media screen {
+  html:not(.dark) .dashboard-main :is(.text-red-200,.text-red-300) {color:#ad192e}
+  html:not(.dark) .dashboard-main :is(.text-amber-200,.text-amber-300) {color:#884716}
+  .dashboard-main .admin-actions section:first-child {border-top:3px solid #d22630}
+  .dashboard-main [aria-label="Hotel account sections"] {position:sticky;top:0;z-index:10;background:rgb(var(--zem-bg));padding-block:10px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+  button[data-sending]::after {content:' …'}
+  .dashboard-main [data-sending] button[data-sending] {pointer-events:none}
+  .guest-menu [role=dialog]>div {border-radius:18px}
+  .review-page :is(button,input,textarea),.hotel-guide input {transition:box-shadow .16s,border-color .16s}
+  .review-page :is(textarea,input):focus-visible,.hotel-guide input:focus-visible {outline-offset:3px}
+  @media(max-width:640px) {
+    .dashboard-main form:has(input[name=q])>label:first-child {flex:1 1 100%}
+    .dashboard-main form:has(input[name=q])>label:nth-child(2) {flex:auto}
+    .accounts-table :is(tbody,tr,th,td) {display:block}
+    .accounts-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    .accounts-table tbody tr {display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px}
+    .accounts-table tbody tr th.hotel-cell {grid-column:1/-1;padding-right:0;overflow-wrap:anywhere}
+    .accounts-table tbody td {padding:8px 10px}
+    .accounts-table td:nth-child(3) {text-align:right}
+    .accounts-table td:nth-child(4)::before {content:'Next payment';display:block;color:rgb(var(--zem-muted));font-size:11px}
+    .dashboard-main details:not([open])>summary {margin-bottom:0}
+
+    .dashboard-main [aria-label="Hotel account sections"] {position:static}
+    .dashboard-main .metric-value {overflow-wrap:anywhere}
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes loading-image {to {background-position:-200% 0}}
+  .guest-menu .guest-item-card img.image-pending,.hotel-thumb.image-pending {background:linear-gradient(100deg,#8881 25%,#8883 45%,#8881 65%) 0 0/200% 100%;animation:loading-image 1.2s linear infinite}
+}
+@media screen {
+  .zt-confirm {width:min(92vw,400px);padding:24px;border-radius:16px;background:rgb(var(--zem-card));color:rgb(var(--zem-text));border:1px solid rgb(var(--zem-border))}
+  .zt-confirm::backdrop {background:#11182788;backdrop-filter:blur(3px)}
+  .zt-confirm h2 {font-weight:700;font-size:18px}
+  .zt-confirm form>div {display:flex;justify-content:end;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .zt-confirm button {padding:11px 15px;border:1px solid rgb(var(--zem-border));border-radius:10px;font-weight:600}
+  .zt-confirm button[value=yes] {color:white;background:#bb1c30}
+  .empty-queue {padding:28px;text-align:center;color:rgb(var(--zem-muted))}
+  .empty-queue .ui-icon {width:30px;height:30px;margin:0 auto 12px}
+  #hotel-request-queue article>p .ui-icon {display:inline-block;vertical-align:middle;margin-right:4px;width:21px;height:21px}
+  #hotel-request-queue .task-complete button {background:#087451;border-radius:10px}
+  .mobile-plan {display:none}
+  .guest-menu [aria-label="Payment methods"] button,.guest-menu [aria-label="Your order"] button {min-height:44px}
+  .guest-menu [role=dialog][aria-label="Payment methods"]>div,.guest-menu [role=dialog][aria-label="Your order"]>div {border-radius:24px 24px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+  .guest-menu [aria-label="Payment methods"] button:has(img) {box-shadow:0 2px 6px #17172b08}
+  .guest-confirmation .guest-progress {border-radius:18px;padding:20px}
+  .zem-dashboard .qr-pack-dialog {background:rgb(var(--zem-card));color:rgb(var(--zem-text));border-color:rgb(var(--zem-border))}
+  .zem-dashboard .qr-pack-dialog :is(p,label) {color:rgb(var(--zem-muted))}
+  .zem-dashboard .qr-pack-dialog :is(fieldset,select,button[type=button]) {background:rgb(var(--zem-bg));color:rgb(var(--zem-text));border-color:rgb(var(--zem-border))}
+  [data-pack-preview] {border:0}
+  @media(min-width:960px) {
+    #hotel-request-queue article:has(.task-complete) {position:relative;padding:18px 222px 18px 18px}
+    #hotel-request-queue .task-complete {position:absolute;right:18px;top:7px;max-width:195px}
+    #hotel-request-queue .task-complete button {font-size:14px}
+  }
+  @media(max-width:640px) {
+    .mobile-plan {display:block;color:rgb(var(--zem-muted));font-size:11px}
+    .accounts-table tbody td:nth-child(2)::before {content:'Access';display:block;color:rgb(var(--zem-muted));font-size:11px;margin-bottom:4px}
+    #hotel-request-queue .task-complete button {width:100%}
+    .dashboard-main .qr-pack-dialog-inner {padding:14px}
+  }
+}

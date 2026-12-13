@@ -12,8 +12,9 @@
                 $deadline = $item->preferred_at ? \Illuminate\Support\Carbon::parse($item->preferred_at) : \Illuminate\Support\Carbon::parse($item->created_at)->addMinutes(30);
                 $overdue = $open && $item->approval_status !== 'awaiting_guest' && $deadline->isPast();
             @endphp
-            <article @if($open) data-open-request="{{ $item->id }}" @endif class="rounded-lg border border-zem-border p-3">
-                <p class="font-bold">{{ $item->room_label }} · {{ __($item->service_label ?? $allServices[$item->service][0] ?? $item->service) }} @if($item->quantity) × {{ $item->quantity }} @endif</p>
+            <article data-state="{{ $overdue ? 'overdue' : $item->status }}" @if($open) data-open-request="{{ $item->id }}" @endif class="rounded-lg border border-zem-border p-3">
+                <p class="font-bold"><x-ui-icon :name="match($item->department){'housekeeping'=>'linen','maintenance'=>'tools',default=>'bell'}" /> {{ $item->room_label }} · {{ __($item->service_label ?? $allServices[$item->service][0] ?? $item->service) }} @if($item->quantity) × {{ $item->quantity }} @endif</p>
+                <small class="text-zem-muted">{{ \Illuminate\Support\Carbon::parse($item->created_at)->diffForHumans() }}</small>
                 <p>{{ __(ucfirst($item->department)) }} · {{ __(['pending' => 'Pending', 'in_progress' => 'In progress', 'completed' => 'Completed', 'declined' => 'Declined'][$item->status]) }} @if($item->assigned_name) · {{ $item->assigned_name }} @endif</p>
                 @if($overdue)<p class="font-bold text-zem-red">{{ __('Overdue') }}</p>@endif
                 @if($item->preferred_at)
@@ -36,7 +37,7 @@
                 @if($item->note)<p class="break-words">{{ $item->note }}</p>@endif
                 @if($open)
                     @if($actionable && ($canManage || $item->status === 'pending' || ($item->assigned_profile_id && $item->assigned_profile_id == session('staff_profile_id'))))
-                        <form method="post" action="{{ route('restaurant.hotel-services.request', $item->id) }}" class="mt-3">
+                        <form method="post" action="{{ route('restaurant.hotel-services.request', $item->id) }}" class="mt-3 task-complete">
                             @csrf @method('PATCH')
                             <button name="action" value="complete" class="rounded-lg bg-zem-red px-4 py-2 font-bold text-white">{{ __('Mark as completed') }}</button>
                         </form>
@@ -61,7 +62,7 @@
                 @endif
             </article>
         @empty
-            <p>{{ __('No requests yet.') }}</p>
+            <div class="empty-queue"><x-ui-icon name="bell" /><p>{{ __('No requests yet.') }}</p></div>
         @endforelse
         {{ $requests->links() }}
     </section>

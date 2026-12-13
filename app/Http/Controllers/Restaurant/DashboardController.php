@@ -142,7 +142,24 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $guestOverview = null;
+        if ($restaurant->guestServicesEnabled()) {
+            $requests = DB::table('hotel_guest_requests')->where('restaurant_id', $restaurant->id);
+            $open = (clone $requests)->whereIn('status', ['pending', 'in_progress']);
+            $guestOverview = [
+                'today' => (clone $requests)->where('created_at', '>=', today())->count(),
+                'pending' => (clone $open)->where('status', 'pending')->count(),
+                'rooms' => (clone $open)->distinct()->count('room_label'),
+                'recent' => (clone $requests)->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END")
+                    ->latest('id')->limit(5)->get(),
+                'popular' => (clone $requests)->where('created_at', '>=', $last7Days)
+                    ->select('service', 'service_label')->selectRaw('COUNT(*) as total')
+                    ->groupBy('service', 'service_label')->orderByDesc('total')->limit(3)->get(),
+            ];
+        }
+
         return view('restaurant.dashboard', [
+            'guestOverview' => $guestOverview,
             'restaurant' => $restaurant,
             'todayOrders' => (clone $todayOrders)->count(),
             'newOrders' => (clone $todayOrders)->where('status', 'new')->count(),

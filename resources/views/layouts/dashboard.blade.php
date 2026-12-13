@@ -25,13 +25,13 @@
         'restaurant.categories.index' => 'Organise your menu so guests can find their favourites.',
         'restaurant.tables.index' => 'Design your QR cards and prepare a printout in a few simple steps.',
         'restaurant.settings.edit' => request()->boolean('information_board') ? 'A helpful, beautifully presented guide for your guests.' : 'Make ZemTab work for your venue and your team.',
-        'restaurant.dashboard' => 'A clear view of your orders, service and sales.',
+        'restaurant.dashboard' => '',
         'restaurant.orders.index' => $isHotelWorkspace ? 'Manage room service orders, staff calls and bill requests.' : 'Stay on top of every order and guest request.',
         'restaurant.hotel-services' => 'Handle room requests, Do Not Disturb and guest access.',
         'restaurant.analytics' => 'Understand your sales and discover what guests love.',
         'restaurant.staff-profiles.index' => 'Give every team member the right tools and access.',
         'restaurant.cashier-reports' => 'Review your team collections and payment activity.',
-        default => $isAdmin ? 'Your venues, accounts and platform operations in one place.' : '',
+        default => '',
     };
     $links = $isAdmin
         ? [
@@ -233,6 +233,12 @@
                 @if($pageDescription)<p class="page-description">{{ __($pageDescription) }}</p>@endif
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                @if($isAdmin && !request()->routeIs('admin.restaurants.index'))
+                    <form action="{{ route('admin.restaurants.index') }}" role="search" class="hotel-find">
+                        <input type="search" name="q" aria-label="Find a hotel" placeholder="Find a hotel" class="border border-zem-border bg-zem-card px-3 py-2 text-sm">
+                        <button aria-label="Search hotels">→</button>
+                    </form>
+                @endif
                 <form method="post" action="{{ route('locale.update') }}" class="flex items-center gap-2">@csrf
                     <label for="dashboard-locale" class="sr-only">{{ __('Language') }}</label>
                     <select id="dashboard-locale" name="locale" onchange="this.form.submit()" class="dashboard-toolbar-control rounded-full border border-zem-border bg-zem-card px-3 py-2 text-sm font-bold text-zem-muted">
@@ -245,7 +251,7 @@
                 <span class="hidden text-xs text-zem-muted xl:inline">{{ $isAdmin ? 'Admin' : ($staffRole === 'owner_manager' ? __('Owner/Manager') : ucfirst($staffRole)) }}</span>
             </div>
         </header>
-        @if(session('success'))<div role="status" class="mb-5 rounded-lg border border-zem-green/40 bg-zem-green/10 px-4 py-3 text-sm text-zem-cream">{{ session('success') }}</div>@endif
+        @if(session('success'))<div role="status" data-flash class="mb-5 rounded-lg border border-zem-green/40 bg-zem-green/10 px-4 py-3 text-sm text-zem-cream">{{ session('success') }} <button type="button" aria-label="{{ __('Dismiss') }}" onclick="this.parentElement.remove()">×</button></div>@endif
         @if($errors->any())<div role="alert" class="mb-5 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-zem-cream">{{ $errors->first() }}</div>@endif
         @php
             $billingSubscription = $dashboardRestaurant?->latestSubscription();
@@ -271,10 +277,29 @@
             </div>
         @endif
         @yield('content')
-        <footer class="dashboard-footer"><span>ZemTab &middot; {{ $isAdmin ? __('Platform administration') : ($dashboardRestaurant?->isMenuOnly() ? __('Digital menu workspace') : __('Restaurant & hotel workspace')) }}</span><a href="https://t.me/Zemtab" target="_blank" rel="noopener noreferrer">{{ __('Need a hand? Contact support') }} &nearr;</a></footer>
+        <footer class="dashboard-footer"><span>ZemTab &middot; {{ $isAdmin ? __('Platform administration') : ($dashboardRestaurant?->isMenuOnly() ? __('Digital menu workspace') : __('Hotel workspace')) }}</span><a href="https://t.me/Zemtab" target="_blank" rel="noopener noreferrer">{{ __('Need a hand? Contact support') }} &nearr;</a></footer>
     </main>
 </div>
+<dialog class="zt-confirm" aria-labelledby="zt-confirm-title">
+    <form method="dialog">
+        <h2 id="zt-confirm-title"></h2>
+        <div><button value="no" autofocus></button><button value="yes"></button></div>
+    </form>
+</dialog>
 <script>
+window.ztConfirm = (message, accept, cancel) => {
+    const dialog = document.querySelector('.zt-confirm');
+    if (!dialog?.showModal) return Promise.resolve(window.confirm(message));
+    if (dialog.open) return Promise.resolve(false);
+    dialog.querySelector('h2').textContent = message;
+    dialog.querySelector('[value=yes]').textContent = accept;
+    dialog.querySelector('[value=no]').textContent = cancel;
+    dialog.returnValue = 'no';
+    return new Promise(resolve => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), {once:true});
+        dialog.showModal();
+    });
+};
 function toggleZemtabTheme() {
     const dark = !document.documentElement.classList.contains('dark');
     document.documentElement.classList.toggle('dark', dark);

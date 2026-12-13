@@ -1,6 +1,7 @@
 @props(['name' => 'overview'])
 @php
     $paths = [
+        'tools' => 'M14 6a5 5 0 0 0-5 6L3 18a2 2 0 0 0 3 3l6-6a5 5 0 0 0 6-6l-3 3-3-3 3-3z',
         'bell' => 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
         'chevron-right' => 'm9 6 6 6-6 6',
         'chevron-down' => 'm6 9 6 6 6-6',

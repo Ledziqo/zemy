@@ -534,8 +534,8 @@ function workBoard() {
 
         confirmOrder(orderId) { return this.mutateOrder(orderId); },
         updateStatus(orderId, status) { return this.mutateOrder(orderId, status); },
-        cancelOrder(orderId) {
-            if (!window.confirm(@js(__('Cancel this order? This cannot be undone.')))) return;
+        async cancelOrder(orderId) {
+            if (!await window.ztConfirm(@js(__('Cancel this order? This cannot be undone.')), @js(__('Cancel order')), @js(__('Keep order')))) return;
             return this.mutateOrder(orderId, 'cancelled', '', 'Order #' + orderId + ' cancelled');
         },
         markCompleted(orderId) {
@@ -915,7 +915,7 @@ function workBoard() {
                 'acknowledged': 'bg-blue-100 text-blue-700 border-blue-300',
             };
             const cls = colors[status] || 'bg-zem-bg text-zem-muted border-zem-border';
-            return '<span class="rounded-full border px-3 py-1 text-xs font-bold ' + cls + '">' + this.escapeHtml(this.statusLabels[status] || status) + '</span>';
+            return '<span data-stage="' + this.escapeHtml(status) + '" class="rounded-full border px-3 py-1 text-xs font-bold ' + cls + '">' + this.escapeHtml(this.statusLabels[status] || status) + '</span>';
         },
     }
 }

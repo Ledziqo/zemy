@@ -94,7 +94,7 @@
                 <p class="sr-only">ZemTab hotel room service QR menus and guest requests in Ethiopia</p>
                 <p class="mt-3 text-sm font-bold text-zem-muted">{{ __('German-made · Ethiopia-based') }}</p>
                 <p class="mt-5 max-w-2xl text-base leading-7 text-zem-muted sm:text-xl sm:leading-8">{{ __('Guests scan the QR in their room to order room service, request towels or cleaning, and find hotel information. Your team sees which room needs help.') }}</p>
-                <div class="mt-6 grid grid-cols-2 gap-3 sm:mt-9 sm:flex sm:flex-wrap">
+                <div class="hero-actions mt-6 grid grid-cols-2 gap-3 sm:mt-9 sm:flex sm:flex-wrap">
                     <a href="#demo" class="rounded-lg bg-zem-gold px-4 py-3 text-center text-sm font-extrabold text-white shadow-xl shadow-zem-gold/20 transition hover:bg-zem-redDark sm:px-6 sm:text-base">{{ __('Request Demo') }}</a>
                     <a href="{{ route('demo') }}" class="rounded-lg border border-zem-gold bg-white px-4 py-3 text-center text-sm font-extrabold text-zem-gold transition hover:bg-zem-gold/10 sm:px-6 sm:text-base">{{ __('Explore hotel demo') }}</a>
                     <a href="{{ route('login') }}" class="rounded-lg border border-zem-gold bg-zem-gold/10 px-4 py-3 text-center text-sm font-extrabold text-zem-gold transition hover:bg-zem-gold hover:text-white sm:px-6 sm:text-base">{{ __('Login') }}</a>
@@ -147,6 +147,7 @@
         <div class="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             @foreach([['Room service','Update your digital menu and receive food orders on the Work Board.'],['Housekeeping and maintenance','Handle requests for towels, cleaning, and room repairs.'],['Hotel information and feedback','Share breakfast hours, Wi-Fi details, and a private feedback form.'],['Do Not Disturb','Guests can set Do Not Disturb from their phone so housekeeping knows before knocking.']] as $feature)
                 <article class="rounded-xl border border-zem-border bg-white p-6 transition hover:border-zem-gold/50 hover:bg-zem-gold/10">
+                    <x-ui-icon :name="['menu','linen','message','bell-off'][$loop->index]" />
                     <h3 class="font-display text-xl font-extrabold">{{ __($feature[0]) }}</h3>
                     <p class="mt-3 leading-6 text-zem-muted">{{ __($feature[1]) }}</p>
                 </article>
@@ -162,10 +163,10 @@
             <p class="mt-4 text-zem-muted">{{ __('We prepare a quote based on your room count, the services you want, and the setup your team needs.') }}</p>
         </div>
         <div class="mx-auto mt-8 max-w-3xl px-5">
-            <div class="relative rounded-2xl border border-zem-gold bg-white p-7 shadow-2xl shadow-zem-gold/10">
+            <div class="quote-panel relative rounded-2xl border border-zem-gold bg-white p-7 shadow-2xl shadow-zem-gold/10">
                 <span class="absolute right-6 top-6 rounded-full bg-zem-gold px-3 py-1 text-[.7rem] font-extrabold uppercase tracking-wider text-white">{{ __('Custom quote') }}</span>
-                <p class="text-sm font-extrabold uppercase tracking-[.22em] text-zem-gold">{{ __('Built around your operation') }}</p>
-                <h3 class="mt-3 font-display text-4xl font-extrabold text-zem-cream">{{ __('We price after the demo') }}</h3>
+                <p class="text-sm font-extrabold uppercase tracking-[.22em] text-zem-gold">{{ __('Hotel pricing') }}</p>
+                <h3 class="mt-3 font-display text-4xl font-extrabold text-zem-cream">{{ __('A quote based on your rooms and services') }}</h3>
                 <p class="mt-3 max-w-2xl text-zem-muted">{{ __('Share your hotel details and we will recommend a setup, from a digital menu to guest services by department. No commission on orders.') }}</p>
                 <div class="mt-5 flex flex-wrap gap-3">
                     <span class="rounded-full border border-zem-green/30 bg-zem-green/10 px-4 py-2 text-sm font-extrabold text-zem-green">{{ __('14-day free trial') }}</span>
