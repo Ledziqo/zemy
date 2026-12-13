@@ -298,7 +298,7 @@
 <p id="qr-preview-empty" @if(!empty($previewCards[$designType]['qr']) && !$needsBackground) hidden @endif>{{ $needsBackground ? 'Upload a background to start this layout.' : 'Add an active table or room to preview this card.' }}</p>
 </aside>
 </form></section>
-<script src="{{ asset('assets/qr-editor.js') }}?v=16"></script>
+<script src="{{ asset('assets/qr-editor.js') }}?v=17"></script>
 <script>
 (() => {
  window.addEventListener('pageshow', event => {
@@ -466,27 +466,17 @@
  const swatches=panel.querySelector('[data-svg-swatches]');
  const paintPattern=/(\b(?:fill|stroke|stop-color)\s*(?:=\s*["']|:)\s*#)([a-f0-9]{6}|[a-f0-9]{3})(?![a-f0-9])/gi;
  const hex6=value=>value.toLowerCase().replace(/^(.)(.)(.)$/,'$1$1$2$2$3$3');
- let sourceUrl, sourceSvg, blobUrl, lastPalette, qrKey, activePaint=null;
+ let sourceUrl, sourceSvg, blobUrl, lastPalette, qrKey;
  function paintArtwork(){
   const palette=field('svg_palette').value;
-  if(!sourceSvg || lastPalette===palette+'|'+activePaint)return;
-  lastPalette=palette+'|'+activePaint;
+  if(!sourceSvg || lastPalette===palette)return;
+  lastPalette=palette;
   const map=new Map(palette.split(',').map(pair=>[pair.slice(0,6),pair.slice(6)]));
   for(const picker of swatches.querySelectorAll('input')){
    const original=picker.dataset.paint;
    picker.value='#'+(map.get(original)||original);
   }
-  const parsed=new DOMParser().parseFromString(sourceSvg,'image/svg+xml');
-  parsed.querySelectorAll('[data-edit-highlight]').forEach(node=>node.removeAttribute('data-edit-highlight'));
-  if(activePaint){
-   parsed.querySelectorAll('*').forEach(node=>{
-    if(['fill','stroke','stop-color'].some(name=>{const value=node.getAttribute(name);return value&&value.startsWith('#')&&hex6(value.slice(1))===activePaint;}))node.setAttribute('data-edit-highlight','true');
-   });
-   const style=parsed.createElementNS('http://www.w3.org/2000/svg','style');
-   style.textContent='[data-edit-highlight="true"]{filter:drop-shadow(0 0 2px #00aaff) drop-shadow(0 0 4px #00aaff)}';
-   parsed.documentElement.append(style);
-  }
-  const svg=new XMLSerializer().serializeToString(parsed).replace(paintPattern,(all,prefix,hex)=>prefix+(map.get(hex6(hex))||hex));
+  const svg=sourceSvg.replace(paintPattern,(all,prefix,hex)=>prefix+(map.get(hex6(hex))||hex));
   if(blobUrl)URL.revokeObjectURL(blobUrl);
   blobUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   card.querySelector('.signature-background').src=blobUrl;
@@ -517,8 +507,6 @@
     const label=document.createElement('label'),picker=document.createElement('input');
     picker.type='color';
     picker.dataset.paint=original;
-    picker.addEventListener('focus',()=>{activePaint=original;lastPalette=null;paintArtwork()});
-    picker.addEventListener('blur',()=>{activePaint=null;lastPalette=null;paintArtwork()});
     label.append((fills.has(original)?'Fill':'Line')+' #'+original.toUpperCase(),picker);
     swatches.append(label);
     if(colors.size===32)break;
