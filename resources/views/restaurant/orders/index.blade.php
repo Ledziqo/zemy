@@ -341,6 +341,7 @@ function workBoard() {
         pollTimer: null,
         pollDelay: 10000,
         liveConnected: false,
+        liveStatus: @js(!\App\Support\StaffLive::enabled() ? 'Live settings missing or invalid' : (!\Illuminate\Support\Facades\Route::has('restaurant.staff.live') ? 'Live route missing' : 'Live script unavailable')),
         refreshPending: false,
         liveRefresh: null,
         polling: false,
@@ -380,8 +381,14 @@ function workBoard() {
             this.completedCount = {{ $completedCount }};
             this.dueCreditCount = {{ $dueCreditCount }};
             this.dueCreditTotal = {{ $dueCreditTotal }};
-            this.liveRefresh = () => {
+            this.syncLiveStatus = () => {
                 this.liveConnected = Boolean(window.zemtabLive?.connected);
+                this.liveStatus = window.zemtabLive?.status ?? this.liveStatus;
+            };
+            this.syncLiveStatus();
+            window.addEventListener('zemtab:status', this.syncLiveStatus);
+            this.liveRefresh = () => {
+                this.syncLiveStatus();
                 if (document.hidden) return;
                 if (this.polling) this.refreshPending = true;
                 else this.poll(true);
@@ -434,7 +441,7 @@ function workBoard() {
             if (this.liveConnected) return @js(__('Live updates connected'));
             if (!this.isPollLeader) return @js(__('Live updates shared with another tab'));
             if (this.polling) return @js(__('Checking now...'));
-            return @js(__('Next update in')) + ' ' + this.nextPollSeconds + 's';
+            return this.liveStatus + ' · ' + @js(__('Next update in')) + ' ' + this.nextPollSeconds + 's';
         },
 
         setupPollSharing() {
@@ -507,6 +514,7 @@ function workBoard() {
             clearInterval(this.countdownTimer);
             clearInterval(this.relativeTimer);
             clearInterval(this.pollLeaderHeartbeat);
+            window.removeEventListener('zemtab:status', this.syncLiveStatus);
             window.removeEventListener('zemtab:refresh', this.liveRefresh);
             this.releasePollLeadership();
             this.pollChannel?.close();
