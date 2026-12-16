@@ -1,6 +1,7 @@
 @extends('layouts.dashboard', ['heading' => __('Guest Services')])
 
 @section('content')
+@include('restaurant.staff-live', ['liveHotelId' => $hotel->id])
 @php($departments = \App\Http\Controllers\HotelGuestServiceController::DEPARTMENTS)
 @php($canManage = $department === null || $department === 'reception')
 <div class="space-y-5">

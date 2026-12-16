@@ -1,6 +1,7 @@
 @extends('layouts.dashboard', ['heading' => __('Overview'), 'eyebrow' => $restaurant->name])
 
 @section('content')
+@include('restaurant.staff-live', ['liveHotelId' => $restaurant->id])
 <div id="live-overview" data-revision="{{ $overviewRevision }}">
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <div><h2 class="text-lg font-semibold">{{ __('Your day at a glance') }}</h2><p class="mt-1 text-sm text-zem-muted">{{ now()->format('l, j F') }}</p></div>

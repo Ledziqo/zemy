@@ -1,6 +1,7 @@
 @extends('layouts.dashboard', ['heading' => __('Work Board'), 'eyebrow' => __('Live orders')])
 
 @section('content')
+@include('restaurant.staff-live', ['liveHotelId' => $restaurant->id])
 @include('restaurant.partials.order_sound_alerts', ['latestOrderId' => $latestOrderId])
 @php($placeTitle = __($restaurant->locationLabelTitle()))
 @php($isHotel = $restaurant->isHotel())
