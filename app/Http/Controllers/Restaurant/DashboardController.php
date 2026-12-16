@@ -127,6 +127,10 @@ class DashboardController extends Controller
         }
 
         $restaurant = $this->restaurant($request);
+        $overviewRevision = WorkBoardRevision::current($restaurant->id).':'.now()->format('Hi');
+        if ($request->header('X-Overview-Revision') === $overviewRevision) {
+            return response('', 204)->header('Cache-Control', 'private, no-store');
+        }
         $todayOrders = $restaurant->orders()->whereDate('created_at', today());
 
         $last7Days = now()->subDays(6)->startOfDay();
@@ -159,6 +163,7 @@ class DashboardController extends Controller
         }
 
         return view('restaurant.dashboard', [
+            'overviewRevision' => $overviewRevision,
             'guestOverview' => $guestOverview,
             'restaurant' => $restaurant,
             'todayOrders' => (clone $todayOrders)->count(),

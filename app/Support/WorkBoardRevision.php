@@ -16,6 +16,7 @@ class WorkBoardRevision
     public static function bump(int $restaurantId): void
     {
         Cache::store('file')->forever(self::key($restaurantId), Str::random(40));
+        StaffLive::notify($restaurantId);
     }
 
     public static function bumpAfterCommit(int $restaurantId): void

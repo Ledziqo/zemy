@@ -95,6 +95,7 @@ class HotelGuestServiceController extends Controller
             abort_unless($room->hasGuestServiceAccess($request), 403);
             abort_unless($hotel->settings['guest_services_dnd'] ?? false, 404);
             $room->forceFill(['do_not_disturb' => $data['enabled']])->save();
+            \App\Support\WorkBoardRevision::bumpAfterCommit($hotel->id);
         });
         return back()->with('success', 'Room preference updated.');
     }
@@ -107,6 +108,7 @@ class HotelGuestServiceController extends Controller
             ->latest('id')->paginate(30);
         if ($request->boolean('queue')) {
             return response()->view('restaurant.hotel-service-queue', compact('requests', 'department'))
+                ->header('X-DND-Rooms', $hotel->tables()->where('is_active', true)->where('do_not_disturb', true)->pluck('id')->toJson())
                 ->header('Cache-Control', 'private, no-store');
         }
         $rooms = $hotel->tables()->where('is_active', true)->get()->filter(fn ($room) => $room->isRoomServicePoint());
@@ -140,6 +142,7 @@ class HotelGuestServiceController extends Controller
             $room->forceFill(['guest_service_code' => $code ? Hash::make($code) : null, 'do_not_disturb' => false])->save();
             $hotel->guestSessions()->where('table_id', $room->id)->whereNull('closed_at')
                 ->update(['closed_at' => now()]);
+            \App\Support\WorkBoardRevision::bumpAfterCommit($hotel->id);
             return back()->with($code ? ['room_code' => $code, 'code_room' => $room->displayLabel()] : ['success' => 'Room access ended.']);
         });
     }
@@ -187,6 +190,7 @@ class HotelGuestServiceController extends Controller
                 }
             }
             $query->update($changes + ['updated_at' => now()]);
+            \App\Support\WorkBoardRevision::bumpAfterCommit($hotel->id);
         });
         return back()->with('success', 'Request updated.');
     }
@@ -203,6 +207,7 @@ class HotelGuestServiceController extends Controller
                 ->update(['approval_status' => $accepted ? 'confirmed' : 'guest_declined',
                     'status' => $accepted ? 'pending' : 'declined', 'updated_at' => now()]);
             abort_unless($updated, 409);
+            \App\Support\WorkBoardRevision::bumpAfterCommit($hotel->id);
         });
 
         return back()->with('success', $answer === 'accept' ? 'Fee accepted. Your request is confirmed.' : 'You declined the fee.');
@@ -434,5 +439,6 @@ class HotelGuestServiceController extends Controller
             'quantity' => $data['quantity'] ?? null, 'note' => $data['note'] ?? null,
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        \App\Support\WorkBoardRevision::bumpAfterCommit($hotel->id);
     }
 }

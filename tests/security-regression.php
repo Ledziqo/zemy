@@ -147,7 +147,7 @@ foreach (SecurityProfileFixture::ROLES as $role) {
         }
         $name = $route->getName();
         $allowed = $role === 'owner_manager' || in_array($name, [
-            'restaurant.dashboard', 'restaurant.orders.index', 'restaurant.orders.poll', 'restaurant.orders.update',
+            'restaurant.dashboard', 'restaurant.orders.index', 'restaurant.orders.poll', 'restaurant.orders.update', 'restaurant.staff.live',
             ...($role === 'cashier' ? ['restaurant.orders.manual.store', 'restaurant.orders.confirm', 'restaurant.service-requests.index', 'restaurant.service-requests.update'] : []),
         ], true);
         check($run($name) === ($allowed ? 204 : 403), "$role: $name");

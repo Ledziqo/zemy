@@ -117,6 +117,7 @@ Route::middleware(['auth', 'role:restaurant_owner,staff', 'locale'])->prefix('re
     Route::post('/profile-login', [AuthController::class, 'profileLogin'])->middleware('throttle:10,1')->name('profile-login');
 
     Route::middleware(['restaurant.access', 'profile.selected'])->group(function () {
+        Route::post('/staff/live/auth', [\App\Support\StaffLive::class, 'authorize'])->middleware('throttle:60,1')->name('staff.live');
         Route::get('/dashboard', [Restaurant\DashboardController::class, 'index'])->name('dashboard');
         Route::get('/analytics', [Restaurant\DashboardController::class, 'analytics'])->name('analytics');
         Route::post('/settings/guest-services/custom/{key?}', [HotelGuestServiceController::class, 'saveCustomService'])->name('hotel-services.custom');

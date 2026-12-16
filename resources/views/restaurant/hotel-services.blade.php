@@ -18,7 +18,7 @@
             @forelse($rooms as $room)
                 <article class="rounded-lg border border-zem-border p-3">
                     <strong>{{ $room->displayLabel() }}</strong>
-                    @if($room->do_not_disturb)<p class="font-bold text-zem-red">{{ __('Do Not Disturb') }}</p>@endif
+                    <p data-dnd-room="{{ $room->id }}" class="font-bold text-zem-red" @if(!$room->do_not_disturb) hidden @endif>{{ __('Do Not Disturb') }}</p>
                     @if($canManage)
                         @if(!empty($printServices))
                             <details class="mt-2">
@@ -44,7 +44,7 @@
                                 <select name="service" aria-label="Service" class="rounded-lg border border-zem-border bg-zem-bg p-2">@foreach($services as $key => [$label, $team])<option value="{{ $key }}">{{ __($label) }}</option>@endforeach</select>
                                 <input name="note" aria-label="Note" placeholder="{{ __('Note (optional)') }}" maxlength="1000" class="rounded-lg border border-zem-border bg-zem-bg p-2">
                                 <label>{{ __('Preferred time (optional)') }} <input type="datetime-local" name="preferred_at" class="rounded-lg border border-zem-border bg-zem-bg p-2"></label>
-                                @if($room->do_not_disturb)<label><input type="checkbox" name="clear_dnd" value="1"> {{ __('Turn off Do Not Disturb for cleaning') }}</label>@endif
+                                <label data-dnd-room="{{ $room->id }}" @if(!$room->do_not_disturb) hidden @endif><input type="checkbox" name="clear_dnd" value="1"> {{ __('Turn off Do Not Disturb for cleaning') }}</label>
                                 <button name="action" value="request" class="rounded-lg border border-zem-border p-2 font-bold">{{ __('Save request') }}</button>
                             </form>
                         </details>
@@ -85,13 +85,23 @@
     const ids = queue => new Set([...queue.querySelectorAll('[data-open-request]')].map(card => card.dataset.openRequest));
     let seen = ids(document.getElementById('hotel-request-queue'));
 
+    let pending = false;
     async function refresh() {
+        pending = true;
         const queue = document.getElementById('hotel-request-queue');
         if (busy || submitting || document.hidden || queue.contains(document.activeElement) || queue.querySelector('details[open]')) return;
+        pending = false;
         busy = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
         try {
-            const response = await fetch(url, {cache: 'no-store'});
+            const response = await fetch(url, {cache: 'no-store', signal: controller.signal});
             if (!response.ok || response.redirected) return;
+            const dnd = new Set(JSON.parse(response.headers.get('X-DND-Rooms') || '[]').map(String));
+            document.querySelectorAll('[data-dnd-room]').forEach(el => {
+                el.hidden = !dnd.has(el.dataset.dndRoom);
+                if (el.hidden && el.querySelector('input')) el.querySelector('input').checked = false;
+            });
             const html = await response.text();
             if (submitting || queue.contains(document.activeElement) || queue.querySelector('details[open]')) return;
             const updated = new DOMParser().parseFromString(html, 'text/html').getElementById('hotel-request-queue');
@@ -106,10 +116,14 @@
         } catch {
             // Retry on the next scheduled refresh.
         } finally {
+            clearTimeout(timeout);
             busy = false;
         }
     }
-    window.setInterval(refresh, 10000);
+    window.addEventListener('zemtab:refresh', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    window.setInterval(() => { if (pending || !window.zemtabLive?.connected) refresh(); }, 10000);
+    window.setInterval(() => { if (window.zemtabLive?.connected) refresh(); }, 120000);
 })();
 </script>
 @endsection

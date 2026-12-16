@@ -276,6 +276,14 @@
                 </details>
             </div>
         @endif
+        @if($dashboardRestaurant && request()->routeIs('restaurant.orders.index', 'restaurant.dashboard', 'restaurant.hotel-services')
+            && \App\Support\StaffLive::enabled() && \Illuminate\Support\Facades\Route::has('restaurant.staff.live'))
+            <script defer src="{{ asset('assets/pusher-8.3.0.min.js') }}"></script>
+            <script defer src="{{ asset('assets/staff-live.js') }}"
+                data-channel="{{ \App\Support\StaffLive::channel($dashboardRestaurant->id) }}"
+                data-key="{{ config('services.pusher.key') }}" data-cluster="{{ config('services.pusher.cluster') }}"
+                data-auth="{{ route('restaurant.staff.live', [], false) }}" data-token="{{ csrf_token() }}"></script>
+        @endif
         @yield('content')
         <footer class="dashboard-footer"><span>ZemTab &middot; {{ $isAdmin ? __('Platform administration') : ($dashboardRestaurant?->isMenuOnly() ? __('Digital menu workspace') : __('Hotel workspace')) }}</span><a href="https://t.me/Zemtab" target="_blank" rel="noopener noreferrer">{{ __('Need a hand? Contact support') }} &nearr;</a></footer>
     </main>

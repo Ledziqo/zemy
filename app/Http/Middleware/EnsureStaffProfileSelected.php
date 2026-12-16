@@ -55,7 +55,7 @@ class EnsureStaffProfileSelected
         }
 
         $workboardRoutes = [
-            'restaurant.dashboard', 'restaurant.orders.index', 'restaurant.orders.poll',
+            'restaurant.dashboard', 'restaurant.orders.index', 'restaurant.orders.poll', 'restaurant.staff.live',
             'restaurant.orders.update',
         ];
         $cashierRoutes = [

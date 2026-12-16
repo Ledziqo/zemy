@@ -330,7 +330,7 @@ function workBoard() {
         dueCreditCount: 0,
         dueCreditTotal: 0,
         nextPollAt: null,
-        nextPollSeconds: 30,
+        nextPollSeconds: 10,
         countdownTimer: null,
         toast: false,
         toastMessage: '',
@@ -339,7 +339,10 @@ function workBoard() {
         latestConfirmedAt: null,
         latestRequestId: 0,
         pollTimer: null,
-        pollDelay: 30000,
+        pollDelay: 10000,
+        liveConnected: false,
+        refreshPending: false,
+        liveRefresh: null,
         polling: false,
         pollChannel: null,
         pollTabId: null,
@@ -377,18 +380,26 @@ function workBoard() {
             this.completedCount = {{ $completedCount }};
             this.dueCreditCount = {{ $dueCreditCount }};
             this.dueCreditTotal = {{ $dueCreditTotal }};
+            this.liveRefresh = () => {
+                this.liveConnected = Boolean(window.zemtabLive?.connected);
+                if (document.hidden) return;
+                if (this.polling) this.refreshPending = true;
+                else this.poll(true);
+            };
+            window.addEventListener('zemtab:refresh', this.liveRefresh);
             this.setupPollSharing();
-            if (this.isPollLeader) this.schedulePoll(30000);
+            if (this.isPollLeader) this.schedulePoll(document.hidden ? 60000 : 10000);
             this.visibilityHandler = () => {
                 if (!this.isPollLeader) {
                     this.claimPollLeadership();
                     return;
                 }
                 if (document.hidden) {
+                    this.claimPollLeadership();
                     this.schedulePoll(60000);
                     return;
                 }
-                this.pollDelay = 30000;
+                this.pollDelay = document.hidden ? 60000 : 10000;
                 this.poll();
             };
             document.addEventListener('visibilitychange', this.visibilityHandler);
@@ -401,6 +412,7 @@ function workBoard() {
         schedulePoll(delay = this.pollDelay) {
             if (!this.isPollLeader) return;
             clearTimeout(this.pollTimer);
+            if (delay && this.liveConnected && !this.pollFailures) delay = 120000;
             this.nextPollAt = Date.now() + delay;
             this.updatePollCountdown();
             this.pollTimer = setTimeout(() => this.poll(), delay);
@@ -419,6 +431,7 @@ function workBoard() {
         },
 
         nextPollLabel() {
+            if (this.liveConnected) return @js(__('Live updates connected'));
             if (!this.isPollLeader) return @js(__('Live updates shared with another tab'));
             if (this.polling) return @js(__('Checking now...'));
             return @js(__('Next update in')) + ' ' + this.nextPollSeconds + 's';
@@ -453,9 +466,9 @@ function workBoard() {
             const now = Date.now();
             let lease = null;
             try { lease = JSON.parse(window.localStorage.getItem(this.pollLeaderKey) || 'null'); } catch (error) {}
-            const canClaim = !lease || Number(lease.expiresAt || 0) <= now || lease.id === this.pollTabId;
+            const canClaim = !lease || (!document.hidden && lease.hidden) || Number(lease.expiresAt || 0) <= now || lease.id === this.pollTabId;
             if (canClaim) {
-                try { window.localStorage.setItem(this.pollLeaderKey, JSON.stringify({ id: this.pollTabId, expiresAt: now + 15000 })); } catch (error) {}
+                try { window.localStorage.setItem(this.pollLeaderKey, JSON.stringify({ id: this.pollTabId, hidden: document.hidden, expiresAt: now + 15000 })); } catch (error) {}
                 if (!this.isPollLeader) {
                     this.isPollLeader = true;
                     this.schedulePoll(0);
@@ -494,6 +507,7 @@ function workBoard() {
             clearInterval(this.countdownTimer);
             clearInterval(this.relativeTimer);
             clearInterval(this.pollLeaderHeartbeat);
+            window.removeEventListener('zemtab:refresh', this.liveRefresh);
             this.releasePollLeadership();
             this.pollChannel?.close();
             document.removeEventListener('visibilitychange', this.visibilityHandler);
@@ -516,7 +530,7 @@ function workBoard() {
             if (paymentMethod) formData.append('payment_method', paymentMethod);
             try {
                 const response = await fetch((status ? this.orderUpdateUrl : this.orderConfirmUrl).replace('__ID__', orderId), {
-                    method: 'POST', body: formData, signal: AbortSignal.timeout(15000),
+                    method: 'POST', body: formData, signal: controller.signal,
                     headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
                 });
                 const data = await response.json();
@@ -612,10 +626,9 @@ function workBoard() {
             this.pollFailures = 0;
             if (!payload) {
                 this.pollError = '';
-                this.pollDelay = 30000;
+                this.pollDelay = document.hidden ? 60000 : 10000;
                 return;
             }
-            this.pollRevision = payload.revision || String(payload.data?.revision || '');
             const data = payload.data || payload;
             if (!Array.isArray(data.orders) || !Array.isArray(data.requests)) throw new Error('Invalid update');
             this.pollError = '';
@@ -653,12 +666,13 @@ function workBoard() {
             this.latestOrderId = Number(data.latestOrderId || 0);
             this.latestConfirmedAt = data.latestConfirmedAt;
             this.latestRequestId = Number(data.latestRequestId || 0);
+            this.pollRevision = payload.revision || String(payload.data?.revision || '');
             if (hasNewOrder) this.playBeep();
-            this.pollDelay = document.hidden ? 60000 : 30000;
+            this.pollDelay = document.hidden ? 60000 : 10000;
         },
 
-        poll() {
-            if (!this.isPollLeader) {
+        poll(fromLive = false) {
+            if (!fromLive && !this.isPollLeader) {
                 this.claimPollLeadership();
                 if (!this.isPollLeader) return Promise.resolve(null);
             }
@@ -668,6 +682,8 @@ function workBoard() {
             this.updatePollCountdown();
             const headers = { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' };
             if (this.pollRevision !== null) headers['X-Board-Revision'] = String(this.pollRevision);
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
             this.pollPromise = fetch(this.pollUrl, {
                 cache: 'no-store', signal: AbortSignal.timeout(15000),
                 headers,
@@ -700,8 +716,12 @@ function workBoard() {
                 );
             })
             .finally(() => {
+                clearTimeout(timeout);
                 this.polling = false;
-                this.schedulePoll(this.pollDelay);
+                if (this.refreshPending) {
+                    this.refreshPending = false;
+                    this.poll(true);
+                } else this.schedulePoll(this.pollDelay);
             });
             return this.pollPromise;
         },

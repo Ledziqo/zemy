@@ -1,6 +1,7 @@
 @extends('layouts.dashboard', ['heading' => __('Overview'), 'eyebrow' => $restaurant->name])
 
 @section('content')
+<div id="live-overview" data-revision="{{ $overviewRevision }}">
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <div><h2 class="text-lg font-semibold">{{ __('Your day at a glance') }}</h2><p class="mt-1 text-sm text-zem-muted">{{ now()->format('l, j F') }}</p></div>
     <a href="{{ route('restaurant.orders.index') }}" class="inline-flex items-center gap-3 rounded-xl bg-zem-gold px-5 py-3 text-sm font-semibold text-white hover:bg-zem-redDark">{{ __('Open work board') }} <span aria-hidden="true">→</span></a>
@@ -28,7 +29,7 @@
         <div class="flex items-center justify-between gap-3 border-b border-zem-border px-5 py-4"><h2 class="font-semibold">{{ __('Recent orders') }} @if($guestOverview)<small class="board-count">{{ $newOrders }} {{ __('new') }} · {{ $preparingOrders }} {{ __('preparing') }}</small>@endif</h2><a class="text-sm font-semibold text-zem-gold" href="{{ route('restaurant.orders.index', ['filter' => 'all']) }}">{{ __('View all') }} →</a></div>
         <div class="divide-y divide-zem-border">
             @forelse($recentOrders as $order)
-                <details class="group px-5 py-4">
+                <details data-order="{{ $order->id }}" class="group px-5 py-4">
                     <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
                         <div class="min-w-0"><p class="text-sm font-semibold">#{{ $order->id }} <span class="mx-1 text-zem-muted">·</span> {{ $order->table?->displayLabel() ?: $order->table_number }}</p><p class="mt-1 text-xs text-zem-muted">{{ $order->items->sum('quantity') }} {{ $order->items->sum('quantity') == 1 ? __('item') : __('items') }} · <time data-order-elapsed data-created-at="{{ $order->created_at->toIso8601String() }}">{{ $order->created_at->diffForHumans() }}</time> <span class="ml-2 group-open:hidden">{{ __('Details') }} ↓</span></p></div>
                         <div class="flex items-center gap-3"><span class="text-sm font-semibold">{{ number_format($order->total, 2) }} ETB</span><x-status :status="$order->status" /></div>
@@ -57,6 +58,7 @@
         @endif
     </div>
 </div>
+</div>
 <script>
 (() => {
     const secondAgo = @js(__('second ago'));
@@ -84,6 +86,41 @@
     });
     updateOrderElapsed();
     window.setInterval(updateOrderElapsed, 1000);
+    const overview = document.getElementById('live-overview');
+    let checking = false;
+    let pending = false;
+    async function refreshOverview() {
+        if (checking) { pending = true; return; }
+        if (document.hidden || checking) return;
+        checking = true;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch(location.href, {
+                cache: 'no-store', signal: controller.signal,
+                headers: {'X-Overview-Revision': overview.dataset.revision, 'Accept': 'text/html'}
+            });
+            if (response.status === 204 || !response.ok || response.redirected) return;
+            const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('live-overview');
+            if (!next) return;
+            const expanded = new Set([...overview.querySelectorAll('details[open]')].map(row => row.dataset.order));
+            next.querySelectorAll('details').forEach(row => row.open = expanded.has(row.dataset.order));
+            overview.replaceChildren(...next.childNodes);
+            overview.dataset.revision = next.dataset.revision;
+            updateOrderElapsed();
+        } catch {
+            // Keep the last successful snapshot while offline.
+        } finally {
+            clearTimeout(timer);
+            checking = false;
+            if (pending) { pending = false; refreshOverview(); }
+        }
+    }
+    window.addEventListener('zemtab:refresh', refreshOverview);
+    window.setInterval(() => { if (!window.zemtabLive?.connected) refreshOverview(); }, 10000);
+    window.setInterval(() => { if (window.zemtabLive?.connected) refreshOverview(); }, 120000);
+    document.addEventListener('visibilitychange', refreshOverview);
+    window.addEventListener('online', refreshOverview);
 })();
 </script>
 @endsection
